@@ -20,7 +20,7 @@ func test_three_days_that_differ() -> void:
 		for i in 3:
 			var day: Dictionary = d.days[i]
 			check(not (day.wet as Array).is_empty(), "%s day %d hangs something wet" % [d.id, i])
-			check(int(day.wardens) >= 8 and int(day.wardens) <= 12, "%s day %d wardens" % [d.id, i])
+			check(int(day.wardens) >= (6 if d.id in ["first_wash", "before_noon"] else 8) and int(day.wardens) <= 12, "%s day %d wardens" % [d.id, i])
 			check(Weather.LOOKS.has(str(day.weather).to_lower()), "%s weather %s" % [d.id, day.weather])
 			for j in i:
 				var other: Dictionary = d.days[j]

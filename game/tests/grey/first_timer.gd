@@ -197,11 +197,11 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 
 ## Left hanging with no plan: up if there is an up, and otherwise down.
 func _let_loose(i: PlayerIntent, p: Player, dt: float) -> void:
-	_loose = _loose + dt if _in_the_air(p) and _bot == null and p.speed() < 0.5 else 0.0
+	_loose = _loose + dt if _in_the_air(p) and _bot == null and (p.speed() < 0.5 or p.state == &"swing") else 0.0
 	if _loose > 1.2:
 		i.dir = -(p.pose_info.get("wall_normal", Vector3.ZERO) as Vector3)
 		i.run = true
-		i.jump = _loose < 1.23
+		i.jump = _loose < 1.23 or p.state == &"swing"
 		i.let_go = _loose > 3.0
 		if _loose > 3.1:
 			_loose = 0.0
@@ -513,6 +513,8 @@ func _begin(g: Dictionary, p: Player) -> void:
 
 func _do(what: String, goals: Array) -> void:
 	_doing = what
+	_need = Dye.NONE # what the last goals counted on
+	_need_i = -1
 	_goals = goals
 	_gi = 0
 	_going = false

@@ -276,12 +276,14 @@ func _startle(p: Player, _dt: float) -> void:
 ## Hanging from something they never meant to catch, people jump off or let go.
 func _free_hands(i: PlayerIntent, p: Player, dt: float) -> void:
 	var via := str(_bot._step().get("via", "")) if _bot != null and not _bot.done else ""
-	if (p.state == &"swing" and via != "swing") or (p.state == &"hang" and p.speed() < 0.1 and not via in ["climb", "shimmy"]):
+	if (p.state == &"swing" and via != "swing") or (p.state == &"hang" and p.speed() < 0.1 and via != "shimmy"):
 		_held += dt
 	else:
 		_held = 0.0
-	if _held > (0.8 if p.state == &"swing" else 2.0) + _react:
+	if _held > (0.8 if p.state == &"swing" else (3.0 if via == "climb" else 2.0)) + _react: # pushed up long enough: not here
 		_held = 0.0
+		if via == "climb":
+			_failed(p)
 		i.jump = p.state == &"swing"
 		i.let_go = p.state == &"hang"
 

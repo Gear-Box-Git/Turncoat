@@ -12,6 +12,7 @@ signal completed(result: Dictionary)
 
 const FORGIVE := 90.0 ## calm seconds until one seen change is forgotten
 const LIE_LOW := 12.0 ## out of sight this long and they are shaken off, whatever the coat
+const EDGES := ["yellow_edge", "red_edge", "blue_edge", "green_edge", "edge_yellow", "edge_red", "edge_blue", "edge_green"] ## where somebody can be put out of a quarter
 const HOLD_FAR := 3.4 ## m; the button shows from up to about 3
 const LINE := 4.2 ## seconds for a line of conversation
 
@@ -54,6 +55,7 @@ var _line_t := 0.0
 var _hushed_until := 0.0 ## when to say again why nothing is heard
 var _calm := 0.0
 var _hidden := 0.0
+var _caught_here := 0 ## times in this stage
 var _to_go := 0 ## seconds last counted out loud, once the purple is gone
 var _speech: Array = []
 var _speech_t := 0.0
@@ -189,6 +191,7 @@ func goal_thing() -> String:
 func enter(i: int, fresh := true) -> void:
 	index = i
 	_stage_t = 0.0
+	_caught_here = 0
 	_holding = null
 	heard = 0
 	late = false
@@ -517,20 +520,22 @@ func _on_caught() -> void:
 	caught += 1
 	_holding = null
 	player.carrying = &""
+	_caught_here += 1
 	crowd.exits[crowd.quarter_here()] = _way_out()
 
 
 ## The nearest way out of the quarter that is a fair walk off.
 func _way_out() -> Vector3:
-	if def.has("exit"):
+	if def.has("exit") and _caught_here < 2:
 		return place(def.exit)
+	var near := target() if _caught_here >= 2 else player.global_position # the same way twice is no way: from the goal's side, then
 	var best := Vector3.INF
-	for m: String in ["yellow_edge", "red_edge", "blue_edge", "green_edge", "edge_yellow", "edge_red", "edge_blue", "edge_green"]:
+	for m: String in EDGES:
 		var p := place(m)
-		var d := p.distance_to(player.global_position)
-		if d > 22.0 and d < best.distance_to(player.global_position):
+		var d := p.distance_to(near)
+		if d > (12.0 if _caught_here >= 2 else 22.0) and p.distance_to(player.global_position) > 12.0 and d < best.distance_to(near):
 			best = p
-	return best
+	return best if best.is_finite() else place("edge_yellow")
 
 
 func _on_thrown_out(_pos: Vector3) -> void:

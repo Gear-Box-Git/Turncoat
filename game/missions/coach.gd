@@ -98,7 +98,7 @@ func _goal() -> void:
 	if words == "" or (runner.stage().type == "scout" and runner.scout.high_and_still()):
 		return
 	## from far away or up high the target is pointed out, up close it is not needed
-	if d < 26.0 or player.looking_closer:
+	if d < (45.0 if _first != null else 26.0) or player.looking_closer: # the first goal of all is named from the start
 		Events.callout.emit(mark, words, "gold", 0.6)
 
 
