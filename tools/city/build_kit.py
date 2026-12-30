@@ -5,7 +5,7 @@ import meshkit
 from meshkit import export
 
 OUT = os.path.join(os.path.dirname(__file__), "../../game/assets/city/kit")
-ALL = ["openings", "roof", "street", "market", "harbour", "garden", "landmark"]
+ALL = ["openings", "roof", "street", "market", "harbour", "garden", "landmark", "scenes"]
 for k in sys.argv[1:] or ALL:
     kit = importlib.import_module("kit_" + k)
     P = kit.pieces()

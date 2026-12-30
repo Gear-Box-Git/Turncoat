@@ -33,6 +33,7 @@ static func data() -> Dictionary:
 		[["crate", 0.0, 0.0, -6], ["pot_herb", 0.0, 0.0, 0, 0.8], ["pot_ivy", -0.9, 0.2, 0]],
 	], 43)
 	_flowers(k)
+	StreetLife.green(k)
 	_day(k, 0, _watering_day)
 	_day(k, 1, _pruning_day)
 	_day(k, 2, _feast_day)
@@ -336,6 +337,7 @@ static func _bee_roof(k: LayoutKit) -> void:
 		k.d.life.append({"kind": "bee", "at": Vector3(84.0 + i * 1.5, 10.4, -60.5), "n": 7, "wide": 0.8})
 	for e: Array in [["planter", 3.9, -2.2, 90], ["planter", 3.9, 0.4, 90], ["pot_lemon", 3.9, -4.4, 0], ["bench", -3.9, -1.6, 90], ["basket", -3.8, 0.0, 0]]:
 		k.on_roof("g21", e[0], e[1], e[2], e[3])
+	k.d.secrets.append("bee_roof")
 	k.marker("bee_roof", Vector3(86.0, 9.6, -57.0), PI)
 	k.d.perches.append(Vector3(86.0, 9.6, -57.0))
 
@@ -374,7 +376,7 @@ static func _people(k: LayoutKit) -> void:
 	k.street([Vector2(0, -81.6), Vector2(18, -81.4), Vector2(33.4, -80.4), Vector2(49.5, -80)], 2.0)
 	k.street([Vector2(18, -81.4), Vector2(18, -94)], 2.4)
 	k.street([Vector2(33.2, -80.4), Vector2(33, -94)], 2.4)
-	k.street([Vector2(49.5, -63), Vector2(65.4, -63), Vector2(65.4, -46.4)], 2.0)
+	k.street([Vector2(49.5, -63), Vector2(65.0, -63), Vector2(65.0, -52), Vector2(65.4, -46.4)], 1.7)
 	k.street([Vector2(49.5, -79.8), Vector2(65.4, -80.6), Vector2(65.4, -63)], 2.0)
 	k.street([Vector2(74, -46.4), Vector2(74, -81.4)], 1.8)
 	k.street([Vector2(65.4, -70.5), Vector2(69, -70.5), Vector2(69, -78), Vector2(74, -78)], 1.6)
