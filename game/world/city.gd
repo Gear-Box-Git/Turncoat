@@ -219,6 +219,12 @@ func light_at(p: Vector3) -> float:
 	return minf(sum, 1.0)
 
 
+## Behind the loading cloth: see CityWarmUp.
+func warm_up() -> void:
+	if is_inside_tree() and DisplayServer.get_name() != "headless":
+		await CityWarmUp.run(self)
+
+
 ## Draw calls, primitives and objects of the last frame, for the current view.
 static func render_stats() -> Dictionary:
 	return {"draws": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
