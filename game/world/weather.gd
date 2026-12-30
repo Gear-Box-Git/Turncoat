@@ -14,7 +14,6 @@ const LOOKS := {
 	"night": {"sun": "a8c0ee", "energy": 0.4, "elev": 38.0, "azim": 205.0, "amb": 0.6, "zen": "0f1a30", "hor": "2b3a59", "haze": "1f2b44", "fog": 0.88, "near": 15.0, "far": 300.0,
 		"cloud": 0.35, "dark": 0.3, "wet": 0.05, "rain": 0.0, "night": 1.0, "exposure": 1.3, "sky": 0.85},
 }
-const STREAKS := [1600, 3200, 5200, 8000] ## of rain, by quality
 const LANTERN := 5.0
 const ROOM_AIR := Color(0.72, 0.62, 0.53) ## what the walls of a room throw back
 
@@ -25,6 +24,7 @@ var sun: DirectionalLight3D
 
 var _now := {} ## current numbers, eased towards the look
 var _from := {}
+var _kept := {} ## the real numbers while show_look shows others
 var _to := {}
 var _t := 1.0
 var _dur := 1.0
@@ -45,7 +45,6 @@ func setup(day: Dictionary) -> void:
 	_to = _now
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.light_angular_distance = 0.6
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.shadow_blur = 1.0
 	add_child(sun)
@@ -73,6 +72,7 @@ func setup(day: Dictionary) -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	add_child(FrameKeeper.new())
 	_make_rain()
 
 
@@ -113,52 +113,60 @@ func change(to: String, seconds := 8.0, p_wind := -1.0) -> void:
 	Events.weather_changed.emit(to == "rain", wind)
 
 
+## Straight to a look without telling anybody, to have it drawn; "" goes back to the real one.
+func show_look(n: String) -> void:
+	var real := _now
+	_now = _resolve(n) if n != "" else real
+	if n != "" and _kept.is_empty():
+		_kept = real
+	elif n == "" and not _kept.is_empty():
+		_now = _kept
+		_kept = {}
+	_apply()
+
+
 func is_raining() -> bool:
 	return _now.rain > 0.3
 
 
-## 0 low: near shadows only. 1 medium: AO. 2 high: longer shadows, glow, and in the wet cheap
-## reflections. 3 ultra: volumetric haze, bounced light, reflections always.
+## Quality.LEVELS says what each level spends.
 func _quality() -> void:
-	var q := clampi(int(Settings.get_v("quality")), 0, 3)
+	var l := Quality.now()
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = [45.0, 75.0, 110.0, 160.0][q]
-	sun.directional_shadow_blend_splits = q >= 2
-	RenderingServer.directional_shadow_atlas_set_size([2048, 3072, 4096, 6144][q], q < 3)
-	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
-		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
-	env.ssao_enabled = q >= 1
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if l.splits == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = l.reach
+	sun.light_angular_distance = 0.6 if l.ultra else 0.0 # edges that soften with distance cost a second set of samples
+	sun.directional_shadow_blend_splits = l.splits > 2
+	env.ssao_enabled = l.ssao
 	env.ssao_radius = 1.1
 	env.ssao_intensity = 3.0
 	env.ssao_power = 1.4
 	env.ssao_light_affect = 0.2
-	env.ssil_enabled = q >= 3
-	env.ssr_max_steps = 64 if q >= 3 else 28
+	env.ssil_enabled = l.ultra
+	env.ssr_max_steps = maxi(1, l.ssr)
 	env.ssr_fade_in = 0.1
 	env.ssr_fade_out = 1.6
 	_reflect()
-	env.glow_enabled = q >= 2
+	env.glow_enabled = l.glow
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.1
-	env.volumetric_fog_enabled = q >= 3
+	env.volumetric_fog_enabled = l.ultra
 	env.volumetric_fog_density = 0.002
 	env.volumetric_fog_length = 120.0
-	_rain.mesh = _streaks(STREAKS[q])
+	_rain.mesh = _streaks(l.streaks)
+	CityMaterials.set_env("rings", 1.0 if l.rings else 0.0)
 	if is_inside_tree():
-		for l: Light3D in get_tree().get_nodes_in_group(&"city_room_lamp"):
-			l.shadow_enabled = q >= 2
-			l.shadow_blur = 1.5
-		var vp := get_viewport()
-		vp.use_occlusion_culling = true
-		vp.mesh_lod_threshold = [4.0, 2.0, 1.2, 1.0][q]
+		for lamp: Light3D in get_tree().get_nodes_in_group(&"city_room_lamp"):
+			lamp.shadow_enabled = l.lamps > 0
+			lamp.shadow_blur = 1.5
+		get_viewport().use_occlusion_culling = true
 	CityMaterials.set_env("wind", wind)
 
 
 func _reflect() -> void:
-	var q := int(Settings.get_v("quality"))
-	env.ssr_enabled = q >= 3 or q == 2 and float(_now.wet) > 0.3
+	var l := Quality.now()
+	env.ssr_enabled = l.ultra or l.ssr > 0 and float(_now.wet) > 0.3
 
 
 func _process(dt: float) -> void:

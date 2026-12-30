@@ -25,6 +25,15 @@ static func data() -> Dictionary:
 	_cloth(k)
 	_street_level(k)
 	_people(k)
+	_bee_roof(k)
+	RoofLife.fill(k, [
+		[["pot_lemon", 0.1, 0.1, 0], ["pot_herb", -0.7, 0.25, 0], ["basket_lemon", 0.2, -0.75, 20]],
+		[["chair", 0.0, 0.0, 215], ["pot_ivy", -0.85, 0.2, 0], ["basket", 0.15, -0.85, 0]],
+		[["planter", -0.5, 0.45, 0], ["sack", 0.35, -0.6, 15]],
+		[["crate", 0.0, 0.0, -6], ["pot_herb", 0.0, 0.0, 0, 0.8], ["pot_ivy", -0.9, 0.2, 0]],
+	], 43)
+	_flowers(k)
+	StreetLife.green(k)
 	_day(k, 0, _watering_day)
 	_day(k, 1, _pruning_day)
 	_day(k, 2, _feast_day)
@@ -237,8 +246,16 @@ static func _overhead(k: LayoutKit) -> void:
 	k.beam("g9", "g20", 58.0, {"y": 7.2, "over": 0.35})
 	k.beam("g15", "g20", -55.0, {"y": 7.2, "over": 0.35})
 	k.beam("g16", "g22", -71.0, {"y": 7.2, "over": 0.35})
-	k.beam("g19", "g24", -87.0, {"y": 9.95, "over": 0.35})
+	k.beam("g19", "g24", -83.2, {"y": 9.95, "over": 0.35})
 	k.beam("g10", "g21", 87.0, {"y": 6.9, "over": 0.35})
+	# a trellis or a ladder at the far end of a beam, so that no low roof is a dead end
+	k.way_up("g10", "g21", 87.0, "trellis", 1.6, {"beam": false, "y": 6.9, "green": "ivy_a"})
+	k.way_up("g24", "g19", -83.2, "trellis", 1.6, {"beam": false, "y": 9.95, "green": "vine_a"})
+	k.way_up("g11", "g12", -33.0, "trellis", 1.6, {"green": "vine_a"})
+	k.way_up("g13", "g14", -52.4, "trellis", 1.6, {"green": "ivy_a"})
+	k.way_up("g18", "g19", -89.4, "ladder", 0.8)
+	k.way_up("g25", "g24", -84.6, "trellis", 1.6, {"green": "vine_a"})
+	k.way_up("g7", "g6", -4.9, "ladder", 0.8)
 	for e: Array in [["g8", W, -20.0, 6.6], ["g2", E, -6.0, 6.6], ["g14", O, 28.0, 6.6], ["g16", E, -76.0, 6.6], ["g24", W, -90.0, 6.6], ["g20", W, -52.0, 3.6]]:
 		k.stub(e[0], e[1], e[2], e[3])
 
@@ -312,6 +329,30 @@ static func _street_level(k: LayoutKit) -> void:
 		k.on_roof("g19", e[0], e[1], e[2])
 
 
+## A small thing no job points to: a beekeeper's roof with one hive for each quarter.
+static func _bee_roof(k: LayoutKit) -> void:
+	var dyes := [Dye.YELLOW, Dye.RED, Dye.BLUE, Dye.GREEN]
+	for i in 4:
+		k.on_roof("g21", "hive", -3.0 + i * 1.5, -5.0, 0.0, {"dye": dyes[i]})
+		k.d.life.append({"kind": "bee", "at": Vector3(84.0 + i * 1.5, 10.4, -60.5), "n": 7, "wide": 0.8})
+	for e: Array in [["planter", 3.9, -2.2, 90], ["planter", 3.9, 0.4, 90], ["pot_lemon", 3.9, -4.4, 0], ["bench", -3.9, -1.6, 90], ["basket", -3.8, 0.0, 0]]:
+		k.on_roof("g21", e[0], e[1], e[2], e[3])
+	k.d.secrets.append("bee_roof")
+	k.marker("bee_roof", Vector3(86.0, 9.6, -57.0), PI)
+	k.d.perches.append(Vector3(86.0, 9.6, -57.0))
+
+
+## Bees and butterflies over whatever is in flower.
+static func _flowers(k: LayoutKit) -> void:
+	var n := 0
+	for p: Dictionary in k.d.props:
+		if p.kind in ["planter", "lavender", "clover", "tree_lemon", "pot_lemon"]:
+			n += 1
+			if p.kind != "planter" and n % 3 != 0:
+				continue
+			k.d.life.append({"kind": "butterfly" if n % 2 == 0 else "bee", "at": p.pos + Vector3(0, 0.75, 0), "n": 2, "wide": 1.1})
+
+
 static func _people(k: LayoutKit) -> void:
 	k.street([Vector2(49.5, 0), Vector2(49.5, -94)], 5.5)
 	k.street([Vector2(0, -46.4), Vector2(72, -46.4), Vector2(94, -46.4)], 5.0)
@@ -335,7 +376,7 @@ static func _people(k: LayoutKit) -> void:
 	k.street([Vector2(0, -81.6), Vector2(18, -81.4), Vector2(33.4, -80.4), Vector2(49.5, -80)], 2.0)
 	k.street([Vector2(18, -81.4), Vector2(18, -94)], 2.4)
 	k.street([Vector2(33.2, -80.4), Vector2(33, -94)], 2.4)
-	k.street([Vector2(49.5, -63), Vector2(65.4, -63), Vector2(65.4, -46.4)], 2.0)
+	k.street([Vector2(49.5, -63), Vector2(65.0, -63), Vector2(65.0, -52), Vector2(65.4, -46.4)], 1.7)
 	k.street([Vector2(49.5, -79.8), Vector2(65.4, -80.6), Vector2(65.4, -63)], 2.0)
 	k.street([Vector2(74, -46.4), Vector2(74, -81.4)], 1.8)
 	k.street([Vector2(65.4, -70.5), Vector2(69, -70.5), Vector2(69, -78), Vector2(74, -78)], 1.6)

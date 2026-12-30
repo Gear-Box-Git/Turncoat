@@ -77,6 +77,14 @@ func want(stem: String, level: float, seconds: float) -> void:
 		_rate[stem] = 1.0 / maxf(seconds, 0.01)
 
 
+## Fade a stem out now, without waiting for the bar.
+func drop(stem: String, seconds: float) -> void:
+	if _want.has(stem):
+		_want[stem] = 0.0
+		_goal[stem] = 0.0
+		_rate[stem] = 1.0 / maxf(seconds, 0.01)
+
+
 func level(stem: String) -> float:
 	return _now.get(stem, 0.0)
 

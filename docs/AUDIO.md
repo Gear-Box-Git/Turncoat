@@ -59,10 +59,15 @@ Every build rewrites `game/audio/audio_manifest.gd`, the only list of files the 
 - `mission_event`: `ui {sound}`, `sound {name, pos}`, `job_complete`, `job_failed`, `letter_taken`, `letter_delivered {quarter}`.
 - The title, the laundry and the credits start their own music, place and vats (`SCENES`); a new job starts silent and the first `quarter_entered` brings the city in.
 - Found by themselves as they enter the tree: `MissionThing` (a sound by what it looks like and says, or `sound` in its data), `SwingLoad` (winch, rope), `Bucket`, `Crowd`, fountains of the `City`.
+- `LifeCues`: hives, a galley, dripping nets and hoists, from the `life` a layout lists (gulls call `Audio` themselves). `HandCues`: sweeping, folding, sellers' calls and single gasps at fixed seconds of the clip a person near by is playing (`CLIPS`; add a line there for a new clip), and a warden's helmet, whose bounces and rolling are read from how it moves.
+- A gathered square (`Crowd.gather`) has a hum of its own that grows with the people and with each quarter's letter. Words in quotation marks are read aloud: the square hushes from the moment the thing is used until the line ends. The fourth letter gets the whole square's cheer.
+- `RunCues`: a clean run plays a tune. A link is any `jumped` but a standing one, or roll, vault, mantle, slide, banner, swing, wallrun, or cloth touched at speed. From the second link on, each plucks the next higher note of the chord the music is on (`chords` in the manifest), on its next small beat, up to 0.17 s after the move's own sound. A landing plays the bass note. Under 2 m/s on the feet or hanging for 0.7 s, or 4 s with no link, ends the chain quietly; stumble, caught and fallen end it with a dead string and drop the `speed` stem.
 - `CrowdCues`: steps of the five nearest neighbours, wardens' boots up to 36 m, a murmur placed where the people are that turns to whispers when Ilo is wanted, a gasp when a change is seen, a cheer for each letter in the finale.
 - `wait_for_mixer()` runs at the start of every frame. Do not remove it: without it Godot 4.7.2 can crash in the mixer thread when frames are much faster than the mixer (`AudioServer` frees a sound's bus volumes two frames after replacing them).
 - Layer changes wait for a bar line; chase and suspicion wait only for a beat. Tracks cross-fade from a bar line.
-- Buses: Master, Music, Sfx, Voice, Ambience, Reverb. Placed sounds reach Reverb through an area on physics layer 20.
+- Buses: Master, Music, Sfx, Voice, Ambience, Reverb, Speech. Story lines, whispers, shouts, wardens, and all talk while Ilo is noticed go to Speech, 5 dB up; compressors on the others listen to it and give way (`YIELDS`). Speech must stay the last bus, because the mixer goes from last to first. It sends to Voice, so the voice volume covers it.
+- `tools/audio/mix` records each bus of a running scene and says how far those lines stand above everything else: `sh tools/audio/mix/mix.sh <godot> market rain chase run reading`. Aim for 4 dB or more.
+- Placed sounds reach Reverb through an area on physics layer 20.
 - `vol_sfx` also sets ambience.
 
 ## Voices

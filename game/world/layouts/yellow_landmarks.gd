@@ -71,6 +71,7 @@ static func noon_tower(_e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
 	m.ink(o.origin, CityShell.PLANK, TIMBER)
 	_box(m, o * _at(0, 3.72, 0), Vector3(-hx + 0.4, 0, -0.14), Vector3(hx - 0.4, 0.26, 0.14))
 	m.bell(o * _at(0, 3.72, 0), 1.3)
+	TowerNooks.watcher(m, o)
 
 
 ## Ten minutes to noon, as it always is when Oda sends you out.
@@ -337,3 +338,8 @@ static func drying_screen(e: Dictionary, _b: Dictionary, m: CityLandmarks) -> vo
 		_post(m, o * _at(x, 0, 0), 0.08, 0.0, 4.3)
 	m.block(o * _at(0, 2.2, 0), Vector3(hw * 2, 2.0, 0.08), &"wood")
 	_drape(m, o * _at(0, 4.21, 0), hw * 2 - 0.3, 1.5, Color("efe4c8"))
+
+
+## Small things on a wall at eye height: see WallTales.
+static func tale(e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
+	WallTales.hang(e, b, m)

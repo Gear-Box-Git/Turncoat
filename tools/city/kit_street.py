@@ -208,24 +208,132 @@ def basket(full=None):
             x, z = m.r.uniform(-.1, .1, 2)
             m.ball(.15, LINEN, (.95, .93, .88), 1.0, 8, .55, x, .27 + .03 * i, z)
     elif full:
-        fruit_pile(m, full, 16, .22, .26)
+        fruit_pile(m, full, 2, .2, R=.27)
     return m
 
 
-def fruit_pile(m, kind, n, R, y, box=None):
-    C = {"apple": ("b02a22", "c4452a", "a8b23c"), "orange": ("e07a1c", "e88c2a", "d96c14"), "lemon": ("e8c02c", "f0cc40", "dcb020"),
-         "melon": ("5c7a34", "6d8a3c", "88a050"), "plum": ("4c2444", "5c2c50", "38203c"), "cabbage": ("8fae5c", "a4bc70", "7a9c4c")}[kind]
-    s = {"apple": .046, "orange": .05, "lemon": .042, "melon": .11, "plum": .034, "cabbage": .1}[kind]
-    for i in range(n):
-        if box:
-            x, z = m.r.uniform(-box[0], box[0]), m.r.uniform(-box[1], box[1])
-            hh = .10 * (1 - abs(x) / box[0] * .7) * m.r.random()
-        else:
-            d, a = R * np.sqrt(m.r.random()), m.r.uniform(0, 6.28)
-            x, z = d * np.cos(a), d * np.sin(a)
-            hh = .12 * (1 - d / R)
-        with m.at(x, y + hh + s * .6, z, *m.r.uniform(-40, 40, 3)):
-            m.ball(s * m.r.uniform(.88, 1.1), PLAIN, lin(C[i % 3]), n=8 if s < .08 else 12, sq=1.25 if kind == "lemon" else .92)
+# radius, sides, height over width, colours (shade side, sun side, odd one out)
+FRUIT = {"apple": (.05, 10, .88, ("8e1c1a", "c23a26", "a9b440")), "orange": (.053, 10, .95, ("d9701a", "ee9430", "dfa034")),
+         "lemon": (.046, 10, 1.3, ("dcae1c", "f4d44c", "b8bc3c")), "melon": (.105, 16, .9, ("4c6a30", "9db266", "6d8a3c")),
+         "plum": (.041, 10, 1.12, ("33183a", "6a3a60", "7c4a34")), "cabbage": (.105, 0, .85, ("47702c", "b4c468", "7d9a4a"))}
+
+
+def fruit(m, kind, size=1.0):
+    """One piece of fruit standing on the origin's height, stalk up."""
+    r, n, sq, cols = FRUIT[kind]
+    r *= size
+    dark, sun, odd = (np.array(lin(c)) for c in cols)
+    if m.r.random() < .12:
+        dark, sun = odd * .85, odd * 1.1
+    if kind == "cabbage":
+        return cabbage(m, r, dark, sun)
+    # polar profile: (radius, height) from the bottom to the dimple round the stalk
+    P = {"apple": [(0, -.86), (.45, -.93), (.86, -.5), (1, .1), (.86, .66), (.45, .95), (.12, .76)],
+         "orange": [(0, -.98), (.55, -.84), (.94, -.34), (.98, .2), (.72, .7), (.3, .95), (0, .93)],
+         "lemon": [(0, -1.0), (.2, -.84), (.72, -.6), (1, 0), (.74, .58), (.25, .82), (0, 1.0)],
+         "melon": [(0, -1), (.5, -.87), (.87, -.5), (1, 0), (.87, .5), (.5, .87), (.1, .97)],
+         "plum": [(0, -1), (.62, -.78), (.99, -.12), (.8, .6), (.36, .93), (0, .86)]}[kind]
+    A = 2 * np.pi * np.arange(n) / n
+    blush, wob = m.r.uniform(0, 6.28), m.r.uniform(-.035, .035, n)
+    V, C = [], []
+    for rr, y in P:
+        for k, a in enumerate(A):
+            q = r * rr * (1 + wob[k] * (kind != "lemon"))
+            if kind == "plum":  # the seam
+                q *= 1 - .1 * (k == 0)
+            V.append((q * np.cos(a), y * r * sq, q * np.sin(a)))
+            t = .5 + .4 * np.cos(a - blush) + .18 * y
+            if kind == "melon":
+                t = .95 if k % 4 == 0 else .15 + .2 * (k % 4 == 2)
+            elif kind == "apple":
+                t += m.r.uniform(-.16, .16)
+                if rr < .2 and y > 0:
+                    t = 1.1
+            c = dark + (sun - dark) * np.clip(t, 0, 1.1)
+            C.append(c * (.72 if y < -.8 or (rr < .2 and y > 0 and kind == "apple") else 1))
+    F = []
+    for i in range(len(P) - 1):
+        for k in range(n):
+            a, b, c, d = i * n + k, (i + 1) * n + k, (i + 1) * n + (k + 1) % n, i * n + (k + 1) % n
+            if P[i][0] == 0:
+                F.append((a, b, c))
+            elif P[i + 1][0] == 0:
+                F.append((a, b, d))
+            else:
+                F.append((a, b, c, d))
+    m.add(V, F, PLAIN, np.array(C), smooth=True)
+    if kind in ("apple", "melon"):
+        m.tube([(0, .7 * r * sq, 0), (.03 * r, 1.0 * r * sq, 0), (.12 * r, 1.22 * r * sq, 0)], .045 * r + .0012, 4, PLAIN, lin("5a4228"))
+    elif kind == "orange":
+        m.disc(.13 * r, .945 * r * sq, 5, PLAIN, lin("5c7034"))
+    if kind in ("orange", "lemon") and m.r.random() < .16:  # picked with a leaf on
+        with m.at(0, .93 * r * sq, 0, ry=m.r.uniform(0, 360), rz=m.r.uniform(5, 25)):
+            L = np.array([(0, 0, 0), (.03, .008, .013), (.07, 0, 0), (.03, .008, -.013), (.034, .001, 0)]) * 1.15
+            leaf = lin("48702c")
+            m.add(L, [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], PLAIN, leaf)
+            m.add(L - (0, .001, 0), [(4, 1, 0), (4, 2, 1), (4, 3, 2), (4, 0, 3)], PLAIN, leaf)
+
+
+def cabbage(m, r, dark, sun):
+    """A tight pale heart inside leaves that curl away from it."""
+    with m.at(0, .0, 0):
+        m.ball(r * .84, PLAIN, tuple(sun * 1.05), n=12, sq=.92)
+    for i in range(8):
+        inner = i % 2
+        a0 = 360 * i / 8 + m.r.uniform(-10, 10)
+        wide, tall = (84, 2.75) if inner else (88, 2.15)
+        out, seed = m.r.uniform(.12, .3) * (1 - .6 * inner), m.r.uniform(0, 6)
+        V, C = [], []
+        for j in range(6):
+            v = j / 5
+            for k in range(7):
+                u = k / 3 - 1
+                half = np.radians(wide) * (.35 + .65 * np.sin(np.pi * (.18 + .62 * v))) * .5
+                a, h = u * half, -np.pi / 2 + tall * v
+                q = r * (.93 - .05 * inner + out * v ** 3 + .05 * np.sin(seed + u * 7) * v ** 2 - .035 * (abs(u) < .1))
+                V.append((q * np.cos(h) * np.cos(a), q * np.sin(h) * .92, q * np.cos(h) * np.sin(a)))
+                C.append((dark + (sun - dark) * np.clip(.15 + .5 * v + .1 * np.sin(seed + u * 11), 0, 1)) if abs(u) > .1 else sun * 1.18)
+        F = [(j * 7 + k, (j + 1) * 7 + k, (j + 1) * 7 + k + 1, j * 7 + k + 1) for j in range(5) for k in range(6)]
+        with m.at(ry=a0):
+            m.add(V, F, PLAIN, np.array(C), smooth=True)
+            m.add(np.array(V) * .985, [f[::-1] for f in F[12:]], PLAIN, np.array(C) * 1.1, smooth=True)
+
+
+def fruit_pile(m, kind, layers, y, R=None, box=None):
+    """Fruit packed side by side on a floor at y, each layer resting in the hollows of the last."""
+    r, _, sq, _ = FRUIT[kind]
+    long = r * max(sq, 1)  # lemons lie along x and need the room
+    dx, dz = long * 2.04, r * 2.04 * .88
+    for layer in range(layers):
+        first = len(m.f)
+        ex, ez = (box[0] - long, box[1] - r) if box else (R - long, R - r)
+        ex, ez = ex - layer * dx * .5, ez - layer * dz
+        nz = int(2 * ez / dz) + 1
+        full = int(2 * ex / dx) + 1
+        for j in range(nz):
+            z = (j - (nz - 1) / 2) * min(dz * 1.08, 2 * ez / max(nz - 1, 1))
+            nx = full - (j % 2) if full > 2 else full
+            for i in range(nx):
+                x = (i - (nx - 1) / 2) * min(dx * 1.06, 2 * ex / max(full - 1, 1))
+                if not box and np.hypot(x, z) > R - r - layer * r + .012:
+                    continue
+                if layer and m.r.random() < .16:  # somebody has bought a few
+                    continue
+                x += m.r.uniform(-.05, .05) * r
+                z += m.r.uniform(-.05, .05) * r
+                a, b, c = m.r.uniform(-1, 1), m.r.uniform(0, 360), m.r.uniform(-1, 1)
+                tip = {"lemon": (0, 16 * a, 90 + 8 * c), "cabbage": (14 * a, b, 14 * c)}.get(kind, (50 * a, b, 50 * c))
+                with m.at(x, y + r * .98 + layer * r * 1.6, z, *tip):
+                    n = len(m.f)
+                    fruit(m, kind, m.r.uniform(.92, 1.03))
+                    middle = m.xf[-1][1][1]
+                    for k in range(n, len(m.f)):  # daylight does not reach between them
+                        up = (np.array([m.v[q][1] for q in m.f[k]]) - middle) / r
+                        shade = np.interp(up, [-.9, -.1, .6], [.22, .62, 1]) * (1 if layer or layers == 1 else .86)
+                        col = np.array(np.broadcast_to(np.asarray(m.col[k], float), (len(up), 4)))
+                        col[:, :3] *= shade[:, None]
+                        m.col[k] = col
+        m.drop_undersides(first, -.8 if layer or layers == 1 else -.45)
 
 
 def bench():
@@ -292,9 +400,9 @@ def ladder():
     """3.2 m ladder leaning into -z at the top; flat against z=0."""
     m = M(26)
     for s in (-1, 1):
-        m.box(s * .24 - .03, s * .24 + .03, 0, 3.3, .04, .1, PLANK, WARM)
-    for i in range(10):
-        m.tube([(-.24, .25 + .32 * i, .07), (.24, .25 + .32 * i, .07)], .02, 6, PLANK, WARM, caps=False)
+        m.box(s * .24 - .03, s * .24 + .03, 0, 3.3, .04, .1, PLANK, lin("e0c79a"))
+    for i in range(10):  # rungs worn pale: the sign for "Ilo can climb this"
+        m.tube([(-.24, .25 + .32 * i, .07), (.24, .25 + .32 * i, .07)], .024, 6, PLANK, lin("fff0cc"), caps=False)
     return m
 
 

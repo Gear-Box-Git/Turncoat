@@ -9,7 +9,9 @@ const VOICES_2D := 10
 const REACH := {
 	"sfx/step": [2.2, 22.0], "voice": [5.0, 32.0], "whisper": [3.2, 16.0], "shout": [16.0, 95.0], "sfx/noon_bell": [60.0, 600.0],
 	"sfx/courts_bell": [30.0, 300.0], "sfx/gull": [18.0, 140.0], "sfx/drip": [2.0, 12.0],
-	"boots": [3.6, 36.0], "bucket": [8.0, 50.0], "crane": [14.0, 80.0], "": [6.0, 60.0],
+	"feet": [3.4, 26.0], "boots": [3.6, 36.0], "bucket": [8.0, 50.0], "crane": [14.0, 80.0],
+	"sfx/bee": [1.8, 14.0], "sfx/galley": [3.0, 26.0], "sfx/helmet": [5.0, 40.0], "sfx/sweep": [2.6, 18.0], "sfx/fold": [3.0, 18.0], "sfx/pat": [2.2, 14.0],
+	"call": [9.0, 50.0], "square": [30.0, 120.0], "sfx/square": [24.0, 90.0], "": [6.0, 60.0],
 }
 const LISTEN_LAYER := 1 << 19 ## the reverb area lives on physics layer 20
 
@@ -185,7 +187,7 @@ func _free_3d() -> AudioStreamPlayer3D:
 	for p in _near:
 		if not p.playing:
 			return p
-		var s := p.get_playback_position() - (0.0 if p.bus != &"Voice" else 5.0) # keep people talking
+		var s := p.get_playback_position() - (0.0 if p.bus not in [&"Voice", &"Speech"] else 5.0) # keep people talking
 		if s > score:
 			score = s
 			best = p

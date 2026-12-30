@@ -30,9 +30,11 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `lines` | `{a, b, cloths, swing?}` | `cross`, `roof_line`, `line`, `swing` |
 | `banners` | `{top, bottom, normal, w, dye, days?}` | `banner(id, side, at, w, dye, days)` |
 | `awnings` | `{pos, side, w, depth, striped, dye}` | `awning(id, side, at, w)` |
-| `climbs` | `{kind trellis/net/ladder, pos, side, size, building, green}`; `green` is ivy or vine. The city ties a striped white cloth to each: only these three shapes mean "climb", so never use them for looks, and give each a place to stand at both ends | `climb(id, side, at, kind, w)` |
+| `climbs` | `{kind trellis/net/ladder, pos, side, size, building, green}`; `green` is ivy or vine. The city ties a striped white cloth to each: only these three shapes mean "climb", so never use them for looks, and give each a place to stand at both ends | `climb(id, side, at, kind, w)`; `way_up(low, high, at, kind, w)` lays a beam from a low roof and hangs the climb at its far end |
 | `stalls` | `{kind a/b/c, pos, yaw, dye, awning}` | `stall(kind, x, z, yaw)` |
 | `props` | `{kind, pos, yaw, dye?, scale?, n?, h?, solid?}`; `kind` is any kit piece name, or `pole pier hedge glasshouse ship rowboat crane mast pergola fountain` which also build their own colliders | `prop`, `on_roof` |
+| `life` | `{kind, at}` with `kind` `gull` (a perch; two in five start free, unless `sit`), `bee`, `butterfly` or `moth` (by night) (`n`, `wide`), `drip` (`fall`), `smoke` or `hoist`. All of it keeps still when camera shake is off | none |
+| `secrets` | marker ids of places no job points to. Standing there adds `found_<marker>` to `Save.data.heard` (`Secrets`), never in practice or a time trial | none |
 | `grounds` | `{rect, layer}` paving patch, `grass`, `water`, ... | `ground(x0, z0, x1, z1, layer)` |
 | `walls` | `{a, b, h}` free garden wall, top walkable | `wall` |
 | `interiors` | `{kind market_house/jail, building}` or `{kind dome, pos}`; the building needs `hollow` | |
@@ -43,7 +45,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `perches` | positions to look from; also markers | `perch(id, building)` |
 | `variants` | day index (`0`..`2`) or weather name -> `{key: [extra entries]}`, added to the lists above. City looks for the day's weather name first and uses the index only if that name is missing, so an entry for `"dusk"` replaces the index entry of every dusk day: use one kind per layout. Only lists can be extended, not `markers`. The layout tests read the lists without variants, so run the jobs of each day too | `DayKit.on(k, day, func() -> void: ...)`: the same helpers, for one day only. Blue and green use `_day` in their layout files |
 
-`interiors` also takes `{kind "landmark", building, make}`: `CityLandmarks` calls the function named by `make` in `<quarter>_landmarks.gd` (yellow and red), which draws arches, columns, tiled caps and turned stone into the merged shell, so landmarks add no draw calls.
+`interiors` also takes `{kind "landmark", building, make}`: `CityLandmarks` calls the function named by `make` in `<quarter>_landmarks.gd` (yellow and red), which draws arches, columns, tiled caps and turned stone into the merged shell, so landmarks add no draw calls. `make "tale"` hangs a small wall detail (`WallTales`: `tale`, `side`, `at`, `dye`) on the nearest clear stretch of wall.
 
 `jobs.gd` holds what the missions add (ladders that are always there, and one layout per job). It may also use:
 
@@ -58,7 +60,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 `{id, pos, size (Vector2 x,z), floors, roof, quarter, dye}` with `roof` `flat`, `gable_x` or `gable_z` (the ridge's direction). Pitch is 1 in 2. Ids are unique over the whole city. Options:
 
-`rot` (keep 0: queries and links assume it), `base` metres raised, `parapet` height (0.55), `tint` wall colour, `paint` woodwork colour, `win` style `a`/`b`/`c`, `shutters`, `wear` 0..1 plaster gone, `glaze` 0..1 dyed tiles, `chimneys`, `deck` flat roof paving (`slate`, `screed`), `carpet` pattern painted on the deck, `no_band` no patterned band, `plain`, `hollow` number of floors that make one empty room, `inner` its wall colour, `open`, `doors` `[{side, at (from the wall's middle), kind a/b, open}]`. `open: true` leaves a real doorway.
+`rot` (keep 0: queries and links assume it), `base` metres raised, `parapet` height (0.55), `tint` wall colour, `paint` woodwork colour, `win` style `a`/`b`/`c`, `shutters`, `wear` 0..1 plaster gone, `glaze` 0..1 dyed tiles, `chimneys`, `deck` flat roof paving (`slate`, `screed`), `carpet` pattern painted on the deck, `bare` stretches of ground floor wall without windows `[[side, from, to], ...]`, `no_band` no patterned band, `plain`, `hollow` number of floors that make one empty room, `inner` its wall colour, `open`, `doors` `[{side, at (from the wall's middle), kind a/b, open}]`. `open: true` leaves a real doorway.
 
 ### Lines and cloth
 
@@ -87,9 +89,8 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 `tools/city/textures.py` and `foliage.py` paint the textures, `build_kit.py` builds the pieces with Blender's Python module. Run `godot --headless --path game --import` afterwards. All pieces share the layers in `shaders/city_common.gdshaderinc`; near windows, tiles and ridges swap to flat twins beyond 44 m. `CityMaterials.set_env` reaches every city material: `wetness`, `rain`, `night`, `wind`, `boost` (bold patterns). `tools/city/view.gd` takes stills of chosen views in any weather and quality.
 
-| Quality | Shadows | Adds |
-| --- | --- | --- |
-| 0 low | 45 m, hard | 1,600 rain streaks |
-| 1 medium | 75 m | contact shadows (SSAO) |
-| 2 high | 110 m, room lamps cast | glow; screen reflections, only while it is wet |
-| 3 ultra | 160 m | reflections always, bounced light, volumetric haze |
+`PERFORMANCE.md` lists what each quality level draws and spends; the numbers live in `game/world/quality.gd`.
+
+## Far versions of kit pieces
+
+A piece whose name is in its kit file's `LEVELS` is built three times by `tools/city/build_kit.py`: as drawn, `name__1` and `name__2`, each with fewer sides and without the smallest parts. `CityKit` folds the far ones into the same mesh, so the engine changes over by size on screen, near 20 m and 65 m at 1080p, and no draw call is added. Pieces with fewer than a few hundred triangles are not worth it.
