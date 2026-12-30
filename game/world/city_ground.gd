@@ -31,8 +31,11 @@ static func build(layouts: Array, city: City, shell: CityShell, solids: CitySoli
 				if (g.rect as Rect2).has_point(mid):
 					kind = g.layer
 			var e: Array = LAYERS[kind]
+			if kind == "grass":
+				_lawn(x, z, city, shell, layouts)
+				continue
 			shell.aim(Vector3(mid.x, 0, mid.y), false)
-			shell.ink(e[0], Color.html(e[1]), 0.0, 1 if kind == "grass" else 0)
+			shell.ink(e[0], Color.html(e[1]), 0.0)
 			var p: Array[Vector3] = [Vector3(x, 0, z + CELL), Vector3(x + CELL, 0, z + CELL), Vector3(x + CELL, 0, z), Vector3(x, 0, z)]
 			var k := shell.part.v.size()
 			shell.quad(p[0], p[1], p[2], p[3], Vector2(p[0].x, -p[0].z), Vector2(p[1].x, -p[1].z), Vector2(p[2].x, -p[2].z), Vector2(p[3].x, -p[3].z))
@@ -59,6 +62,35 @@ static func build(layouts: Array, city: City, shell: CityShell, solids: CitySoli
 	for side in 4:
 		var bs := Basis(Vector3.UP, side * PI * 0.5)
 		solids.box(Transform3D(bs, bs * Vector3(0, 20, LIMIT + 0.5)), Vector3(LIMIT * 2 + 4, 60, 1.0), &"stone")
+
+
+## Lawn in one metre squares; the tint's alpha says how worn the grass is, which is
+## most along the paths people take.
+static func _lawn(x: float, z: float, city: City, shell: CityShell, layouts: Array) -> void:
+	var paths: Array = []
+	var here := Rect2(x - 3.0, z - 3.0, CELL + 6.0, CELL + 6.0)
+	for l: Dictionary in layouts:
+		for s: Dictionary in l.streets:
+			for i in (s.points as Array).size() - 1:
+				var a: Vector2 = s.points[i]
+				var b: Vector2 = s.points[i + 1]
+				if here.intersects(Rect2(a, Vector2.ZERO).expand(b).grow(0.01)):
+					paths.append([a, b, float(s.width)])
+	var worn := func(p: Vector2) -> float:
+		var w := 0.0
+		for e: Array in paths:
+			var d: float = Geometry2D.get_closest_point_to_segment(p, e[0], e[1]).distance_to(p)
+			w = maxf(w, 1.0 - smoothstep(0.15, 0.5 + float(e[2]) * 0.45, d))
+		return w * 0.85
+	shell.aim(Vector3(x + 2.0, 0, z + 2.0), false)
+	shell.ink(CityShell.SOIL, Color.html(LAYERS.grass[1]), 0.0, 1)
+	for i in int(CELL):
+		for j in int(CELL):
+			var p: Array[Vector3] = [Vector3(x + i, 0, z + j + 1), Vector3(x + i + 1, 0, z + j + 1), Vector3(x + i + 1, 0, z + j), Vector3(x + i, 0, z + j)]
+			var k := shell.part.v.size()
+			shell.quad(p[0], p[1], p[2], p[3], Vector2(p[0].x, -p[0].z), Vector2(p[1].x, -p[1].z), Vector2(p[2].x, -p[2].z), Vector2(p[3].x, -p[3].z))
+			for c in 4:
+				shell.part.c[k + c].a = worn.call(Vector2(p[c].x, p[c].z))
 
 
 ## Land past the edge of the map, and hills to close the view.
@@ -130,15 +162,11 @@ static func _water(r: Rect2, city: City, shell: CityShell) -> void:
 	var far := r
 	if r.position.x < -LIMIT + 1.0: # open sea beyond the harbour
 		far = Rect2(r.position.x - 700, r.position.y - 700, r.size.x + 700, r.size.y + 704)
-	var pm := PlaneMesh.new()
-	pm.size = far.size
-	pm.subdivide_width = 90
-	pm.subdivide_depth = 90
-	var mi := MeshInstance3D.new()
+	_bed(r, shell)
+	var mi := WaterSheet.new()
 	mi.name = "Water"
-	mi.mesh = pm
-	mi.position = Vector3(far.get_center().x, WATER_Y, far.get_center().y)
-	mi.material_override = CityMaterials.get_mat(&"water")
+	mi.mesh = _sheet(far, r)
+	mi.position.y = WATER_Y
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	city.add_child(mi)
 	var a := Area3D.new()
@@ -154,6 +182,76 @@ static func _water(r: Rect2, city: City, shell: CityShell) -> void:
 	a.add_child(cs)
 	a.position = Vector3(r.get_center().x, WATER_Y - 2.0, r.get_center().y)
 	city.add_child(a)
+
+
+## Sand sloping away from the quay, so that the shallows show a bottom.
+static func _bed(r: Rect2, shell: CityShell) -> void:
+	shell.ink(CityShell.SOIL, Color("c8bc98"))
+	var n := maxi(1, int(r.size.y / 12.0))
+	for i in n:
+		var z0 := r.position.y + r.size.y * i / n
+		var z1 := r.position.y + r.size.y * (i + 1) / n
+		var x := r.end.x
+		for e: Array in [[0.0, -3.0, 7.0, -4.2], [7.0, -4.2, 18.0, -7.5]]:
+			var a := Vector3(x - e[2], e[3], z1)
+			var b := Vector3(x - e[0], e[1], z1)
+			var c := Vector3(x - e[0], e[1], z0)
+			var d := Vector3(x - e[2], e[3], z0)
+			shell.aim(b, false)
+			shell.quad(a, b, c, d, Vector2(a.x, -a.z), Vector2(b.x, -b.z), Vector2(c.x, -c.z), Vector2(d.x, -d.z))
+
+
+## Steps along one axis: a metre inside lo..hi, ever wider out to from..to.
+static func _steps(from: float, to: float, lo: float, hi: float) -> PackedFloat32Array:
+	var mid := PackedFloat32Array()
+	var x := lo
+	while x < hi - 0.01:
+		mid.append(x)
+		x += 1.0
+	mid.append(hi)
+	var before := PackedFloat32Array()
+	var after := PackedFloat32Array()
+	var step := 1.0
+	x = lo
+	while x > from:
+		step *= 1.22
+		x = maxf(from, x - step)
+		before.append(x)
+	step = 1.0
+	x = hi
+	while x < to:
+		step *= 1.22
+		x = minf(to, x + step)
+		after.append(x)
+	before.reverse()
+	return before + mid + after
+
+
+## The water's surface: fine over the harbour, coarse out at sea, in one draw.
+static func _sheet(all: Rect2, fine: Rect2) -> ArrayMesh:
+	var xs := _steps(all.position.x, all.end.x, fine.position.x, fine.end.x)
+	var zs := _steps(all.position.y, all.end.y, fine.position.y, fine.end.y)
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for z in zs:
+		for x in xs:
+			v.append(Vector3(x, 0, z))
+	var w := xs.size()
+	for j in zs.size() - 1:
+		for i in w - 1:
+			var k := j * w + i
+			idx.append_array([k, k + 1, k + w, k + 1, k + w + 1, k + w])
+	var up := PackedVector3Array()
+	up.resize(v.size())
+	up.fill(Vector3.UP)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = up
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 
 static func _wall(w: Dictionary, shell: CityShell, solids: CitySolids) -> void:

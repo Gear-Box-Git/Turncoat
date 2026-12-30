@@ -65,7 +65,10 @@ def cypress():
 def hedge():
     """1 m of clipped box hedge, 0.8 thick, 1.1 tall."""
     m = M(7)
-    m.box(-.5, .5, 0, 1.02, -.32, .32, SOIL, lin("5c7a3a"), skip="lr")
+    m.box(-.5, .5, 0, 1.02, -.32, .32, SOIL, lin("5c7a3a"))
+    for s in (-1, 1):  # the ends of a run
+        for j in range(4):
+            m.card(8, .56, .56, s * (.52 + .02 * (j % 2)), .28 + .5 * (j // 2), -.17 + .34 * (j % 2), ry=90 * s, rz=90 * j, pivot="mid")
     for s in (0, 180):
         with m.at(0, 0, 0, ry=s):
             for i in range(3):
@@ -215,8 +218,98 @@ def pergola():
     return m
 
 
+def plate(m, P, t, layer, col=WHITE):
+    """Flat cut-out in the XY plane, t thick. P runs anticlockwise; ears are clipped here."""
+    P = [np.array(p, float) for p in P]
+    cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    I, T = list(range(len(P))), []
+    while len(I) > 3:
+        for k in range(len(I)):
+            i, j, l = I[k - 1], I[k], I[(k + 1) % len(I)]
+            if cr(P[i], P[j], P[l]) <= 1e-9:
+                continue
+            if any(q not in (i, j, l) and min(cr(P[i], P[j], P[q]), cr(P[j], P[l], P[q]), cr(P[l], P[i], P[q])) >= 0 for q in I):
+                continue
+            T.append((i, j, l)); I.pop(k)
+            break
+        else:
+            break
+    T.append(tuple(I[:3]))
+    n = len(P)
+    V = [(p[0], p[1], t / 2) for p in P] + [(p[0], p[1], -t / 2) for p in P]
+    m.add(V, T + [tuple(k + n for k in f[::-1]) for f in T] + [(i, i + n, (i + 1) % n + n, (i + 1) % n) for i in range(n)], layer, col)
+
+
+def smooth_(P, k=4):
+    """Closed Catmull-Rom curve through P."""
+    P, out = np.array(P, float), []
+    for i in range(len(P)):
+        a, b, c, d = P[i - 1], P[i], P[(i + 1) % len(P)], P[(i + 2) % len(P)]
+        for t in np.arange(k) / k:
+            out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out
+
+
+GOOSE = [(-.62, .3), (-.42, .18), (-.16, .12), (.12, .14), (.3, .26), (.34, .42), (.32, .56), (.38, .64), (.56, .62), (.4, .74), (.27, .74), (.2, .62), (.2, .46), (.12, .38), (-.1, .42), (-.34, .4)]
+FISH = [(-.6, .52), (-.5, .33), (-.6, .14), (-.36, .27), (-.1, .16), (.2, .17), (.46, .3), (.5, .34), (.44, .4), (.16, .5), (.02, .6), (-.06, .5), (-.36, .4)]
+
+
+def vane(shape):
+    """Weathervane 1.5 m tall: a cut brass figure over an arrow, with the four winds below."""
+    m = M(16)
+    m.tube([(0, 0, 0), (0, 1.0, 0)], [.03, .018], 7, IRON)
+    m.lathe([(.07, 0), (.05, .05), (.03, .09)], 9, IRON)
+    m.ball(.06, BRASS, n=9, y=.34); m.ball(.035, BRASS, n=8, y=.86)
+    for a in (0, 90):
+        with m.at(0, .55, 0, ry=a + 20):
+            m.tube([(-.34, 0, 0), (.34, 0, 0)], .01, 5, IRON)
+            for s in (-1, 1):
+                m.ball(.026, BRASS, n=6, x=s * .35)
+    with m.at(0, .82, 0, ry=35):
+        m.tube([(-.62, .06, 0), (.6, .06, 0)], .012, 5, BRASS)
+        plate(m, [(.56, -.03), (.8, .06), (.56, .15), (.62, .06)], .014, BRASS)
+        plate(m, [(-.8, -.05), (-.56, .06), (-.8, .17), (-.7, .06)], .014, BRASS)
+        plate(m, smooth_(shape), .016, BRASS)
+    return m
+
+
+def clover(seed=17):
+    """Low patch about 1.2 m across: round leaves lying at all angles, a few white heads."""
+    m = M(seed)
+    for i in range(44):
+        a, r = m.r.uniform(0, 2 * np.pi), .62 * np.sqrt(m.r.random())
+        g = m.r.uniform(.7, 1.05)
+        m.card(8, .19, .19, r * np.cos(a), .035 + .05 * (1 - r) * m.r.random(), r * np.sin(a), rx=-90 + m.r.uniform(-24, 24), ry=m.r.uniform(0, 360), col=(g * 1.2, g * 1.4, g * 1.1), pivot="mid")
+    for i in range(9):
+        a, r = m.r.uniform(0, 2 * np.pi), .5 * np.sqrt(m.r.random())
+        x, z = r * np.cos(a), r * np.sin(a)
+        m.ball(.022, LINEN, lin("efe6da"), n=6, x=x, y=.13, z=z)
+        m.tube([(x, 0, z), (x, .12, z)], .004, 3, SOIL, lin("6d8a3c"), caps=False)
+    return m
+
+
+def litter():
+    """Fallen leaves over about 3 m, thicker towards the middle."""
+    m = M(18)
+    for i in range(26):
+        a, r = m.r.uniform(0, 2 * np.pi), 1.5 * m.r.random() ** .7
+        g = m.r.uniform(.65, 1.1)
+        m.card(15, .5, .5, r * np.cos(a), .015 + .02 * m.r.random(), r * np.sin(a), rx=-90 + m.r.uniform(-9, 9), ry=m.r.uniform(0, 360), col=(g, g, g), pivot="mid")
+    return m
+
+
+def tall_grass():
+    """1 m of uncut grass for the foot of a wall, leaning out from it (+z)."""
+    m = M(19)
+    for i in range(9):
+        g = m.r.uniform(.7, 1.1)
+        m.card(9 if i % 4 else 14, .5, m.r.uniform(.35, .75), -.5 + i / 8, -.02, m.r.uniform(-.02, .16), rx=m.r.uniform(4, 26), ry=m.r.uniform(-50, 50), col=(g * .72, g * .92, g * .7), bend=.06)
+    return m
+
+
 def pieces():
     return {"tree_oak": tree("oak"), "tree_olive": tree("olive"), "tree_lemon": tree("lemon"), "cypress": cypress(), "hedge": hedge(),
             "topiary": topiary(), "ivy_a": wall_plant([0, 1], 46, 1.7, 3.1, 21, .5), "ivy_b": wall_plant([1, 0, 2], 30, 1.3, 2.6, 22, .46),
             "vine_a": wall_plant([3], 34, 2.2, 3.0, 23, .55), "trellis": trellis(), "grass": tuft(9, .5, .42, 3, 24), "lavender": tuft(14, .6, .62, 3, 25),
-            "fern": tuft(11, .7, .66, 4, 26), "glass_bay": glass_bay(), "glass_end": glass_end(), "planter": planter(), "pergola": pergola()}
+            "fern": tuft(11, .7, .66, 4, 26), "glass_bay": glass_bay(), "glass_end": glass_end(), "planter": planter(), "pergola": pergola(),
+            "vane_goose": vane(GOOSE), "vane_fish": vane(FISH), "clover": clover(), "litter": litter(), "tall_grass": tall_grass()}

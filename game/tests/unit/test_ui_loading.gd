@@ -239,3 +239,13 @@ func test_a_new_trip_does_not_use_a_cloth_on_its_way_out() -> void:
 	for i in 60:
 		await get_tree().process_frame
 	check(is_instance_valid(Loading.instance), "and it stays up")
+
+
+## A shader first read on the builder's thread can hang the game as it closes.
+func test_every_city_material_is_read_before_the_thread() -> void:
+	var src := FileAccess.get_file_as_string("res://world/city_materials.gd")
+	var pair := RegEx.create_from_string('&"([a-z_]+)": "[a-z_]+"')
+	var names := pair.search_all(src.get_slice("var file := {", 1).get_slice("}", 0))
+	check(names.size() >= 13, "found the city's list of materials")
+	for n in names:
+		check(StringName(n.get_string(1)) in Loading.Builder.MATERIALS, n.get_string(1) + " belongs in Loading.Builder.MATERIALS")

@@ -20,6 +20,7 @@ static func data() -> Dictionary:
 	_gardens(k)
 	_glass(k)
 	_goose(k)
+	_wild(k)
 	_overhead(k)
 	_cloth(k)
 	_street_level(k)
@@ -151,8 +152,7 @@ static func _gardens(k: LayoutKit) -> void:
 static func _glass(k: LayoutKit) -> void:
 	_box(k, Vector3(74, -0.02, -65), Vector3(1.7, 0.1, 25.6), CityShell.FLAGS, "e8e0cc", &"stone")
 	for z: float in [-53.95, -76.05]:
-		_box(k, Vector3(74, 5.5, z), Vector3(0.08, 1.1, 0.08), CityShell.IRON, "50606c", &"metal")
-		_box(k, Vector3(74, 5.75, z), Vector3(0.9, 0.26, 0.04), CityShell.BRASS, "e8c060", &"metal", 30.0)
+		k.prop("vane_goose", 74, z, 4.98)
 	for i in 5:
 		k.prop(["pot_ivy", "pot_herb"][i % 2], 71.6, -75.2 + i * 4.4)
 		k.prop(["pot_herb", "pot_ivy"][i % 2], 76.4, -75.2 + i * 4.4)
@@ -189,6 +189,39 @@ static func _goose(k: LayoutKit) -> void:
 	_box(k, at + Vector3(2.62, 3.44, 0), Vector3(0.6, 0.16, 0.26), CityShell.PAINT, "d9782a")
 	for z: float in [-0.44, 0.44]:
 		_box(k, at + Vector3(2.2, 3.66, z), Vector3(0.12, 0.12, 0.08), CityShell.BRASS, "f0d080", &"metal")
+
+
+## What grows where nobody mows: tall grass along the walls, clover in the open,
+## fallen leaves under the trees.
+static func _wild(k: LayoutKit) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 23
+	for w: Dictionary in k.d.walls:
+		var a: Vector3 = w.a
+		var b: Vector3 = w.b
+		var way := (b - a).normalized()
+		for side: float in [-1.0, 1.0]:
+			var out := way.cross(Vector3.UP) * side
+			var yaw := rad_to_deg(atan2(out.x, out.z))
+			var t := r.randf_range(0.4, 1.2)
+			while t < a.distance_to(b) - 0.4:
+				var p := a + way * t + out * 0.36
+				if _on_grass(k, p + out * 0.4):
+					k.prop("tall_grass", p.x, p.z, 0.0, yaw, {"scale": r.randf_range(0.7, 1.15)})
+				t += r.randf_range(0.8, 1.9)
+	for e: Array in [[36.5, -26.6], [33.0, -21.0], [44.0, -21.0], [86.0, -28.6], [69.0, -30.0], [88.6, -21.6], [7.0, -71.0], [13.5, -78.0], [28.0, -73.8], [22.0, -66.4], [12.0, -66.6], [69.6, -57.0], [79.4, -66.0], [78.6, -77.0]]:
+		for i in 3:
+			k.prop("clover", e[0] + r.randf_range(-1.1, 1.1), e[1] + r.randf_range(-1.1, 1.1), 0.0, r.randf() * 360.0, {"scale": r.randf_range(0.8, 1.3)})
+	for p: Dictionary in k.d.props.duplicate():
+		if p.kind in ["tree_oak", "tree_olive"]:
+			k.prop("litter", p.pos.x + 0.4, p.pos.z - 0.3, 0.0, r.randf() * 360.0, {"scale": 1.3 if p.kind == "tree_oak" else 0.9})
+
+
+static func _on_grass(k: LayoutKit, p: Vector3) -> bool:
+	for g: Dictionary in k.d.grounds:
+		if g.layer == "grass" and (g.rect as Rect2).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
 
 
 static func _overhead(k: LayoutKit) -> void:
