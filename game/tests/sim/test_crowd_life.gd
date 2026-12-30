@@ -198,3 +198,36 @@ func test_articles_agree_with_the_colour() -> void:
 	eq(Barks.fill("Seen a {dye} coat? A {Dye} one?", Dye.ORANGE), "Seen an orange coat? An Orange one?")
 	eq(Barks.fill("Seen a {dye} coat?", Dye.NONE), "Seen a plain coat?")
 	eq(Barks.fill("Seen a {dye} coat?", -1), "Seen a strange coat?")
+
+
+## Somebody brought round the corner has heard only what was said where they are now.
+func test_moved_people_bring_no_rumour() -> void:
+	var r := CrowdRig.make(self)
+	r.street(160)
+	await r.ready_up()
+	var n := r.folk(Vector3(4, 0, 0))
+	r.step()
+	r.crowd.net.tell(n.id, Dye.BLUE)
+	n.become(Quarter.YELLOW)
+	n.place(Vector3(80, 0, 0))
+	eq(r.crowd.net.knows(n.id), -1, "forgets when it becomes somebody else")
+	r.crowd.net.shout(Vector3(4, 0, 0), Dye.BLUE, 7.0)
+	eq(r.crowd.net.knows(n.id), -1, "and does not hear a shout from the old place")
+	r.crowd.net.shout(Vector3(80, 0, 0), Dye.BLUE, 7.0)
+	eq(r.crowd.net.knows(n.id), Dye.BLUE, "but does hear one from here")
+
+
+## A job showing the coat it starts with is no change of colour.
+func test_the_starting_coat_is_not_a_change() -> void:
+	var r := CrowdRig.make(self)
+	r.street(40)
+	await r.ready_up()
+	r.warden(Vector3(16, 0, 0), Vector3.ZERO, true)
+	r.player.position = Vector3(8, 0, 0)
+	r.player.coat.set_dry(Dye.YELLOW)
+	Game.suspicion.reset()
+	r.step()
+	Events.coat_changed.emit(Dye.YELLOW, Dye.YELLOW, false, r.player.position)
+	eq(Game.suspicion.level, Suspicion.Level.CALM)
+	Events.coat_changed.emit(Dye.YELLOW, Dye.BLUE, false, r.player.position)
+	check(Game.suspicion.level != Suspicion.Level.CALM, "a real one, in front of a warden, is")

@@ -132,6 +132,7 @@ func place(at: Vector3) -> void:
 	_ground = NAN
 	transform = Transform3D(Basis(Vector3.UP, yaw), at)
 	reset_physics_interpolation()
+	crowd.net.move(id, at) ## or they would hear what is said where they were
 
 
 func walk_to(target: Vector3, roofs := false, avoid := -1) -> void:

@@ -283,7 +283,9 @@ func raise_hunt(w: Npc, dye: int) -> void:
 	net.shout(w.position, dye, WARDEN_SHOUT, w.id)
 
 
-func _on_coat_changed(_from: int, to: int, _mixed: bool, _pos: Vector3) -> void:
+func _on_coat_changed(from: int, to: int, _mixed: bool, _pos: Vector3) -> void:
+	if from == to: ## a job showing the coat it starts with
+		return
 	if hunt.dousing or hunt.catching() or graph == null or not is_inside_tree():
 		return
 	_space = get_world_3d().direct_space_state
