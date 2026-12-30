@@ -73,7 +73,7 @@ None of this is a full-screen pass.
 
 ### Whole jobs
 
-`python3 tools/perf/jobs.py --godot <godot>` exports the game and lets the bot play all ten jobs in it, day 1, three times each, with a stopwatch on every frame. `--jobs under_glass --passes 1` is a quick look, `--read --out <folder>` prints the table again. It takes about 50 minutes one job at a time, or half that with `--at-once 2`.
+`python3 tools/perf/jobs.py --godot <godot>` exports the game and lets the bot play all ten jobs in it, day 1, three times each, with a stopwatch on every frame. `--jobs under_glass --passes 1` is a quick look, `--read --out <folder>` prints the table again. With `--at-once 2` it took 17 minutes here.
 
 It counts everything the processor does in a frame while playing: scripts, physics, people, figures, HUD and sound. **It does not count** handing the picture to the graphics card, compiling shaders, or loading. Those need a real card. The bot's own thinking is taken out.
 
