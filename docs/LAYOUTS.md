@@ -81,8 +81,8 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 - Every quarter has 3 ways up from the ground, 2 perches, 3 swing lines, and three quarters of its roofs reachable without a line.
 - Line ends touch a building, pole, spar or beam. Markers have a floor and room to stand.
 - A bot running the real player takes every climb, swing and flat-roof jump, and walks each interior.
-- Budget: under 1050 draw calls, shadows included, and 2.5 M primitives in view from any perch at quality 2, before people. Shadows come on top of the 2.5 M: the worst perches in Yellow reach 3.8 M with them, which needs watching. `tools/city/view.gd` with `{"perches": 2}` counts them.
-- Hanging cloth is drawn together: whatever differs between sheets is an instance uniform in `cloth.gdshader`. Small pieces cast one merged shadow for each 48 m chunk (`CityBatch`).
+- Budget: under 1050 draw calls, shadows included, and 2.5 M primitives in view from any perch at quality 2, before people. Shadows come on top of the 2.5 M: the worst perch in Yellow comes to 3.4 M with them. `tools/city/view.gd` with `{"perches": 2}` counts them.
+- Hanging cloth is drawn together: whatever differs between sheets is an instance uniform in `cloth.gdshader`. Small pieces cast one merged shadow for each 48 m chunk (`CityBatch`), from their coarser outline if they have one; above 300 triangles their loose bits cast as small pyramids.
 
 ## What the builder gives back
 
