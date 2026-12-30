@@ -641,6 +641,18 @@ static func _linear(a: Array) -> Color:
 	return Color(a[0], a[1], a[2]).linear_to_srgb()
 
 
+## The farthest model has its helmet painted on, so who lost it keeps the next one.
+func bareheaded(on: bool) -> void:
+	var end := 0.0 if on else LOD2_AT * (0.6 if cheap else 1.0)
+	if helmet:
+		helmet.visibility_range_end = end
+	for m in _meshes:
+		if m.name == &"LOD1":
+			m.visibility_range_end = end
+		elif m.name == &"LOD2":
+			m.visible = not on
+
+
 func _set_lods() -> void:
 	var k := 0.6 if cheap else 1.0
 	for m in _meshes:

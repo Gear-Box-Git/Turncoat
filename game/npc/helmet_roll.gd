@@ -37,7 +37,10 @@ var _inertia := Vector3.ONE ## per kilogram, body axes
 var _from := Vector3.ZERO
 var _ground := Vector3.ZERO
 var _up := Vector3.UP
+var _safe := Vector3.ZERO ## last place with ground under it
+var _side := 0
 var _still := 0.0
+var _down := 0.0 ## seconds on the ground in all
 var _quiet := 0.0
 var _who: Skeleton3D ## picking it up
 var _t := 0.0
@@ -70,6 +73,7 @@ static func start(helmet_node: Node3D, velocity: Vector3) -> HelmetRoll:
 	h.vel = velocity
 	h._from = g.origin
 	h.floor_y = g.origin.y - 1.75
+	h._safe = Vector3(h.pos.x, h.floor_y, h.pos.z)
 	## knocked, not lifted: it tips the way it goes, a little askew
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	h.spin = Vector3.UP.cross(flat) * 3.0 + Vector3(0, flat.x - flat.z, 0) * 0.8 + flat * 0.7
@@ -135,11 +139,26 @@ func _look_down(ray: Callable) -> void:
 	if not ray.is_valid():
 		return
 	var hit: Dictionary = ray.call(pos + Vector3.UP * 0.05, pos + Vector3.DOWN * 8.0)
-	if hit.is_empty():
-		_ground.y = pos.y - 8.0
-	else:
-		_ground = hit.position
-		_up = hit.normal if (hit.normal as Vector3).y > 0.3 else Vector3.UP
+	if hit.is_empty() or (hit.position as Vector3).y < _safe.y - DROP:
+		# over the water or off a roof, where nobody could fetch it: back from the edge
+		var back := Vector3(_safe.x - pos.x, 0, _safe.z - pos.z)
+		pos += back
+		vel = Vector3(0, vel.y, 0) + back.limit_length(0.3)
+		_ground.x = pos.x
+		_ground.z = pos.z
+		_ground.y = _safe.y
+		return
+	_ground = hit.position
+	_safe = _ground
+	_up = hit.normal if (hit.normal as Vector3).y > 0.3 else Vector3.UP
+	# a step or a wall it leans into, one side a tick
+	_side = (_side + 1) % 8
+	var way := Vector3.RIGHT.rotated(Vector3.UP, _side * TAU / 8.0)
+	var a := pos + Vector3.DOWN * maxf(0.0, (pos - _ground).dot(_up) - 0.035)
+	var reach := _extent(way)
+	hit = ray.call(a, a + way * reach)
+	if not hit.is_empty() and (hit.normal as Vector3).y < 0.3:
+		pos -= way * maxf(0.0, reach - a.distance_to(hit.position))
 
 
 ## Walls, kerbs and edges, seen a little before it gets there.
@@ -256,7 +275,11 @@ func _settle(dt: float, touching: bool) -> void:
 		vel *= exp(-dt * 8.0)
 	else:
 		_still = 0.0
-	asleep = _still > 0.35
+	_down += dt
+	if _down > 2.5: # on a steep place it would creep for ever: the strap catches
+		vel *= exp(-dt * 8.0)
+		spin *= exp(-dt * 8.0)
+	asleep = _still > 0.35 or _down > 3.2
 
 
 func _extent(way: Vector3) -> float:

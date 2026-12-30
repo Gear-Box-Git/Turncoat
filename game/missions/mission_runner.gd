@@ -60,6 +60,7 @@ var _to_go := 0 ## seconds last counted out loud, once the purple is gone
 var _speech: Array = []
 var _speech_t := 0.0
 var _in_hand: Node3D
+var _in_hand_of: MissionThing
 
 
 func begin(p_play: Play, p_def: Dictionary, p_day: Dictionary) -> void:
@@ -311,6 +312,8 @@ func _physics_process(dt: float) -> void:
 	if _in_hand != null and player.carrying == &"":
 		_in_hand.queue_free()
 		_in_hand = null
+		if is_instance_valid(_in_hand_of):
+			_in_hand_of.taken = false # dropped or handed over: there to be fetched again
 	_forgive(dt)
 	_count_down()
 	_say_next(dt)
@@ -474,7 +477,7 @@ func _done_with(t: MissionThing) -> void:
 		_through(t)
 	if t.data.has("carry"):
 		player.carrying = StringName(t.data.carry)
-		_hold_up(t)
+		hold_up(t)
 		signs.say("Carrying things, Ilo blends in", "info", 3.0)
 	if t.data.get("moment", false) and not moments.has(t.id):
 		moments[t.id] = true
@@ -500,12 +503,16 @@ func _done_with(t: MissionThing) -> void:
 
 
 ## What is carried, in front of the chest; gone when it is dropped.
-func _hold_up(t: MissionThing) -> void:
+func hold_up(t: MissionThing) -> void:
 	if _in_hand != null:
 		_in_hand.queue_free()
 	_in_hand = KitNode.make(t.data.get("look", "basket"), t.data.get("color", Color.WHITE), 0.72 * float(t.data.get("scale", 1.0)))
 	player.add_child(_in_hand)
 	_in_hand.position = Vector3(0, 0.86, -0.4)
+	if is_instance_valid(_in_hand_of):
+		_in_hand_of.taken = false
+	_in_hand_of = t
+	t.taken = true
 
 
 func moment_count() -> int:

@@ -48,6 +48,10 @@ static func resume(r: MissionRunner, c: Dictionary) -> void:
 	r.player.warp(c.at)
 	r.player.coat.from_dict(c.get("coat", {}))
 	r.player.carrying = StringName(str(c.get("carrying", "")))
+	for id: String in r.things:
+		if r.player.carrying != &"" and str(r.things[id].data.get("carry", "")) == String(r.player.carrying):
+			r.hold_up(r.things[id])
+			break
 	Events.coat_changed.emit(r.player.coat.dye, r.player.coat.dye, false, r.player.global_position)
 	Game.suspicion.reset()
 	Game.suspicion.seen_changes = int(c.get("suspicion", {}).get("seen", 0))

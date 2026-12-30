@@ -246,6 +246,28 @@ func test_cut_line_buries_and_is_gone() -> void:
 	check(not is_instance_valid(sheet), "gone")
 
 
+func test_the_job_comes_before_small_talk() -> void:
+	var b := _bench()
+	b.floor_at()
+	var talk := MissionThing.make({"id": "talk", "moment": true})
+	var job := MissionThing.make({"id": "job"})
+	for order: Array in [[talk, job], [job, talk]]: # both hang on the same person
+		for t: MissionThing in order:
+			b.add_child(t)
+			t.position = Vector3(1, 1, 0)
+		var p := b.spawn(Vector3(0, 0.05, 0), Vector3.RIGHT)
+		await b.ticks(8)
+		eq(p.interact_target().node, job, "the button offers the job")
+		job.done = true
+		eq(p.interact_target().node, talk, "and then the talk")
+		job.done = false
+		p.queue_free()
+		for t: MissionThing in order:
+			b.remove_child(t)
+	talk.free()
+	job.free()
+
+
 func test_timing_assist_widens_windows() -> void:
 	var b := _bench()
 	b.floor_at()

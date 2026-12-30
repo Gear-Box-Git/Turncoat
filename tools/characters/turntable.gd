@@ -4,6 +4,7 @@ extends SceneTree
 ##     folk_a:child is the same person as a child
 ##     [--look=3] which of those who share the model   [--dye=1]
 ##     [--near=Head] close up on a bone               [--away=5] metres from the camera: 5, 12 and 30 show the three models
+##     [--bare]     a warden without his helmet
 ##     [--wide=0.62] metres across the picture
 ##     [--cell=240] pixels of one picture
 ## A moment is a clip and how far into it, 0 to 1.
@@ -57,6 +58,8 @@ func _run() -> void:
 		world.add_child(v)
 		if not full:
 			v.vary(int(_opt("look", "0")))
+		if v.helmet and "--bare" in OS.get_cmdline_user_args():
+			v.helmet.hide()
 		v.set_dye(int(_opt("dye", "1")), int(_opt("dye", "1")))
 		v.set_physics_process(false)
 		if who.ends_with(PoseBake.CHILD):

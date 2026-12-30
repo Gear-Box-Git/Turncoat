@@ -206,6 +206,8 @@ func helmet_on() -> void:
 		_roll.cancel()
 		_roll = null
 	pinned = _buried
+	if actor:
+		actor.bareheaded(false)
 
 
 ## Where it lies, or INF if there is nothing to pick up.
@@ -243,6 +245,7 @@ func _knock() -> void:
 	if actor.helmet == null or not actor.helmet.is_inside_tree():
 		return
 	var away := Vector3(_rng.randf_range(-1.0, 1.0), 0, -1.6).normalized() * _rng.randf_range(1.3, 2.2)
+	actor.bareheaded(true)
 	_roll = HelmetRoll.start(actor.helmet, global_basis.orthonormalized() * away + Vector3.UP * 1.5)
 
 
@@ -312,6 +315,7 @@ func give_up_actor() -> CharacterVisual:
 	actor = null
 	if not is_instance_valid(v) or v.is_queued_for_deletion():
 		return null
+	v.bareheaded(false)
 	if v.has_method(&"look_towards"):
 		v.call(&"look_towards", null)
 	rest(v)

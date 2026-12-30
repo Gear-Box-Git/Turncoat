@@ -158,6 +158,23 @@ func _wall(h: float, run: bool) -> bool:
 	return ok
 
 
+## A sill with a low roof right over it: no room to stand, but a lip above within reach.
+func test_a_leap_from_a_blocked_lip_reaches_the_next() -> void:
+	var b := _bench()
+	b.floor_at()
+	b.box(Vector3(-3, 0, -4), Vector3(6, 3.0, 4))
+	b.box(Vector3(-3, 3.7, -4.16), Vector3(6, 0.3, 4))
+	var p := b.spawn(Vector3(0, 0.05, 0.4), Vector3.FORWARD)
+	await b.ticks(3)
+	var low := p.probe.ledge(Vector3(0, 1.1, 0.4), Vector3.FORWARD, 1.6, 2.4, 0.9)
+	p.go(&"hang", {"ledge": low})
+	b.drive(func(i: PlayerIntent, _p: Player, _dt: float) -> void:
+		i.dir = Vector3.FORWARD
+		i.run = true)
+	await b.ticks(60)
+	check(p.global_position.y > 3.9, "still at the lower lip: %.2f m up, %s" % [p.global_position.y, p.state])
+
+
 func test_ledge_reach() -> void:
 	check(await _wall(2.6, false), "2.6 m from a standing jump")
 	check(not await _wall(3.2, false), "3.2 m is too high for a standing jump")
