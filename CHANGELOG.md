@@ -4,6 +4,9 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Sounds for the new jobs: lamps put out, a flag run up, a crane that rattles before it moves off, letters fluttering over the roofs, rain heard from a dry doorway and a crowd that shuffles aside.
+
 ## [0.2.0-alpha.1] - 2026-12-30
 
 The first build to download, for trying the game early. Expect rough edges, and expect things to change.
@@ -20,7 +23,6 @@ An automatic test player has finished all ten jobs, on every washing day and by 
 The game is not signed with a paid certificate, so Windows and macOS warn you the first time you open it. `README.txt` in the download says what to do, and where your save folder is. Please report problems under [Issues](https://github.com/gear-box-git/turncoat/issues).
 
 ### Added
-- Sounds for the new jobs: lamps put out, a flag run up, a goose that honks, a crane that rattles before it moves off, letters fluttering over the roofs, rain heard from a dry doorway and a crowd that shuffles aside.
 - Windows with rooms behind them: curtains, furniture, a pot or a cat on the sill, the sky in the upper panes, and at night some lit, each by its own lamp.
 - Houses that stand in the ground: stone gutters, base courses, worn doorsteps, weeds, dirt along the walls and hollows that fill with rain.
 - The coat: wet cloth dyes it, two primaries mix, and dye drains with pace and rain.
