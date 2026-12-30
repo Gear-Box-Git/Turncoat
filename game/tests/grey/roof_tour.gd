@@ -9,6 +9,9 @@ const NEAR := 10.0
 const FAR := 45.0
 
 var play: Play
+var sharp := false ## lets go of lines and lands with good timing
+var paid := {} ## what for -> how often
+var chances := {}
 var planner: RoutePlanner
 var left: Array[Vector3] = []
 var been: Array[Vector3] = []
@@ -25,6 +28,10 @@ static func make(p: Play, quarter: int) -> RoofTour:
 	t.play = p
 	t.planner = RoutePlanner.new(p.city)
 	t.planner.nav.ignore(p.moving_bodies())
+	p.player.timed.connect(func(k: StringName) -> void: t.paid[k] = int(t.paid.get(k, 0)) + 1)
+	Events.player_state.connect(func(s: StringName) -> void:
+		if s in [&"swing", &"roll"]:
+			t.chances[s] = int(t.chances.get(s, 0)) + 1)
 	if p.city.has_marker(STARTS[quarter]):
 		p.player.warp(p.city.marker(STARTS[quarter]))
 	for b: Dictionary in p.city.buildings():
@@ -99,3 +106,13 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 				i.dir = off.normalized()
 		elif i.dir.length() < 0.2 and p.state == &"ground" and p.speed() > 2.0:
 			i.dir = p.planar().normalized()
+	if sharp:
+		_well_timed(i, p)
+
+
+func _well_timed(i: PlayerIntent, p: Player) -> void:
+	if p.state == &"swing":
+		i.jump = float(p.pose_info.swing_angle) > 0.6 and p.velocity.dot(p.facing) > 0.5
+	elif p.state == &"air" and p.velocity.y < -8.0:
+		var drop := p.global_position.y - p.probe.ground(p.global_position, 0.0, 3.0)
+		i.slide = i.slide or drop < -p.velocity.y * 0.1

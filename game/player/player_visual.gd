@@ -8,7 +8,8 @@ const MODEL := "res://assets/characters/ilo.glb"
 const RAIN_WET := 0.3 ## darkens a coat in rain, well short of the shine of fresh dye
 const SOAK_TIME := 1.8 ## the front races up the tails, then creeps to the collar
 const SAG := 0.09
-const BLEND := {&"jump_start": 0.06, &"vault": 0.06, &"roll": 0.05, &"land": 0.05, &"wallrun_up": 0.06,
+const SOAR := 0.55 ## seconds of the open flight after a well-timed swing
+const BLEND := {&"jump_start": 0.06, &"vault": 0.06, &"roll": 0.05, &"roll_quick": 0.05, &"soar": 0.07, &"land": 0.05, &"wallrun_up": 0.06,
 	&"mantle": 0.08, &"slide": 0.1, &"swing": 0.12, &"awning_bounce": 0.05, &"cut": 0.08}
 
 var body: Node3D ## CharacterVisual or StandIn
@@ -22,6 +23,8 @@ var _rain := 0.0
 var _at := Vector3.ZERO
 var _sag := 0.0
 var _holds: Holds
+var _timed: StringName = &"" ## the well-timed move just made, see Player.timed
+var _timed_left := 0.0
 
 
 func _ready() -> void:
@@ -40,6 +43,8 @@ func _ready() -> void:
 	add_child(body)
 	_p.coat.changed.connect(_on_dye.unbind(1))
 	_p.coat.expired.connect(func(d: int) -> void: _on_dye(d, Dye.NONE))
+	if _p.has_signal(&"timed"):
+		_p.connect(&"timed", on_timed)
 	_from = _p.coat.dye
 	_to = _from
 	_paint()
@@ -49,6 +54,23 @@ func _on_dye(from: int, to: int) -> void:
 	_from = from
 	_to = to
 	_soak = 0.0
+
+
+## Kind `swing`: let go of a line at the best moment. `landing`: rolled out of a drop just in time.
+func on_timed(kind: StringName) -> void:
+	_timed = kind
+	_timed_left = SOAR if kind == &"swing" else 1.0
+
+
+## The clip that shows it, for as long as it lasts.
+func _marked(i: Dictionary, dt: float) -> StringName:
+	_timed_left -= dt
+	if _timed_left > 0.0:
+		if _timed == &"swing" and i.state == &"air" and i.anim in [&"jump_start", &"fall"]:
+			return &"soar"
+		if _timed == &"landing" and i.state == &"roll":
+			return &"roll_quick"
+	return i.anim
 
 
 func _physics_process(dt: float) -> void:
@@ -80,7 +102,7 @@ func _physics_process(dt: float) -> void:
 		if _p.global_position.distance_to(_at) > 2.0:
 			body.call_deferred(&"settle")
 		_at = _p.global_position
-	_anim = i.anim
+	_anim = _marked(i, dt)
 	body.call(&"play", _anim, BLEND.get(_anim, 0.15), _rate(i))
 	if body is CharacterVisual:
 		if _holds == null:

@@ -9,6 +9,9 @@ var _beam: Beam
 var _cut: Node
 var _pivot := 0.0
 var _stepped := 0.0
+var _came := 0.0 ## speed before the drop that ended in this roll
+var _rolled_at := 0.0
+var _keep := 0.0 ## speed a well-timed landing rolls on with
 
 
 ## data: busy (roll, stumble, bow, cut, caught) with time; resume (a mode)
@@ -17,6 +20,9 @@ func enter(d: Dictionary) -> void:
 	p.busy = d.get("time", 0.0)
 	_cut = d.get("cut", null)
 	_beam = null
+	_came = d.get("came", 0.0)
+	_rolled_at = p.clock
+	_keep = 0.0
 	p.fall_ref = p.global_position.y
 	p.catch_below = INF
 	p.set_low(_mode in [&"roll", &"slide"] or (p.is_low() and not p.probe.fits(p.global_position)))
@@ -62,7 +68,8 @@ func _tick_busy(dt: float) -> bool:
 	match _mode:
 		&"roll":
 			var d := p.intent.dir
-			var s := clampf(flat.length(), 4.0, p.top_speed())
+			_time_landing()
+			var s := maxf(clampf(flat.length(), 4.0, p.top_speed()), _keep)
 			var way := flat.normalized() if flat.length() > 0.3 else p.facing
 			if d.length() > 0.2:
 				way = way.slerp(d.normalized(), 6.0 * dt).normalized() if way.dot(d) > -0.9 else d.normalized()
@@ -95,6 +102,16 @@ func _tick_busy(dt: float) -> bool:
 	_keep_off_edge(_mode != &"roll")
 	_advance(dt)
 	return true
+
+
+## Slide pressed as the feet touch: out of the roll as fast as the run before the
+## drop, and a little more.
+func _time_landing() -> void:
+	if _came <= 0.0 or _keep > 0.0 or p.clock - _rolled_at > T.TIMED_LATE * p.timing():
+		return
+	if p.slide_age() <= T.TIMED_LANDING * p.timing():
+		_keep = clampf(_came + T.TIMED_GAIN, 5.5, T.TIMED_MAX)
+		p.well_timed(&"landing")
 
 
 # --- Choices ----------------------------------------------------------------
@@ -314,7 +331,7 @@ func _run(dt: float) -> void:
 		var dir := p.intent.dir.normalized()
 		var rate := T.ACCEL if s < T.JOG else T.SPRINT_ACCEL
 		if s > want:
-			rate = T.BRAKE * 0.5
+			rate = T.TIMED_FADE if p.intent.run else T.BRAKE * 0.5
 		if s < 0.6 or flat.normalized().dot(dir) < -0.4:
 			if s > 4.0:
 				_pivot = 0.18

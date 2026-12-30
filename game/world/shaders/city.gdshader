@@ -39,9 +39,12 @@ void fragment() {
 			float s = texture(t_noise, vec2(UV.x / 2.6 + seed, UV.y / 6.0)).a;
 			o.col *= 1.0 - 0.32 * smoothstep(0.45, 0.85, s);
 		} else if (layer == L_COBBLE || layer == L_FLAGS) {
+			float g = dot(o.col, vec3(0.3, 0.6, 0.1));
+			o.col = mix(vec3(g) * vec3(1.03, 1.0, 0.95), o.col, 0.25) * (layer == L_COBBLE ? 0.5 : 0.72); // grey stone, dark with use
 			// trodden dirt lies in the joints and along the walls (alpha = nearness)
 			float d = smoothstep(0.35, 0.8, texture(t_noise, wpos.xz / 5.0).g * 0.6 + tint.a * 0.6);
-			o.col = mix(o.col, vec3(0.20, 0.155, 0.105), d * 0.5);
+			o.col = mix(o.col, vec3(0.105, 0.085, 0.062), d * 0.5);
+			o.col *= 1.0 - 0.35 * corners * smoothstep(0.35, 1.0, tint.a);
 		}
 	} else if (layer == L_TILEFAR) {
 		o = tile_surf(UV, floor(UV / TILE), vec3(0.48, 0.17, 0.075), pat, tint.a, 1.0);
@@ -52,11 +55,15 @@ void fragment() {
 	if (wetness > 0.0) {
 		wet_surf(o, wpos, wn.y);
 	}
+	street_light(o, wpos, wn);
 	NORMAL = normalize(cotangent(normalize(NORMAL), VERTEX, UV) * o.n);
 	ALBEDO = o.col;
 	ROUGHNESS = clamp(o.rough, 0.03, 1.0);
 	METALLIC = layer == L_BRASS ? 1.0 : 0.0;
 	AO = o.ao;
-	AO_LIGHT_AFFECT = 0.35;
+	AO_LIGHT_AFFECT = 0.2;
+	if (layer == L_LINEN) { // white cloth catches the moon: it marks what can be climbed
+		o.emit += o.col * vec3(0.055, 0.070, 0.105) * night;
+	}
 	EMISSION = o.emit;
 }

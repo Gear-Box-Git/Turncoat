@@ -3,7 +3,7 @@ extends TestCase
 
 const CAST: Array[String] = ["ilo", "oda", "mordant", "warden", "judge", "folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]
 const LOOPS := "idle walk jog sprint fall hang shimmy_l shimmy_r climb_up climb_down slide banner_slide swing balance_walk balance_idle carry_walk carry_idle crouch_perch talk_a talk_b whisper stare warden_run buried sit sweep haggle sleep_stand idle_hip idle_crossed idle_brow call_wares browse fold_wash shade_eyes look_up look_about"
-const ONCE := "idle_look turn_180 jump_start land land_hard roll vault step_up wallrun_up mantle awning_bounce bow cut interact caught point_shout throw_water collar point_after gasp nod"
+const ONCE := "roll_quick soar idle_look turn_180 jump_start land land_hard roll vault step_up wallrun_up mantle awning_bounce bow cut interact caught point_shout throw_water collar point_after gasp nod"
 
 
 func _made(who: String, cheap := false) -> CharacterVisual:
@@ -335,3 +335,36 @@ func test_moods_move_the_face() -> void:
 	for i in 60:
 		v._act.apply(1.0 / 60.0, false, 4.0)
 	check(v.skeleton.get_bone_pose_position(brow).y < v.skeleton.get_bone_rest(brow).origin.y - 0.002, "angry brows are low")
+
+
+## Both lengths of coat are about, and one person never wears both.
+func test_townspeople_wear_different_cuts() -> void:
+	for who in CAST:
+		if not who.begins_with("folk"):
+			continue
+		var v := _made(who)
+		var long := 0
+		var sleeves := 0
+		for n in 40:
+			v.vary(n)
+			var bits := int((v._meshes[0].get_instance_shader_parameter(&"look_skin") as Vector4).w)
+			check((bits >> 8 & 1) + (bits >> 9 & 1) == 1, "%s %d wears one cut" % [who, n])
+			check((bits >> 5 & 1) == (bits >> 8 & 1), "the bib goes with its apron")
+			long += bits >> 8 & 1
+			sleeves += bits >> 10 & 1
+		check(long > 12 and long < 28, "%s: %d of 40 in the first cut" % [who, long])
+		check(sleeves > 6 and sleeves < 20, "%s: %d of 40 in shirt sleeves" % [who, sleeves])
+		v.free()
+
+
+func test_a_timed_move_shows() -> void:
+	var v := PlayerVisual.new()
+	var air := {"state": &"air", "anim": &"fall"}
+	eq(v._marked(air, 0.1), &"fall", "nothing special")
+	v.on_timed(&"swing")
+	eq(v._marked(air, 0.1), &"soar", "a flight")
+	eq(v._marked({"state": &"hang", "anim": &"hang"}, 0.1), &"hang", "a catch comes first")
+	eq(v._marked(air, 0.5), &"fall", "not for long")
+	v.on_timed(&"landing")
+	eq(v._marked({"state": &"roll", "anim": &"roll"}, 0.1), &"roll_quick", "a tighter roll")
+	v.free()

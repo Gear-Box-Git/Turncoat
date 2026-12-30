@@ -217,10 +217,30 @@ def wall_board():
     return m
 
 
+def jug():
+    """A stoppered bottle, 0.46 m, half in wicker, sealed in red wax, with a scrap of letter tied to its neck."""
+    m = M(14)
+    m.lathe([(0, 0), (.13, 0), (.165, .05), (.172, .14), (.168, .2)], 16, WICKER, lin("b98d52"))
+    m.lathe([(.172, .19), (.178, .2), (.178, .215), (.166, .225)], 16, ROPE, lin("8a6a3c"))
+    m.lathe([(.166, .2), (.16, .25), (.13, .3), (.075, .335), (.042, .36), (.038, .41), (.05, .414), (.05, .428), (.036, .43)], 16, PLAIN, lin("1f5a43"))
+    m.lathe([(.046, .4), (.055, .418), (.05, .438), (.034, .444), (.032, .462), (0, .466)], 12, PLAIN, lin("b8202a"))
+    m.tube([(.036, .4, 0), (.1, .405, 0), (.135, .36, 0), (.137, .285, 0)], [.013, .015, .014, .012], 7, PLAIN, lin("1f5a43"))
+    m.lathe([(.043, .362), (.05, .368), (.05, .376), (.042, .382)], 10, ROPE, lin("d8c69a"))
+    with m.at(.07, .345, .1, rx=-30, ry=35, rz=8):  # the scrap, over the shoulder
+        for z, f in ((.004, (0, 1, 2, 3)), (.003, (3, 2, 1, 0))):
+            m.add([(-.055, -.13, z), (.05, -.12, z), (.045, 0, z), (-.05, .005, z)], [f], PLAIN, lin("f2ead6"))
+        for i in range(3):
+            m.box(-.035, .03 - i * .012, -.045 - i * .024, -.038 - i * .024, .005, .007, PLAIN, lin("4a3a30"), skip="k")
+    return m
+
+
+LEVELS = {"stall_a", "stall_b", "stall_c", "shelf"}
+
+
 def pieces():
     return {"stall_a": stall(["apple", "orange", "cabbage"], 1), "stall_b": stall(["lemon", "melon", "plum"], 2),
             "stall_c": stall(["orange", "apple", "lemon"], 3), "stall_cloth": stall_cloth(4),
             "stall_far_a": stall(["apple", "orange", "cabbage"], 1, True), "stall_far_b": stall(["lemon", "melon", "plum"], 2, True),
             "stall_far_c": stall(["orange", "apple", "lemon"], 3, True), "stall_far_cloth": stall_cloth(4, True), "awning_frame": awning_frame(),
             "table_round": table_round(), "letter": letter(), "floor_lamp": floor_lamp(), "chair": chair(), "shelf": shelf(),
-            "jail_bars": jail_bars(), "cot": cot(), "wall_board": wall_board()}
+            "jail_bars": jail_bars(), "cot": cot(), "wall_board": wall_board(), "jug": jug()}

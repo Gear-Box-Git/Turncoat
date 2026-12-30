@@ -177,6 +177,37 @@ def roll():
     return c
 
 
+def roll_quick():
+    """The well-timed roll: a smaller ball that comes up already driving into a sprint."""
+    tuck = dict(foot=("h", 0.09, -0.27, 0.30), fr=("h", 26, 0), kn=("h", 0.20, 0.3, 1), hand=("h", 0.13, -0.10, 0.37), fd=("h", -0.4, -0.7, 0.5), el=("h", 0.7, -0.4, 0), curl=0.5, spine=(62, 0, 0), head=(42, 0, 0))
+    k = [key(0, hips=(0, -0.24, 0), hr=(34, 0, 0), spine=(28, 0, 0), foot_l=("w", 0.11, A, 0.08), foot_r=("w", 0.11, A + 0.05, -0.25), fr_r=("w", 30, 0), hand=("w", 0.18, 0.50, 0.42), fd=("w", 0, -0.7, 0.7), pn=("w", 0, -0.8, -0.5), curl=0.15),
+         key(0.11, tuck, hips=(0, -0.52, 0.05), hr=(95, -12, 14), hand=("w", 0.16, 0.09, 0.40), fd=("w", 0, -0.2, 1), pn=("w", 0, -1, 0), curl=0.1, foot=("h", 0.09, -0.52, 0.14)),
+         key(0.22, tuck, hips=(0, -0.60, 0.02), hr=(175, -14, 14)),
+         key(0.33, tuck, hips=(0, -0.76, 0), hr=(250, -8, 8)),
+         key(0.43, tuck, hips=(0, -0.72, -0.02), hr=(322, 0, 0), foot=("h", 0.09, -0.36, 0.30)),
+         key(0.54, hips=(0, -0.40, 0.04), hr=(394, 0, 0), spine=(24, -8, 0), head=(-22, 0, 0), foot_l=("w", 0.10, A, 0.10), foot_r=("w", 0.10, A + 0.10, -0.30), fr_r=("w", 44, 2), toe_r=-28, hand_l=("c", 0.17, -0.36, -0.16), hand_r=("c", 0.15, -0.20, 0.32), curl=0.6),
+         # off the left foot, right knee through, arms already pumping
+         key(0.68, hips=(0, -0.08, 0.06), hr=(382, 6, 0), spine=(14, -10, 0), head=(-20, 4, 0), foot_l=("w", 0.09, A + 0.08, -0.36), fr_l=("w", 48, 2), toe_l=-30, foot_r=("h", 0.09, -0.44, 0.40), fr_r=("h", 6, 0), hand_l=("c", 0.17, -0.16, 0.36), hand_r=("c", 0.20, -0.36, -0.26), curl=0.62)]
+    c = make(0.68, k)
+    G, P = c.fk()
+    low = np.min([P[n][:, 1] - r for n, r in (("Hips", 0.13), ("Spine", 0.13), ("Spine1", 0.14), ("Neck", 0.09), ("Head", 0.05))], 0)
+    c.hips[:, 1] += np.maximum(0, -low)
+    c.speed = 5.0
+    c.wind = np.array([0, 0, 3.0])
+    return c
+
+
+def soar():
+    """Let go of a line at the very best moment: chest first, everything stretched long and wide."""
+    k = [key(0, AIR, hips=(0, 0, 0.02), hr=(-14, 0, 0), spine=(-4, 0, 0), head=(-2, 0, 0), foot=("h", 0.09, -0.76, 0.16), fr=("h", 40, 2), hand=("c", 0.20, 0.52, 0.10), fd=("c", 0.2, 1, 0.1), curl=0.3),
+         key(0.16, AIR, hips=(0, 0.04, 0.05), hr=(16, 0, 0), spine=(-20, 0, 0), head=(-16, 0, 0), foot_l=("h", 0.15, -0.74, -0.34), foot_r=("h", 0.13, -0.78, -0.10), fr=("h", 58, 2), toe=-26,
+             hand=("c", 0.52, 0.34, -0.12), fd=("c", 0.9, 0.5, -0.2), pn=("c", 0, -0.6, 0.7), el=("c", 0.4, -0.4, -0.9), curl=0.04),
+         key(0.44, AIR, hips=(0, 0.04, 0.04), hr=(20, 0, 2), spine=(-18, 3, 0), head=(-14, 0, 0), foot_l=("h", 0.16, -0.70, -0.40), foot_r=("h", 0.13, -0.78, -0.04), fr=("h", 58, 2), toe=-26,
+             hand=("c", 0.55, 0.24, -0.16), fd=("c", 0.95, 0.25, -0.25), pn=("c", 0, -0.7, 0.6), el=("c", 0.4, -0.5, -0.9), curl=0.04),
+         key(0.70, AIR, foot_l=("h", 0.12, -0.64, -0.26), foot_r=("h", 0.12, -0.60, 0.22), hr=(4, 0, 2), hand_l=("c", 0.43, 0.10, 0.10), hand_r=("c", 0.44, 0.06, -0.02), spine=(6, 0, 0), head=(12, 0, 0))]
+    return make(0.70, k, wind=(0, 1.0, 5.0))
+
+
 def vault():
     """Speed vault, 1.0 m high obstacle whose near edge is 0.55 m ahead."""
     top = 1.0
@@ -381,5 +412,5 @@ def crouch_perch():
     return make(4.0, [key(0, b), key(2.0, b, head=(-30, 26, 0), spine=(27, 8, 0), hips=(0.01, -0.505, -0.10)), key(3.1, b, head=(-32, -18, 0), spine=(26, -5, 0))], True, {("spine", 0): (0.9, 2, 0)})
 
 
-ALL = [idle, idle_look, walk, jog, sprint, turn_180, jump_start, fall, land, land_hard, roll, vault, step_up, wallrun_up, hang, shimmy_l, shimmy_r, mantle,
+ALL = [idle, idle_look, walk, jog, sprint, turn_180, jump_start, fall, land, land_hard, roll, roll_quick, soar, vault, step_up, wallrun_up, hang, shimmy_l, shimmy_r, mantle,
        climb_up, climb_down, slide, banner_slide, swing, balance_walk, balance_idle, awning_bounce, carry_walk, carry_idle, crouch_perch, warden_run]

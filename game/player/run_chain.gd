@@ -11,7 +11,7 @@ extends RefCounted
 ## Hopping or sliding up and down the street earns nothing: a second jump in a
 ## row only counts across a gap or to another height, a second slide never.
 
-signal changed(links: int, why: StringName) ## why: the move, or stop, stumble, caught, fallen, faded
+signal changed(links: int, why: StringName) ## why: the move, timed (a link more for good timing), or stop, stumble, caught, fallen, faded
 
 const MOVES := [&"vault", &"mantle", &"roll", &"slide", &"banner", &"swing", &"wallrun"]
 const BREAKS := [&"stumble", &"caught", &"fallen"]
@@ -45,6 +45,11 @@ func landed(p: Player) -> void:
 	mid.y = maxf(from.y, p.global_position.y)
 	if _last != &"jump" or absf(from.y - p.global_position.y) > 0.5 or p.probe.ground(mid, 0.5, 1.2) == -INF:
 		_link(&"jump")
+
+
+## Good timing is worth a link of its own.
+func timed() -> void:
+	_link(&"timed")
 
 
 func entered(state: StringName) -> void:
@@ -82,7 +87,8 @@ func tick(p: Player, dt: float) -> void:
 
 func _link(kind: StringName) -> void:
 	links += 1
-	_last = kind
+	if kind != &"timed": # the move it belongs to still counts as the last
+		_last = kind
 	_since = 0.0
 	_slow = 0.0
 	changed.emit(links, kind)

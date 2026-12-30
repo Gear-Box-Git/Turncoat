@@ -14,9 +14,8 @@ instance uniform vec3 leg_hip_r : instance_index(10) = vec3(0.0);
 instance uniform vec3 leg_knee_r : instance_index(11) = vec3(0.0);
 instance uniform vec3 leg_foot_r : instance_index(12) = vec3(0.0);
 
-// 1: an open-fronted coat. Its front panels part round a leg that swings
+// split_front 1: an open-fronted coat. Its front panels part round a leg that swings
 // forward, instead of being carried ahead of it as a closed skirt is.
-uniform float split_front = 0.0;
 
 // Measured from the trousers of the cast, with a little room for flat triangles.
 const vec2 THIGH = vec2(0.116, 0.024);
@@ -55,7 +54,7 @@ void drape_over(inout vec3 p, inout vec3 n, vec3 a, vec3 b, vec2 ra, vec2 rb, ve
 	n = normalize(mix(n, inner > 0.004 ? -round_n : round_n, clamp(push * 14.0, 0.0, 0.75)));
 }
 
-void drape(inout vec3 p, inout vec3 n, vec4 color) {
+void drape(inout vec3 p, inout vec3 n, vec4 color, float split_front) {
 	if (color.a > 0.95) {
 		return;
 	}

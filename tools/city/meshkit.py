@@ -290,8 +290,12 @@ class M:
 
     def ball(self, r, layer, col=WHITE, tint=0.0, n=10, sq=1.0, x=0, y=0, z=0):
         k = max(3, n // 2)
+        lv, self.lv = self.lv, 0  # small, but heaps of them are what a stall is seen by: never left out
+        if lv:
+            n, k = ((6, 3), (4, 2))[lv - 1]
         with self.at(x, y, z):
             self.lathe([(r * np.sin(np.pi * i / k), -r * np.cos(np.pi * i / k) * sq) for i in range(k + 1)], n, layer, col, tint)
+        self.lv = lv
 
     def drop_undersides(self, first, ny=-.12):
         """Forgets faces added since `first` that look down at whatever they lie on."""
