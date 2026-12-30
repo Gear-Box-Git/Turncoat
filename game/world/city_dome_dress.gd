@@ -279,7 +279,7 @@ static func _pillar(f: Transform3D, dye: int) -> void:
 				return minf(1.0, 0.28 + rim) * 0.95 + 1.0 * noise.get_noise_2d(u * 0.72 + off, v * 2.47), dye)
 	m.cap(f * Transform3D(Basis(), Vector3(0, 3.92, 0)), 0.68, 0.68, 0.7, dye)
 	m.ink(f.origin, CityShell.BRASS, GILT.darkened(0.38).lerp(Color("5f7a68"), 0.3), 0.6)
-	m.lathe(f * Transform3D(Basis(), Vector3(0, 4.5, 0)), PackedVector2Array([Vector2(0.05, 0), Vector2(0.06, 0.15), Vector2(0.2, 0.3), Vector2(0.24, 0.45), Vector2(0.17, 0.62), Vector2(0, 0.7)]), 12)
+	m.lathe(f * Transform3D(Basis(), Vector3(0, 4.5, 0)), _ball(), 28)
 
 
 ## The selvedge stone: older than the dome, and its cloth has no colour.
@@ -294,3 +294,12 @@ static func _old_stone(f: Transform3D) -> void:
 	m.ink(f.origin, CityShell.PLAIN, Color("4a453c"))
 	for i in 5:
 		m._face(f, -0.34, 0.34 - 0.12 * (i % 3), 0.98 - i * 0.13, 1.01 - i * 0.13, 0.176)
+
+
+## A neck and a ball, round enough to look at against the sky.
+static func _ball() -> PackedVector2Array:
+	var out := PackedVector2Array([Vector2(0.09, 0), Vector2(0.06, 0.05), Vector2(0.055, 0.13), Vector2(0.09, 0.18)])
+	for i in range(2, 13):
+		var a := PI * i / 12.0
+		out.append(Vector2(sin(a) * 0.24, 0.42 - cos(a) * 0.24))
+	return out

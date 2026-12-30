@@ -405,3 +405,8 @@ static func _lamp(m: CityLandmarks, f: Transform3D) -> void:
 	m.lathe(f, PackedVector2Array([Vector2(0.09, 0), Vector2(0.09, 0.03), Vector2(0.03, 0.06), Vector2(0.07, 0.12), Vector2(0.08, 0.16)]), 10)
 	m.ink(f.origin, CityShell.LAMP, Color(1.0, 0.86, 0.6))
 	m.lathe(f, PackedVector2Array([Vector2(0.05, 0.16), Vector2(0.075, 0.24), Vector2(0.05, 0.34), Vector2(0.03, 0.38)]), 10)
+
+
+## Small things on a wall at eye height: see WallTales.
+static func tale(e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
+	WallTales.hang(e, b, m)
