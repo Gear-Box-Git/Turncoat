@@ -14,7 +14,7 @@
 		{"id": "job_first_wash", "when": {"next_job": "first_wash"}, "lines": [
 			["Oda", "Pell's front door is for people with baskets. The side lane is for porters. The hatch in the roof is for whoever noticed it."],
 			["Ilo", "Which one do I take?"],
-			["Oda", "Go up first and look. Then you tell me."]]},
+			["Oda", "Go up first and look. See a white rag tied to it? Then you can climb it. The rest you tell me."]]},
 		{"id": "job_before_noon", "when": {"next_job": "before_noon"}, "lines": [
 			["Oda", "The crier is short-sighted, but he does turn round. If the bell beats you, do not run home. He will be holding the paper, and he puts things down."]]},
 		{"id": "job_swinging_crane", "when": {"next_job": "swinging_crane"}, "lines": [
