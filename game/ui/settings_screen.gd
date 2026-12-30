@@ -143,6 +143,7 @@ func _game() -> void:
 	_toggle("invert_y", "Turn up and down around", "Pushing up looks down.")
 	_toggle("vibration", "Vibration", "The controller shakes on landings and when somebody shouts.")
 	_toggle("hud_labels", "Labels in the world", "The small signs with a line to what they mean. Warnings always show.")
+	_toggle("route_lines", "Show the ways in", "Stand still on a high roof and dotted lines show each way into the job.")
 
 
 func _picture() -> void:

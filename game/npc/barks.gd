@@ -18,7 +18,7 @@ const LINES := {
 	&"stare_undyed": ["Not a drop of dye on them!", "Coat like an unwritten letter.", "Did your colour fall off?", "Who goes out plain?"],
 	&"whisper": [
 		"Psst. {Dye} coat. Don't look. Well, look a bit.", "{Dye}. Pass it on.", "Did you see? {Dye}, as bold as Monday.",
-		"I heard {dye}. You didn't hear it from me.", "A {dye} coat, they say. In a hurry, too.",
+		"I heard {dye}. You didn't hear it from me.", "{Dye} coat, they say. In a hurry, too.",
 	],
 	&"heard": ["{Dye}? You don't say.", "No! {Dye}?", "{Dye} coat. Right. I'm looking.", "I'll tell my cousin."],
 	&"point": ["There! The {dye} one!", "{Dye} coat! That way!", "Over there, by the everything!", "That's the coat!"],

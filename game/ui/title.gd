@@ -105,6 +105,14 @@ class Page extends UiScreen:
 			open_child(d, false)
 
 	func _continue() -> void:
+		var c: Dictionary = Save.data.checkpoint
+		var job := MissionDef.find(str(c.get("job", "")))
+		if not job.is_empty() and c.get("at") is Transform3D: # left in the middle of a job
+			Game.job_id = job.id
+			Game.day_index = clampi(int(c.get("day", 0)), 0, 2)
+			Game.mode = int(c.get("mode", Game.Mode.STORY))
+			Loading.go("res://missions/play.tscn", job.title)
+			return
 		Loading.go(Title.HUB, "The laundry", "Home, between jobs")
 
 	func _slots(fresh: bool) -> void:

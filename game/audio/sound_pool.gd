@@ -72,7 +72,15 @@ func pick(sound: String, index := -1) -> AudioStream:
 	return _stream(_path(full, clampi(i, 1, maxi(1, n))))
 
 
+## Silence. For runs without pictures, which go many times faster than real time:
+## Godot's mixer thread then reads bus volumes that the main thread has already
+## freed, and crashes.
+static var muted := false
+
+
 func at(sound: String, pos: Vector3, db := 0.0, pitch := 1.0, bus: StringName = &"Sfx", index := -1, reach := "") -> AudioStreamPlayer3D:
+	if muted:
+		return null
 	var s := pick(sound, index)
 	if s == null:
 		return null
@@ -90,6 +98,8 @@ func at(sound: String, pos: Vector3, db := 0.0, pitch := 1.0, bus: StringName = 
 
 
 func flat(sound: String, db := 0.0, pitch := 1.0, bus: StringName = &"Sfx", index := -1, vary := true) -> AudioStreamPlayer:
+	if muted:
+		return null
 	var s := pick(sound, index)
 	if s == null:
 		return null
@@ -111,6 +121,8 @@ func flat(sound: String, db := 0.0, pitch := 1.0, bus: StringName = &"Sfx", inde
 
 ## A named loop. Call every frame or once; level 0 fades it out and frees it.
 func loop(id: String, sound: String, level: float, pos: Variant = null, pitch := 1.0, bus: StringName = &"Sfx", seconds := 0.25) -> void:
+	if muted:
+		return
 	if not _loops.has(id):
 		if level <= 0.001:
 			return

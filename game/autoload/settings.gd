@@ -21,7 +21,7 @@ const DEFAULTS := {
 	"filter_strength": 1.0,
 	"hold_run": true, "hold_slide": true, "shake": 1.0,
 	"timing_assist": 0, # 0 off, 1 some, 2 plenty
-	"invert_y": false, "look_sens": 1.0, "vibration": true, "hud_labels": true,
+	"invert_y": false, "look_sens": 1.0, "vibration": true, "hud_labels": true, "route_lines": false,
 	"pad_glyphs": 0, # 0 automatic, 1 Xbox, 2 PlayStation
 	"save_slot": 0,
 	"bindings": {},
