@@ -17,6 +17,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
 - Walls, setts and flagstones at real scale up close, props that sit on the ground, and haze that parts near roofs from far.
 - Rain that streaks, rings in the puddles and shines; lantern pools at night; warm, dimmer rooms.
+- People with expressions: eyes turn before heads, faces suit the moment, and there are gestures for calling, folding, pointing, gasping and catching.
 - Cut sheets that billow down and drape over whoever is below.
 - The Red Dome from inside: sun through its windows, a dark gallery, a lamp in the crown and an eye of sky over the Purple Room table.
 - Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.

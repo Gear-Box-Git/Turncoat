@@ -13,8 +13,9 @@ BRASS = (0.72, 0.50, 0.20)
 GOLD = (0.80, 0.55, 0.20)
 BLACK = (0.022, 0.021, 0.023)
 
-BIG = [dict(head=2900, hands=1000, cloth=6900, hair=800, eyes=300), dict(head=800, hands=300, cloth=2300, hair=260, eyes=80),
-       dict(head=150, hands=60, cloth=520, hair=70)]
+# People of the story are met face to face.
+STORY = [dict(head=5600, hands=2600, cloth=14500, hair=1500, eyes=420, metal=True), dict(head=1400, hands=600, cloth=3400, hair=400, eyes=100),
+         dict(head=200, hands=80, cloth=800, hair=100)]
 FOLK = [dict(head=1900, hands=640, cloth=3900, hair=640, eyes=160, option=1500), dict(head=480, hands=150, cloth=1180, hair=200, eyes=60, option=480),
         dict(head=110, hands=44, cloth=480, hair=80, option=210)]
 
@@ -84,7 +85,8 @@ def oda():
     hm = H.shells(f, line, lambda a, e: 0.007 + 0.008 * smoothstep(-0.3, 0.8, e), pole, 3, 0.002, 10)
     back = f.head_c + np.array([0, 0.045, f.head_r[2] + 0.022])
     hm = H.join([hm, H.bun(f, back, 0.037)])
-    return f, o, dict(scarf=True, hair_color=(0.62, 0.60, 0.57), iris=[0.06, 0.08, 0.085], hair_mesh=hm, budget=BIG,
+    o.fold(1.5)
+    return f, o, dict(scarf=True, hair_color=(0.62, 0.60, 0.57), iris=[0.06, 0.08, 0.085], hair_mesh=hm, budget=STORY, size=2048,
                       skin=_skin((0.50, 0.305, 0.215), 1.0, age=1.0, brow=(0.45, 0.43, 0.40), brow_full=0.6))
 
 
@@ -115,22 +117,24 @@ def mordant():
     # Chain of office.
     n = f.j("Neck")
     P = []
-    for t in np.linspace(-1, 1, 25):
+    for t in np.linspace(-1, 1, 49):
         px = 0.092 * f.scale * np.sin(t * np.pi / 2) * (1 - 0.22 * abs(t) ** 6)
         py = f.neck_y - 0.004 - 0.235 * (1 - abs(t) ** 2.0)
         p, nn, w = T.on_surface(m, px, py)
-        P.append((p + nn * 0.008, w))
-    pts = np.array([p for p, _ in P])
-    pts[1:-1] = (pts[:-2] + 2 * pts[1:-1] + pts[2:]) / 4
-    ch = T.tube(pts, 0.0058 * (1 + 0.25 * np.cos(np.arange(25) * np.pi)), np.array([w for _, w in P]), 5)
-    ch.uv2 = ch.uv * [0.025, 1]
-    o.add(ch, "metal", GOLD)
-    p, nn, w = T.on_surface(m, 0, pts[12, 1] - 0.028)
+        P.append((p + nn * 0.007, w, nn))
+    pts = np.array([p for p, _, _ in P])
+    for _ in range(4):
+        pts[1:-1] = (pts[:-2] + 2 * pts[1:-1] + pts[2:]) / 4
+    ch = T.tube(pts, 0.0072, np.array([w for _, w, _ in P]), 8, flat=0.5, up=np.array([n for _, _, n in P]))
+    ch.uv2 = ch.uv.copy()
+    o.add(ch, "metal", GOLD, links=0.017, density=2.0)
+    p, nn, w = T.on_surface(m, 0, pts[24, 1] - 0.028)
     med = T.lathe([(0.001, 0.006), (0.012, 0.0055), (0.015, 0.003), (0.024, 0.004), (0.027, 0.002), (0.027, -0.003)], 24, w)
     o.add(T.place(med, p + nn * 0.011, rig.rot_between(np.array([0, 1.0, 0]), nn)), "metal", GOLD)
     line = H.hairline(0.80, 0.86, 0.22, 0.10, -0.66)
     hm = H.shells(f, line, lambda a, e: 0.006 + 0.007 * smoothstep(-0.4, 0.7, e), (0, 0.25, 1.0), 3, 0.0015, 11)
-    return f, o, dict(hair_color=(0.21, 0.205, 0.20), iris=[0.075, 0.10, 0.12], hair_mesh=hm, budget=BIG,
+    o.fold(1.5)
+    return f, o, dict(hair_color=(0.21, 0.205, 0.20), iris=[0.075, 0.10, 0.12], hair_mesh=hm, budget=STORY, size=2048,
                       skin=_skin((0.52, 0.335, 0.255), 0.7, age=0.55, beard=0.35, beard_color=(0.20, 0.19, 0.19), brow=(0.10, 0.095, 0.09), brow_full=1.3))
 
 
@@ -191,7 +195,8 @@ def judge():
     hm = H.shells(f, line, lambda a, e: 0.010 + 0.004 * smoothstep(1.5, 2.6, np.abs(a)), (0, 0.3, 1.0), 3, 0.003, 13)
     hm = H.clip(hm, f.eye[1] + 0.062 - hm.v[:, 1])
     del ang
-    return f, o, dict(hair_color=(0.27, 0.26, 0.25), iris=[0.035, 0.017, 0.008], hair_mesh=hm, budget=BIG, dye=6,
+    o.fold(1.5)
+    return f, o, dict(hair_color=(0.27, 0.26, 0.25), iris=[0.035, 0.017, 0.008], hair_mesh=hm, budget=STORY, size=2048, dye=6,
                       skin=_skin((0.255, 0.135, 0.085), 0.8, age=0.65, brow=(0.08, 0.075, 0.07), brow_full=0.8))
 
 
@@ -281,7 +286,7 @@ def folk_c():
     o.buttons(m, [0.012], np.linspace(f.waist_y - 0.01, yb - 0.01, 4), (0.22, 0.16, 0.10), 0.010, "leather")
     _hats(f, o, "felt", "flat")
     o.scarf((0.30, 0.25, 0.22), tails=False, thick=0.014)
-    hm = H.under_hat(f, H.shells(f, H.hairline(1.30, 1.15, 0.45, 0.12, -0.62), 0.007, (0, 0.6, 0.8), 3, 0.003, 11))
+    hm = H.under_hat(f, H.bald_crown(f, H.shells(f, H.hairline(1.30, 1.15, 0.45, 0.12, -0.62), 0.007, (0, 0.6, 0.8), 3, 0.003, 11), 0.72))
     return f, o, dict(hair_color=(0.50, 0.485, 0.46), iris=[0.07, 0.09, 0.08], hair_mesh=hm, budget=FOLK, lashes=False,
                       skin=_skin((0.54, 0.335, 0.250), 1.3, age=0.85, beard=0.6, beard_color=(0.42, 0.40, 0.38), brow=(0.34, 0.33, 0.31), brow_full=1.2))
 

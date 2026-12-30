@@ -19,8 +19,12 @@ GAME = os.path.abspath(HERE + "/../../../game")
 RAW = os.environ.get("ANIM_RAW", os.path.join(tempfile.gettempdir(), "turncoat_anims"))
 
 
+# Deep bends: the coat falls past the thighs there, and does not ride up on them.
+LOW = {"crouch_perch", "mantle", "land", "land_hard", "vault", "step_up", "caught"}
+
+
 def export(name, c):
-    M.drape(c, stride=c.loop and c.speed > 0 and name != "slide")
+    M.drape(c, stride=(c.loop and c.speed > 0 and name != "slide") or name in LOW)
     rec = {"length": c.seconds, "loop": c.loop, "speed": round(c.speed, 3), "source": c.source, "frames": c.T, "bones": [], "hips": [], "path": []}
     if c.events:
         rec["phase_right"] = round(c.events.get("Right", 0) / c.T, 3)
