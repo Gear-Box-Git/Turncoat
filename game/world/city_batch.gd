@@ -76,7 +76,8 @@ func build(parent: Node3D) -> void:
 		elif n in [&"tiles_far", &"ridge_far", &"win_far_shut", &"win_far_bare"]:
 			mi.visibility_range_begin = CityKit.NEAR if chunk < 30.0 else 0.0
 		var shade: bool = r.shadow
-		if shade and r.end > 0.0 and mesh.get_surface_count() == 1 and mesh.surface_get_array_index_len(0) <= SHADE_TRIS * 3:
+		# leaves of a potted plant may cast as whole cards; a tree or a vine keeps its own cut-out shadow
+		if shade and r.end > 0.0 and (mesh.get_surface_count() == 1 or r.end <= 55.0) and mesh.surface_get_array_index_len(0) <= SHADE_TRIS * 3:
 			shade = false
 			_shade(shades, Vector2i((Vector2(c) * chunk / SHADE_CHUNK).floor()), mesh, buf)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -100,8 +101,10 @@ static func _shade(shades: Dictionary, c: Vector2i, mesh: Mesh, f: PackedFloat32
 		(shades[c] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
 	var bare: ArrayMesh = _bare(mesh)
 	for i in range(0, f.size(), 16):
-		(shades[c] as SurfaceTool).append_from(bare, 0, Transform3D(Vector3(f[i], f[i + 4], f[i + 8]), Vector3(f[i + 1], f[i + 5], f[i + 9]),
-			Vector3(f[i + 2], f[i + 6], f[i + 10]), Vector3(f[i + 3], f[i + 7], f[i + 11])))
+		var at := Transform3D(Vector3(f[i], f[i + 4], f[i + 8]), Vector3(f[i + 1], f[i + 5], f[i + 9]),
+			Vector3(f[i + 2], f[i + 6], f[i + 10]), Vector3(f[i + 3], f[i + 7], f[i + 11]))
+		for k in bare.get_surface_count():
+			(shades[c] as SurfaceTool).append_from(bare, k, at)
 
 
 static var _bares := {} ## Mesh -> ArrayMesh with nothing but positions
@@ -110,13 +113,14 @@ static var _black: StandardMaterial3D
 
 static func _bare(mesh: Mesh) -> ArrayMesh:
 	if not _bares.has(mesh):
-		var from := mesh.surface_get_arrays(0)
-		var a := []
-		a.resize(Mesh.ARRAY_MAX)
-		a[Mesh.ARRAY_VERTEX] = from[Mesh.ARRAY_VERTEX]
-		a[Mesh.ARRAY_INDEX] = from[Mesh.ARRAY_INDEX]
 		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		for k in mesh.get_surface_count():
+			var from := mesh.surface_get_arrays(k)
+			var a := []
+			a.resize(Mesh.ARRAY_MAX)
+			a[Mesh.ARRAY_VERTEX] = from[Mesh.ARRAY_VERTEX]
+			a[Mesh.ARRAY_INDEX] = from[Mesh.ARRAY_INDEX]
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		_bares[mesh] = m
 	return _bares[mesh]
 
