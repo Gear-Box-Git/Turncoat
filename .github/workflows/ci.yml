@@ -14,7 +14,12 @@ jobs:
     env:
       GODOT: 4.7.2-stable
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses SHA-256 objects, which actions/checkout@v4 cannot fetch.
+      - name: Check out
+        run: |
+          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
       - uses: actions/cache@v4
         with:
           path: ~/godot
