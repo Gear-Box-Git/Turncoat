@@ -24,6 +24,7 @@ func _ready() -> void:
 	Settings.changed.connect(func(k: String) -> void:
 		if k in ["bindings", "text_scale", "pad_glyphs"]:
 			refresh())
+	Settings.device_changed.connect(refresh.unbind(1))
 	refresh()
 
 
@@ -31,7 +32,7 @@ func refresh() -> void:
 	_cap.fixed_token = Settings.token(action, dev)
 	_cap.fixed_device = Settings.Device.KEYBOARD
 	if dev == Bindings.PAD:
-		_cap.fixed_device = Settings.device if Settings.using_pad() else Settings.pad_family(Input.get_joy_name(0))
+		_cap.fixed_device = Settings.device if Settings.using_pad() else Settings.pad_family(Input.get_joy_name(Settings.pad_id))
 	_cap.refresh()
 	_cap.modulate.a = 1.0 if _cap.fixed_token != "" else 0.45
 	_fit()

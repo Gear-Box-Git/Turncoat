@@ -61,6 +61,8 @@ static func _action(a: String, dev: int, custom: Dictionary) -> Array:
 	match a:
 		"scroll":
 			return [SCROLL[1] if pad else SCROLL[0]]
+		"arrows":
+			return ["Left stick"] if pad else ["Arrow keys"]
 		"move":
 			if pad:
 				return ["Left stick"]

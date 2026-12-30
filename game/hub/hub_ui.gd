@@ -148,7 +148,7 @@ func _draw_lines() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if child != null or not is_visible_in_tree():
+	if not awake():
 		return
 	if e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -195,6 +195,10 @@ func _days() -> void:
 	t.day_changed.connect(func() -> void:
 		hub.room.refresh()
 		refresh())
+	t.dyed.connect(func(d: int) -> void:
+		hub.dye_coat(d)
+		refresh())
+	t.filled.connect(func(d: int) -> void: hub.fill_flask(d))
 	t.set_out.connect(func(mode: int) -> void:
 		t.closed.emit()
 		hub.set_out(mode))
@@ -227,12 +231,16 @@ func _mixes() -> void:
 
 
 func _tools() -> void:
-	var list: Array = []
-	for r: Array in [["flask", "Dye flask", "tool_flask", "One splash of a colour you carry with you."],
-			["hook", "Line hook", "tool_hook", "Rides a washing line, wet or dry, without your hands."],
-			["wax", "Rain wax", "tool_wax", "Rain does not touch the dye for one minute."]]:
-		if r[0] in Save.data.tools:
-			list.append([[], r[1], r[3], r[2]])
-		else:
-			list.append([[], "An empty place on the shelf", "Oda keeps something here for later."])
-	open_child(InfoList.make("The tools shelf", list))
+	var t := ToolShelf.new()
+	t.fill_wanted.connect(func() -> void:
+		t.closed.emit()
+		_fill.call_deferred())
+	open_child(t)
+
+
+func _fill() -> void:
+	var v := VatPick.for_flask()
+	v.picked.connect(func(d: int) -> void:
+		hub.fill_flask(d)
+		v.closed.emit())
+	open_child(v)

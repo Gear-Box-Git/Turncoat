@@ -35,8 +35,8 @@ vec3 hang(vec2 uv, out float fold) {
 	if (mode == 2) {
 		// taut between frame bars, sagging a hand's breadth in each bay
 		float bay = abs(sin(uv.x * 3.14159 * max(1.0, floor(size.x / 1.2))));
-		p.z += (0.055 * bay * sin(uv.y * 3.14159) + 0.012 * sin(uv.y * 9.0 + t * 2.2 + s) * wd) ;
-		p.z -= part.z * 0.3 * exp(-6.0 * dot(uv - part.xy, uv - part.xy));
+		p.z -= 0.055 * bay * sin(uv.y * 3.14159) + 0.012 * sin(uv.y * 9.0 + t * 2.2 + s) * wd; // +z is up
+		p.z += swing.x * exp(-6.0 * dot(uv - part.xy, uv - part.xy)) * smoothstep(0.0, 0.25, uv.y) * smoothstep(1.0, 0.75, uv.y);
 		fold = bay;
 		return p;
 	}

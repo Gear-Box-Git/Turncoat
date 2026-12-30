@@ -14,9 +14,11 @@ static func get_mat(n: StringName) -> ShaderMaterial:
 		return _all[n]
 	var m := ShaderMaterial.new()
 	var file := {&"city": "city", &"kit": "kit", &"tiles": "tiles", &"tiles_far": "tiles", &"foliage": "foliage",
-		&"glass": "glass", &"water": "water", &"cloth": "cloth"}[n] as String
+		&"glass": "glass", &"water": "water", &"cloth": "cloth", &"contact": "contact"}[n] as String
 	m.shader = load(SH + file + ".gdshader")
 	match n:
+		&"contact":
+			pass
 		&"foliage":
 			m.set_shader_parameter(&"t_leaf", load(TEX + "foliage.png"))
 			m.set_shader_parameter(&"t_leaf_n", load(TEX + "foliage_normal.png"))
