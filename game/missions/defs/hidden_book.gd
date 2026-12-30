@@ -31,9 +31,9 @@ static func data() -> Dictionary:
 			{"name": "Lamp feast", "wet": [Dye.YELLOW, Dye.BLUE], "weather": "Night", "wind": 0.3, "wardens": 12, "patrols": "Everyone is out with a lantern"},
 		],
 		"people": [
-			{"id": "hale", "model": "folk_e", "name": "Neighbour Hale", "at": "hale", "wears": G, "days": [0, 2], "turns": [[Vector3(26, 0, -62), 7.0], [Vector3(36, 0, -64), 9.0]]},
-			{"id": "hale", "model": "folk_e", "name": "Neighbour Hale", "at": Vector3(20.6, 0, -63.0), "wears": G, "days": [1], "turns": [[Vector3(26, 0, -61), 6.0], [Vector3(14, 0, -63), 8.0], [Vector3(20, 0, -72), 5.0]]},
-			{"id": "wick", "model": "folk_a", "name": "Lamplighter Wick", "at": "lamp_lane", "face": Vector3(17, 0, -50), "wears": G},
+			{"id": "hale", "model": "folk_c", "name": "Neighbour Hale", "at": "hale", "wears": G, "days": [0, 2], "turns": [[Vector3(26, 0, -62), 7.0], [Vector3(36, 0, -64), 9.0]]},
+			{"id": "hale", "model": "folk_c", "name": "Neighbour Hale", "at": Vector3(20.6, 0, -63.0), "wears": G, "days": [1], "turns": [[Vector3(26, 0, -61), 6.0], [Vector3(14, 0, -63), 8.0], [Vector3(20, 0, -72), 5.0]]},
+			{"id": "wick", "model": "folk_b", "name": "Lamplighter Wick", "at": "lamp_lane", "face": Vector3(17, 0, -50), "wears": G},
 			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(35.4, 6.4, -39.4), "face": "home_green", "wears": Dye.NONE},
 		],
 		"zones": [
@@ -105,7 +105,7 @@ static func data() -> Dictionary:
 			{"id": "walls", "name": "Along the garden walls", "plain": true, "hint": "Wall tops are dark, and nobody looks at them", "gate": [{"at": "wall_top", "r": 3.0, "dy": 1.2}],
 				"bot": {"wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "wall_top", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
 			{"id": "ridge", "name": "Over the old roof", "plain": true, "hint": "Over the ridge and down the back", "gate": [{"at": "oda_ridge", "r": 3.5, "dy": 2.5, "weight": 15.0}],
-				"bot": {"wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "oda_ridge", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
+				"bot": {"ribbons": [{"to": "oda_ridge", "by": "roof"}, {"use": "rib_ridge", "by": "roof"}], "wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "oda_ridge", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
 		],
 		"letter": -1, "tool": "wax", "reward": "Rain wax: for a minute the coat sheds water",
 	}

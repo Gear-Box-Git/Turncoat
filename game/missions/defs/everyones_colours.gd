@@ -164,7 +164,7 @@ static func _patches() -> Array:
 static func _helpers() -> Array:
 	var out := []
 	for day in 3:
-		out.append({"id": "tamsin", "model": "folk_c", "name": "Tamsin", "at": ROOFS[day], "face": "big_cloth", "wears": Dye.NONE, "sight": 0.0, "days": [day]})
+		out.append({"id": "tamsin", "model": "folk_a", "name": "Tamsin", "at": ROOFS[day], "face": "big_cloth", "wears": Dye.NONE, "sight": 0.0, "days": [day]})
 		out.append({"id": "dobbs", "model": "warden", "name": "Warden Dobbs", "at": DOBBS[day][0], "turns": DOBBS[day][1], "days": [day]})
 	return out
 
@@ -172,10 +172,10 @@ static func _helpers() -> Array:
 ## Where each friend is to be found, by day.
 static func _friends() -> Array:
 	var out := []
-	for e: Array in [["greta", "folk_b", "Marguerite", Dye.YELLOW, [Vector3(48.4, 0, 16.8), Vector3(31.6, 0, 30.2), Vector3(26.0, 0, 48.4)]],
-			["joss", "folk_d", "Joss", Dye.BLUE, [Vector3(-28.4, 0, -16.6), Vector3(-28.4, 0, -24.0), Vector3(-13.0, 0, -27.0)]],
+	for e: Array in [["greta", "folk_e", "Marguerite", Dye.YELLOW, [Vector3(48.4, 0, 16.8), Vector3(31.6, 0, 30.2), Vector3(26.0, 0, 48.4)]],
+			["joss", "folk_b", "Joss", Dye.BLUE, [Vector3(-28.4, 0, -16.6), Vector3(-28.4, 0, -24.0), Vector3(-13.0, 0, -27.0)]],
 			["cook", "folk_e", "Cook Bramble", Dye.RED, [Vector3(-26.6, 0, 16.6), Vector3(-33.0, 0, 47.4), Vector3(-48.0, 0, 21.6)]],
-			["fern", "folk_c", "Gardener Fern", Dye.GREEN, [Vector3(26.0, 0, -17.4), Vector3(14.8, 0, -27.0), Vector3(48.6, 0, -16.4)]]]:
+			["fern", "folk_d", "Gardener Fern", Dye.GREEN, [Vector3(26.0, 0, -17.4), Vector3(14.8, 0, -27.0), Vector3(48.6, 0, -16.4)]]]:
 		for day in 3:
 			out.append({"id": e[0], "model": e[1], "name": e[2], "wears": e[3], "at": e[4][day], "face": Vector3(-8, 0, 8), "sight": 0.0, "days": [day]})
 	return out

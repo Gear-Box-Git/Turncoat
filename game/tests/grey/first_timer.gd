@@ -294,10 +294,12 @@ func _goal_id() -> String:
 		return r.goal_thing()
 	var best := ""
 	for id: String in s.of: # one that this very coat will do for comes first
-		if r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).get("dye", -1) == r.player.coat.dye:
+		if not _any_coat() and r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).get("dye", -1) == r.player.coat.dye:
 			return id
 	for id: String in s.of:
 		var t := r.thing(id)
+		if t != null and _any_coat() and int(t.data.get("needs", {}).get("dye", r.player.coat.dye)) != r.player.coat.dye:
+			continue
 		if t != null and not r.got.has(id) and (best == "" or t.global_position.distance_to(r.player.global_position) < r.thing(best).global_position.distance_to(r.player.global_position)):
 			best = id
 	return best
@@ -645,12 +647,17 @@ func _can_get(dye: int) -> bool:
 	return Dye.PRIMARIES.any(func(a: int) -> bool: return have.has(a) and Dye.PRIMARIES.any(func(b: int) -> bool: return a != b and have.has(b) and Dye.mix(a, b) == dye))
 
 
+## Something on the list that asks for no colour at all.
+func _any_coat() -> bool:
+	return (r.stage().get("of", []) as Array).any(func(id: String) -> bool: return r.thing(id) != null and not r.got.has(id) and not r.thing(id).data.get("needs", {}).has("dye"))
+
+
 ## The goal is a list of colours, and the screen says which are left: one that
 ## this wet coat is half way to, or else any it knows cloth for.
 func _fetch_colour(p: Player) -> bool:
 	var left := (r.stage().get("of", []) as Array).filter(func(id: String) -> bool: return r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).has("dye")) \
 			.map(func(id: String) -> int: return r.thing(id).data.needs.dye)
-	if left.is_empty() or p.coat.dye in left:
+	if left.is_empty() or p.coat.dye in left or _any_coat():
 		return false
 	var best := -1
 	var best_w := INF

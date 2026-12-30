@@ -26,7 +26,7 @@ static func data() -> Dictionary:
 			{"id": "pock", "model": "warden", "name": "Doorman Pock", "at": Vector3(72.0, 0, 39.0), "days": [1], "turns": [["gallery", 6.0], ["hall_east", 9.0], ["hall_west", 7.0]]},
 			{"id": "second", "model": "warden", "name": "Warden", "at": Vector3(63.8, 0, 38.4), "days": [1], "turns": [["hall_west", 10.0], ["market_house", 5.0]]},
 			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(30.4, 6.4, 12.4), "face": Vector3(34, 6.4, 8), "wears": Dye.NONE},
-			{"id": "greta", "model": "folk_b", "name": "Marguerite", "at": Vector3(46.4, 0, 40.9), "face": Vector3(49, 0, 38), "wears": Y},
+			{"id": "greta", "model": "folk_e", "name": "Marguerite", "at": Vector3(46.4, 0, 40.9), "face": Vector3(49, 0, 38), "wears": Y},
 		],
 		"parties": [
 			{"id": "porters", "name": "Porter", "count": 4, "wears": Y, "wait": 12.0, "path": [Vector3(77.8, 0, 52.2), Vector3(78.8, 0, 47.6), Vector3(79.4, 0, 37.6), Vector3(79.2, 0, 36.0), Vector3(76.6, 0, 36.0),

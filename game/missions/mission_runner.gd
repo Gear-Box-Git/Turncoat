@@ -184,9 +184,16 @@ func goal() -> Vector3:
 ## The closest thing of a `gather` stage that is still to do.
 func _nearest_open(s: Dictionary) -> Vector3:
 	var best := Vector3.INF
+	var least := INF
 	for id: String in s.of:
 		var t := thing(id)
-		if t != null and not got.has(id) and t.global_position.distance_to(player.global_position) < best.distance_to(player.global_position):
+		if t == null or got.has(id):
+			continue
+		var far := t.global_position.distance_to(player.global_position)
+		if int(t.data.get("needs", {}).get("dye", player.coat.dye)) != player.coat.dye:
+			far += 500.0 # not in this coat: whatever else is open comes first
+		if far < least:
+			least = far
 			best = t.global_position
 	return best if best.is_finite() else player.global_position
 

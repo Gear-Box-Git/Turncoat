@@ -39,7 +39,7 @@ static func data() -> Dictionary:
 		"people": [
 			{"id": "bosun", "model": "folk_d", "name": "Bosun Tarr", "at": Vector3(-74.2, 0.05, -75.0), "wears": B, "days": [0, 2], "turns": [[Vector3(-66, 0, -74), 10.0], ["vane_deck", 6.0]]},
 			{"id": "bosun", "model": "folk_d", "name": "Bosun Tarr", "at": Vector3(-79.6, -0.4, -71.4), "wears": B, "days": [1], "turns": [[Vector3(-72, 0, -74), 9.0], [Vector3(-79.4, 0, -60), 6.0]]},
-			{"id": "trader", "model": "folk_e", "name": "Trader Imre", "at": Vector3(-78.6, -0.4, -49.0), "wears": Y, "turns": [["trader_deck", 6.0], [Vector3(-70, 0, -48), 7.0]]},
+			{"id": "trader", "model": "folk_f", "name": "Trader Imre", "at": Vector3(-78.6, -0.4, -49.0), "wears": Y, "turns": [["trader_deck", 6.0], [Vector3(-70, 0, -48), 7.0]]},
 			{"id": "moss", "model": "folk_c", "name": "Moss", "at": Vector3(6.6, 0, -26.4), "face": Vector3(0, 0, -20), "wears": Dye.GREEN},
 			{"id": "keeper", "model": "folk_b", "name": "Lamp keeper", "at": Vector3(-59.4, 0, -84.6), "face": Vector3(-66, 0, -80), "wears": B},
 			{"id": "vane", "model": "folk_a", "name": "Captain Vane", "at": Vector3(-83.0, 0.05, -73.6), "face": Vector3(-78, 6, -70), "wears": B, "days": [0]},
