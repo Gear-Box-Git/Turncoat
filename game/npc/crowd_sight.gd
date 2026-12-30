@@ -14,7 +14,7 @@ const LINGER := 1.5 ## seconds unseen before the staring starts to fade
 const BLEND_RANGE := 0.35
 const BUSY_REACH := 3.0 ## m; for those who mind their own affairs
 const BUSY_MIND := 0.6 ## and they make this much of it, where others make 1
-const EXTRA_WITNESS := 5.0 ## m; a change right under their noses even they remark on
+const EXTRA_WITNESS := 2.5 ## m; a change right under their noses even they remark on
 const DARK_REACH := 0.45 ## of their sight, for somebody in the dark between two lanterns
 const DARK := 0.1 ## City.light_at there
 const LIT := 0.5 ## and from here on nothing is lost: any day, rain and dusk too
@@ -126,7 +126,7 @@ func _clear(n: Npc, from: Vector3, to: Vector3, through_near_cloth: bool) -> boo
 
 func _noted(n: Npc) -> void:
 	if crowd.is_hunted_by(n):
-		crowd.hunt.sighting()
+		crowd.hunt.sighting(not n is Warden)
 		crowd.net.tell(n.id, crowd.net.knows(n.id) if Game.suspicion.level == Suspicion.Level.WASHED else crowd.player_dye)
 		return
 	if crowd.conspic <= 0.0:

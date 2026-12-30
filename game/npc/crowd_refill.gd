@@ -158,7 +158,7 @@ func _survey() -> void:
 		if p.distance_to(here) > NEAR or p.distance_to(mid) > NEAR:
 			continue
 		## streets fill up and back lanes stay quiet: a coat has to change colour somewhere
-		total += g.pos[g.edge_a[e]].distance_to(g.pos[g.edge_b[e]]) * clampf(pow(g.width[e] / 4.0, 2.0), 0.15, 2.5) \
+		total += g.pos[g.edge_a[e]].distance_to(g.pos[g.edge_b[e]]) * clampf(pow(g.width[e] / 4.5, 3.0), 0.05, 3.0) \
 				* (HEART_SHARE if p.distance_to(mid) < HEART else 1.0)
 		_edges.append(e)
 		_sums.append(total)
@@ -314,7 +314,10 @@ func stroll_near(n: Npc) -> int:
 		if seen >= 0:
 			return seen
 	for attempt in 4:
-		var e := _edges[n.rng.randi_range(0, _edges.size() - 1)]
+		var one := n.rng.randi_range(0, _edges.size() - 1)
+		if n.extra: ## they keep to the streets that should be full
+			one = mini(_sums.bsearch(n.rng.randf() * _sums[_sums.size() - 1]), _edges.size() - 1)
+		var e := _edges[one]
 		var i := crowd.graph.edge_a[e]
 		if crowd.graph.pos[i].distance_to(n.position) > 8.0 and crowd.spawner.quarter_of(crowd.graph.pos[i]) == n.quarter:
 			return i

@@ -103,6 +103,30 @@ func test_unseen_change_breaks_hunt() -> void:
 	eq(r.crowd.net.count_knowing(Dye.BLUE), 0)
 
 
+## Townsfolk who go on pointing at a coat cannot keep a hunt alive for ever when
+## there is no warden, or none who can get to it or see it.
+func test_a_hunt_no_warden_can_finish_blows_over() -> void:
+	for shut_out: bool in [false, true]:
+		var r: CrowdRig = await _rig(80.0)
+		var n := r.folk(Vector3(6, 0, 0), Vector3.ZERO)
+		_dress(r, Dye.BLUE, Vector3(2, 0, 0))
+		if shut_out:
+			r.box(Vector3(20, 3, 0), Vector3(0.6, 6, 40))
+			await r.get_tree().physics_frame
+			_wanted(r, r.warden(Vector3(40, 0, 0), Vector3.ZERO), Dye.BLUE)
+		else:
+			Game.suspicion.raise(Dye.BLUE)
+			r.crowd.hunt.sighting()
+		r.crowd.net.tell(n.id, Dye.BLUE)
+		var gone := await r.run(110.0, func() -> bool:
+			for w in r.crowd.wardens: ## no way through for him
+				w.place(Vector3(40, 0, 0))
+			return Game.suspicion.level == Suspicion.Level.CALM)
+		check(gone > 20.0, "calm again in the end, after %.1f s (warden shut out: %s)" % [gone, shut_out])
+		r.queue_free()
+		await get_tree().process_frame
+
+
 func test_seen_change_keeps_hunt() -> void:
 	var r: CrowdRig = await _rig(80.0)
 	var seen: Array[int] = []
