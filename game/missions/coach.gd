@@ -173,6 +173,8 @@ func _cloth_lesson(c: CoatState) -> void:
 	for s: Cloth in player.near(&"cloth"):
 		var d := s.centre().distance_to(player.global_position)
 		var helps := s.dye != c.dye and (s.dye == here or (mixing and s.dye in Dye.PRIMARIES)) # any other colour stands out here
+		var turns := Dye.mix(c.dye, s.dye) if mixing and s.dye in Dye.PRIMARIES else s.dye
+		helps = helps and turns != Game.suspicion.wanted_dye # nor the coat they are after
 		if helps and s.wet and s.kind == "sheet" and s.size.x > 1.2 and d < least:
 			least = d
 			best = s

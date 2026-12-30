@@ -26,9 +26,11 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - The first time you are caught, turn a new colour or could use the flask, one line says what to do. Signs never double up, and never point to cloth that would give you away.
 - Windows in narrow, shaded streets are dark by day instead of pale grey. Lit rooms still glow at night.
 - Clear days have whiter sunlight, so pale houses look white instead of yellow. Shadows have crisper edges, and stone ledges look like stone.
+- Hanging cloth falls in deep, close folds, at rest and when somebody runs through it.
 
 ### Fixed
 - Stone no longer shows through the lowest row of tiles on pitched roofs.
+- Signs no longer lead you to cloth that would give you the very coat the wardens are after.
 
 ## [0.2.0-alpha.1] - 2026-12-30
 
