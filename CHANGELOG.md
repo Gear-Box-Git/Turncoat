@@ -9,6 +9,12 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Townspeople wear long and short coats, coat-dresses over plain skirts, and waistcoats with shirt sleeves.
 - Thrown water is clear and breaks into drops. Letting go of a line or rolling out of a drop at the right moment shows in how Ilo moves.
 
+### Changed
+- Windows in narrow, shaded streets are dark by day instead of pale grey. Lit rooms still glow at night.
+
+### Fixed
+- Stone no longer shows through the lowest row of tiles on pitched roofs.
+
 ## [0.2.0-alpha.1] - 2026-12-30
 
 The first build to download, for trying the game early. Expect rough edges, and expect things to change.

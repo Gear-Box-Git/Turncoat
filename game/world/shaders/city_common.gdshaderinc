@@ -224,11 +224,16 @@ Surf special_surf(int l, vec2 uv, vec2 raw, vec3 tint, float seed, int pat, vec3
 	return o;
 }
 
+// How shut in by houses the air in front of a wall is: 0 open, towards 1 deep between them.
+float shut_in(vec3 p, vec3 n) {
+	vec4 s = texture(t_shade, (p.xz + n.xz * 1.3) / 256.0 + 0.5);
+	return dot(s, clamp(1.0 - abs(vec4(0.0, 1.0, 2.0, 3.0) - max(p.y / 3.2, 0.0)), 0.0, 1.0)) * street;
+}
+
 // The sky is a narrow strip between tall houses, so little of its light gets down there.
 // The upper walls that look away from the sun face lit ones, and take some warmth from them.
 void street_light(inout Surf o, vec3 p, vec3 n) {
-	vec4 s = texture(t_shade, (p.xz + n.xz * 1.3) / 256.0 + 0.5);
-	float shut = dot(s, clamp(1.0 - abs(vec4(0.0, 1.0, 2.0, 3.0) - max(p.y / 3.2, 0.0)), 0.0, 1.0)) * street;
+	float shut = shut_in(p, n);
 	o.ao *= mix(1.0, 0.14, smoothstep(0.12, 0.6, shut));
 	float back = max(0.0, 0.15 - dot(n.xz, normalize(sun_way.xz + 0.0001)));
 	o.emit += o.col * bounce * back * smoothstep(0.5, 7.5, p.y) * smoothstep(0.08, 0.4, shut);
