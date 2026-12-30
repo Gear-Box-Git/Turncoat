@@ -17,7 +17,7 @@ const FLIES := 0.5 ## m/s at which a letter is on the wind and no longer in a ha
 var pool: SoundPool
 var _carried: StringName = &""
 var _loads: Dictionary = {} ## load node: [was still, seconds to the next creak, seconds it has hung still, warned]
-var _letters: Dictionary = {} ## letter lying about: where it was
+var _letters: Dictionary = {} ## letter lying about: [where it was, frames it has moved]
 
 
 ## A thing or a load has come into the city.
@@ -28,7 +28,7 @@ func enter(n: Node, kind: StringName) -> void:
 			n.connect(&"used", c)
 		var d: Dictionary = n.get("data")
 		if d.get("look", "") == "letter":
-			_letters[n] = null
+			_letters[n] = [null, 0]
 	elif kind == &"SwingLoad" and not _loads.has(n):
 		_loads[n] = [true, 0.0, 0.0, false]
 
@@ -85,10 +85,11 @@ func _blown(dt: float) -> void:
 			_letters.erase(n)
 			continue
 		var at := (n as Node3D).global_position
-		var was: Variant = _letters[n]
-		_letters[n] = at
-		var speed: float = at.distance_to(was) / maxf(dt, 0.0001) if was is Vector3 else 0.0
-		var flies := speed > FLIES and speed < 60.0 # faster than that it was put there
+		var l: Array = _letters[n]
+		var speed: float = at.distance_to(l[0]) / maxf(dt, 0.0001) if l[0] is Vector3 else 0.0
+		l[0] = at
+		l[1] = l[1] + 1 if speed > FLIES else 0
+		var flies: bool = l[1] > 2 # a single jump: it was put there
 		pool.loop("paper%d" % n.get_instance_id(), "paper_loop", 1.2 if flies else 0.0, at, 1.0, &"Sfx", 0.12 if flies else 0.5, "paper")
 
 
