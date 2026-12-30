@@ -9,7 +9,7 @@ def stall(kinds, seed, far=False):
     m = M(seed)
     for i in range(7):
         x = -1.2 + 2.4 * i / 7
-        m.box(x + .004, x + 2.4 / 7 - .004, .06, .82, .52, .55, PLANK, tuple(np.array(WARM) * m.r.uniform(.75, 1.1)), skip="k")
+        m.box(x + .004, x + 2.4 / 7 - .004, .06, .82, .52, .55, PLANK, tuple(np.array(WARM) * m.r.uniform(.75, 1.1)))
     for s in (-1, 1):
         for i in range(3):
             z = -.55 + 1.1 * i / 3

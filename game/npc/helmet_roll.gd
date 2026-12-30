@@ -1,7 +1,7 @@
 class_name HelmetRoll
 extends RefCounted
 ## A brass helmet knocked off a head: it drops, clanks, rolls crookedly, rocks
-## to rest and later hops back on. A small rigid body of its own, resting on
+## to rest until its owner picks it up. A small rigid body of its own, resting on
 ## the outline of the real mesh, so it costs no physics server body and two or
 ## three rays a tick.
 
@@ -14,6 +14,9 @@ const CLANK := 0.55 ## m/s into the ground that can be heard
 const DROP := 0.9 ## it stops at an edge higher than this
 const SUBSTEP := 1.0 / 180.0
 const DIRECTIONS := 110
+const GRAB := 0.85 ## seconds into the clip `don`
+const ON := 1.75
+const CLOSE := 0.2
 
 static var _outlines: Dictionary = {} ## bounds -> points; every warden has a copy of the same mesh
 
@@ -36,9 +39,10 @@ var _ground := Vector3.ZERO
 var _up := Vector3.UP
 var _still := 0.0
 var _quiet := 0.0
-var _hop := -1.0
-var _hop_time := 0.45
-var _lift := Transform3D.IDENTITY
+var _who: Skeleton3D ## picking it up
+var _t := 0.0
+var _held := Transform3D.IDENTITY ## as the hand has it
+var _hold := false
 var _done := false
 
 
@@ -78,8 +82,8 @@ func step(dt: float, ray: Callable) -> void:
 	if not is_instance_valid(helmet) or not helmet.is_inside_tree():
 		_done = true
 		return
-	if _hop >= 0.0:
-		_fly_home(dt)
+	if _who:
+		_carry(dt)
 		return
 	if asleep:
 		return
@@ -96,16 +100,15 @@ func step(dt: float, ray: Callable) -> void:
 	helmet.global_transform = Transform3D(b, pos - b * _middle)
 
 
-## Back onto the head, wherever that has got to.
-func give_back(seconds := 0.45) -> void:
-	if _done or _hop >= 0.0:
-		return
-	if not is_instance_valid(helmet) or not helmet.is_inside_tree() or seconds <= 0.0:
-		cancel()
-		return
-	_hop = 0.0
-	_hop_time = seconds
-	_lift = helmet.global_transform
+## Its owner starts the clip `don`: from GRAB the helmet is in that hand, from ON on the head.
+func pick_up(who: Skeleton3D) -> void:
+	if not _done:
+		_who = who
+		_t = 0.0
+
+
+func in_hand() -> bool:
+	return _who != null
 
 
 func done() -> bool:
@@ -264,17 +267,28 @@ func _extent(way: Vector3) -> float:
 	return most
 
 
-func _fly_home(dt: float) -> void:
-	_hop += dt / _hop_time
+func _carry(dt: float) -> void:
+	_t += dt
 	var head := helmet.get_parent() as Node3D
-	if _hop >= 1.0 or head == null:
+	if _t >= ON or head == null or not is_instance_valid(_who):
 		cancel()
 		return
-	var to := head.global_transform * _rest
-	var k := smoothstep(0.0, 1.0, _hop)
-	var at := _lift.origin.lerp(to.origin, k) + Vector3.UP * sin(_hop * PI) * 0.28
-	var q := _lift.basis.get_rotation_quaternion().slerp(to.basis.get_rotation_quaternion(), smoothstep(0.0, 0.85, _hop))
-	helmet.global_transform = Transform3D(Basis(q).scaled_local(_size), at)
+	if _t < GRAB - CLOSE:
+		return
+	var hand := _who.global_transform * _who.get_bone_global_pose(_who.find_bone("RightHand"))
+	if not _hold:
+		_hold = true
+		_held = helmet.global_transform
+	if _t < GRAB: # the last bit to the fingers, for nobody stoops to the centimetre
+		var way := hand.basis.y.normalized() * 0.09 + Vector3.DOWN * 0.1
+		var there := Transform3D(_held.basis, hand.origin + way)
+		there.origin.y = maxf(there.origin.y, _held.origin.y)
+		helmet.global_transform = _held.interpolate_with(there, smoothstep(GRAB - CLOSE, GRAB, _t))
+		return
+	if _t - dt < GRAB:
+		_held = hand.affine_inverse() * helmet.global_transform
+	var k := smoothstep(lerpf(GRAB, ON, 0.15), ON - 0.05, _t)
+	helmet.global_transform = hand * _held.interpolate_with(hand.affine_inverse() * head.global_transform * _rest, k)
 
 
 ## The points of the mesh that stick out furthest, all it can ever stand on. The

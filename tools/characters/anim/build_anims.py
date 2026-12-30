@@ -60,6 +60,7 @@ def main(names):
     with open(f"{RAW}/list.json", "w") as f:
         json.dump([n for n in order if os.path.exists(f"{RAW}/{n}.json")], f)
     subprocess.run(["godot", "--headless", "--path", os.environ.get("GODOT_PROJECT", GAME), "-s", HERE + "/pack_anims.gd", "--", RAW, GAME + "/assets/characters/anims.res"], check=True)
+    subprocess.run(["godot", "--headless", "--fixed-fps", "60", "--path", os.environ.get("GODOT_PROJECT", GAME), "-s", HERE + "/mend_clips.gd"], check=True)
 
 
 if __name__ == "__main__":

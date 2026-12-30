@@ -19,6 +19,7 @@ import imports
 import rig
 import skin
 import tailor as T
+import tuck
 from mesh import Mesh, decimate, join
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../game/assets/characters")
@@ -187,6 +188,7 @@ def build(name):
     lods.append(("LOD2", join(far)))
     lods = [(n, bearings(fig, m, cuts)) for n, m in lods]
     stats = glb.write(f"{base}.glb", name, lods, MATS, rig.NAMES, rig.PARENT, fig.J)
+    tuck.mend(f"{base}.glb")
     info = {"height": fig.height, "hips": round(float(fig.J[0][1]), 4), "eye": [round(float(x), 4) for x in fig.eye],
             "hair": [round(float(x), 4) for x in look["hair_color"]], "iris": look.get("iris", [0.10, 0.05, 0.02]),
             "chains": bool(look.get("chains", True)), "scarf": bool(look.get("scarf", False)), "split": out.split, "tone": [round(float(x), 4) for x in look["skin"]["tone"]],

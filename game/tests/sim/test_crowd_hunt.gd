@@ -228,7 +228,7 @@ func test_buried_warden_struggles_out() -> void:
 	await r.run(3.8)
 	eq(w.position, from, "pinned")
 	eq(r.player.warped, 0)
-	await r.run(1.5)
+	await r.run(6.0) # he fetches his helmet first
 	check(w.state != Warden.State.BURIED, "out again")
 
 

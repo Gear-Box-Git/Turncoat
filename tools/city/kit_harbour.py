@@ -432,7 +432,9 @@ def nest():
         t = a + np.pi / 2 + m.r.uniform(-.5, .5)
         p, d = np.array([r * np.cos(a), y, r * np.sin(a)]), np.array([np.cos(t), m.r.uniform(-.15, .25), np.sin(t)]) * m.r.uniform(.08, .16)
         m.tube([p - d, p + d], .007, 3, PLANK if i % 4 else ROPE, tuple(np.array(lin("b89a6c")) * m.r.uniform(.6, 1.2)), caps=False)
-    m.lathe([(0, .02), (.2, .03), (.25, .1)], 12, WICKER, lin("8a7048"))
+    bowl = [(0, .02), (.2, .03), (.25, .1)]
+    m.lathe(bowl, 12, WICKER, lin("8a7048"))
+    m.lathe([(r, y + .006) for r, y in bowl[::-1]], 12, WICKER, lin("8a7048"))
     for (x, z), c in zip(((.07, .06), (-.08, .05), (.06, -.08), (-.06, -.07)), ("e8b420", "c8362c", "2f6fc4", "2f9a56")):
         with m.at(x, .1, z, rx=m.r.uniform(-30, 30), rz=m.r.uniform(40, 90)):
             m.lathe([(0, -.055), (.028, -.045), (.04, -.015), (.036, .02), (.018, .05), (0, .058)], 10, PLAIN, lin(c))
