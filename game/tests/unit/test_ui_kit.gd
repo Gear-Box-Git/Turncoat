@@ -48,6 +48,21 @@ func _card(s: UiScreen, title: String) -> ChoiceCard:
 	return null
 
 
+func test_secrets_leave_a_keepsake() -> void:
+	var hub: Laundry = await _hub()
+	check(hub.room.find_child("found_*", true, false) == null, "nothing before")
+	Save.data.heard = ["welcome"]
+	check(not Talk.fit({"found": "found_gull_nest"}), "Oda says nothing yet")
+	for k: String in LaundryRoom.KEEPSAKES:
+		Save.data.heard.append(k)
+		hub.room.refresh()
+		await _frames(2)
+		check(hub.room._live.has_node(k), k + " is on the shelf")
+		eq(Talk.next().lines.size() > 0 and Talk.entries().any(func(e: Dictionary) -> bool: return e.when.get("found", "") == k and Save.data.heard.has(e.id)), true, "and Oda notices " + k)
+	hub.queue_free()
+	await _frames(2)
+
+
 func test_flask_is_filled_and_remembered() -> void:
 	var hub: Laundry = await _hub()
 	eq(Game.flask_dye, Dye.YELLOW, "as saved")

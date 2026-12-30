@@ -6,6 +6,11 @@
 			["Oda", "The kind nobody should notice. In this city people look at the coat, not at the face. Wear their colour and you are one of them."],
 			["Oda", "Wet washing dyes whatever runs through it. Look for the shine and the drips. Dry cloth does nothing."],
 			["Oda", "Take a job from the map, choose a washing day, dip your coat, and go."]]},
+		{"id": "nest", "when": {"found": "found_gull_nest"}, "lines": [
+			["Oda", "Gulls steal my pegs. I see somebody has been to call on them."]]},
+		{"id": "bees", "when": {"found": "found_bee_roof"}, "lines": [
+			["Oda", "Honey. I will not ask whose roof you were on."],
+			["Ilo", "Nobody was home. Well, several thousand were."]]},
 		{"id": "mixing", "when": {"done_min": 1}, "lines": [
 			["Oda", "Ten seconds. That is how long a coat stays properly wet."],
 			["Oda", "Put a second colour on it in that time and the two run together. Red and blue, for one. You will not find that colour on any line."]]},
