@@ -144,7 +144,17 @@ Seen with a project of 60 lines and none of our code: six new shaders, each on f
 
 It has not been seen on a real graphics card.
 
-On the very first start this step also compiles all the shaders: 90 seconds with four cores and no graphics card, 40 of them for turning shader text into SPIR-V. Nobody has timed it on a real one. The start page explains the wait after a second. Later starts find everything in the cache.
+On the very first start this step also compiles all the shaders. That took 79 to 96 seconds here, with four cores and no graphics card, and most of it says little about a player's computer:
+
+| Caches at the start | Seconds, one run each |
+|---|---|
+| All empty | 96 |
+| Shader text already compiled, driver's caches empty | 90 |
+| All kept | 22 |
+
+When all shaders were loaded at once, their text was compiled about 5 seconds later. The rest is 139 pipelines, built here by the software renderer. A graphics card's driver does that part, and nobody has timed it: `benchmark.txt` has a line for it.
+
+Preparing the shaders behind the menus was tried and left out. Loading them all in the background cost one frame of about 2 seconds, but drawing each for the first time still held the menus up for up to 8 seconds here, because that is when its pipelines are built. The start page explains the wait after a second instead.
 
 ## Stutter
 

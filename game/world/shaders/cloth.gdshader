@@ -22,10 +22,21 @@ instance uniform vec2 swing = vec2(0.0);
 instance uniform vec3 rope = vec3(0.0); // height of the line at the left edge, middle and right edge
 instance uniform vec3 part = vec3(0.5, 0.5, 0.0);
 varying float v_fold;
+varying vec3 v_across; // along the line and off the face, in view space, before the pleats
+varying vec3 v_off;
 varying vec3 wpos;
 
 float n3(float x, float s) {
 	return textureLod(t_noise, vec2(x * 0.11 + s, s * 3.7), 0.0).g - 0.5;
+}
+
+// Pleats between the big folds: how far out the cloth stands, in metres, and `rise` from crease (-0.6)
+// to ridge (0.4). The simulation is too coarse for them, so they go on top of it and of the resting sheet alike.
+float pleat(vec2 uv, out float rise) {
+	float x = uv.x * size.x * 4.3 + seed * 5.0 + n3(uv.x * 5.0, seed + 0.31) * 1.5 + 0.13 * sin(uv.y * 2.3 + seed * 9.0);
+	float w = sin(x * 3.14159);
+	rise = (sqrt(w * w + 0.015) - 0.62) * (0.55 + 0.9 * (n3(uv.x * 11.0, seed + 0.67) + 0.5));
+	return rise * mix(0.03, 0.055, uv.y) * (mode == 1 ? 0.6 : 1.0) * float(mode != 2);
 }
 
 vec3 hang(vec2 uv, out float fold) {
@@ -41,7 +52,7 @@ vec3 hang(vec2 uv, out float fold) {
 		fold = bay;
 		return p;
 	}
-	float v = uv.y;
+	float v = max(uv.y, 0.0); // slopes are taken a little past the top edge, where pow() has no answer
 	float n = max(3.0, floor(size.x * 1.9 + 0.5));
 	float drift = n3(uv.x * 6.0, seed) * 0.9 + 0.22 * sin(v * 2.4 + s);
 	float ph = uv.x * n + s + drift * (0.35 + v * 0.5);
@@ -111,8 +122,10 @@ void vertex() {
 	vec2 e = vec2(0.012, 0.02);
 	vec3 px = place(UV + vec2(e.x, 0.0), g) - place(UV - vec2(e.x, 0.0), g);
 	vec3 py = place(UV - vec2(0.0, e.y), g) - place(UV + vec2(0.0, e.y), g);
-	VERTEX = p;
 	NORMAL = normalize(cross(px, py));
+	VERTEX = p + NORMAL * pleat(UV, g);
+	v_across = mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * normalize(px);
+	v_off = mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * NORMAL;
 	v_fold = f;
 }
 
@@ -153,6 +166,15 @@ void fragment() {
 	if (!FRONT_FACING) {
 		nn = -nn;
 	}
+	// the slope of the pleats, drawn here so that a coarse mesh far off has them too
+	float rise, other;
+	pleat(UV, rise);
+	float e = 0.012 / size.x;
+	float slope = (pleat(UV + vec2(e, 0.0), other) - pleat(UV - vec2(e, 0.0), other)) / 0.024;
+	float seen = 1.0 - smoothstep(0.12, 0.45, fwidth(m.x) * 4.3); // too small to draw
+	nn = normalize(nn - normalize(v_across) * slope * seen * sign(dot(nn, v_off)));
+	float crease = rise * seen * sign(dot(v_off, VIEW)); // a ridge on one face is a crease on the other
+	col *= 1.0 + 0.22 * crease * float(mode != 2);
 	// fine creases
 	float cr = texture(t_noise, vec2(m.x * 0.9 + seed, m.y * 0.35)).g - texture(t_noise, vec2(m.x * 0.9 + 0.012 + seed, m.y * 0.35)).g;
 	vec2 wv = (surf.rg - 0.5) * mix(0.35, 0.12, wet) + vec2(cr * 1.1, 0.0);
@@ -162,7 +184,7 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(0.93, mix(0.4, 0.2, hang_down), wet);
 	SPECULAR = mix(0.08, 0.24, wet);
-	AO = mix(1.0, clamp(0.68 + v_fold * 0.4, 0.5, 1.0), 0.8 * float(mode != 2));
+	AO = mix(1.0, clamp(0.70 + v_fold * 0.4 + crease * 0.5, 0.4, 1.0), 0.8 * float(mode != 2));
 	AO_LIGHT_AFFECT = 0.4;
 	EMISSION = col * dot(bounce, vec3(0.2)); // from the walls about it, without their colour: dyes must be told apart in the shade
 	BACKLIGHT = col * mix(0.32, 0.22, wet);
