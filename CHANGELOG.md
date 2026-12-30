@@ -25,7 +25,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Water with depth, glints and foam at the quay, a cheaper version for low settings, planked boats that rock at anchor, and lawns with worn paths, clover and long grass.
 - Market and courts: a noon clock tower, a tiled well, quarter gates, trade signs, a bell over the campanile, a court front and scales, a barred jail, a grand door and hall for the Red Dome, and three different washing days for each.
 - A striped white cloth is tied to every ladder, trellis and net: if it has one, you can climb it.
-- The Chancellor's portrait in the Purple Room is a proper old painting, and the square's pillars and painted ring are worn by weather and feet.
+- The Purple Room has a carpet, candles, and the four quarters' cloths on its wall. The Chancellor's portrait is a proper old painting, and the square's pillars and painted ring are worn by weather and feet.
 - Walls in the market and the courts tell small stories: chalk games, a coat on a peg, a mended crack, a doorway bricked up long ago, dye run down from a sill.
 - The title plays over the live city, and a short first-run page sets text size, brightness, quality and difficulty.
 - Pick the flask's dye at home; tool counts, keys and the wax timer sit under the coat meter.
