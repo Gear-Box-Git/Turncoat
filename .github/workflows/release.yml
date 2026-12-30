@@ -1,6 +1,7 @@
 name: Release
 # Every run builds all three downloads and plays each one on its own system.
-# Only a version tag goes on to publish.
+# Only a version tag goes on to publish. A pull request that only touches the
+# game is tried on Linux alone, which is quick and finds most of what breaks.
 on:
   push:
     branches: [main]
@@ -11,6 +12,9 @@ on:
       - tools/release/**
       - game/export_presets.cfg
       - game/project.godot
+      - game/audio/**
+      - game/autoload/**
+      - game/ui/**
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +28,9 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
+    outputs:
+      machines: ${{ steps.scope.outputs.machines }}
     steps:
       # The repository uses SHA-256 objects, which actions/checkout@v4 cannot fetch.
       - name: Check out
@@ -43,6 +50,27 @@ jobs:
             echo "::error::The tests have not passed on main for $sha. Wait for CI there, then re-run this."
             exit 1
           fi
+      - name: Choose the systems
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          linux='{"os":"ubuntu-24.04","args":"--picture"}'
+          only=
+          if [ -n "$PR" ]; then
+            # Into a file first, so that a failed call stops the job.
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename' > "$RUNNER_TEMP/changed"
+            if ! grep -qE '^(\.github/workflows/release\.yml|tools/release/|game/export_presets\.cfg|game/project\.godot)' "$RUNNER_TEMP/changed"; then
+              only=linux
+            fi
+          fi
+          if [ "$only" = linux ]; then
+            echo "machines=[$linux]" >> "$GITHUB_OUTPUT"
+          else
+            echo "machines=[$linux,{\"os\":\"windows-2025\"},{\"os\":\"macos-15\"},{\"os\":\"macos-15-intel\"}]" >> "$GITHUB_OUTPUT"
+          fi
+          echo "only=$only" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
         with:
           path: |
@@ -52,10 +80,13 @@ jobs:
       - name: Get Godot
         run: python3 tools/release/get_godot.py ~/godot
       - name: Build
+        env:
+          ONLY: ${{ steps.scope.outputs.only }}
         run: |
-          version=()
-          if [ "$GITHUB_REF_TYPE" = tag ]; then version=(--version "$GITHUB_REF_NAME"); fi
-          GODOT_BIN=~/godot/godot python3 tools/release/build.py "${version[@]}"
+          args=()
+          if [ "$GITHUB_REF_TYPE" = tag ]; then args+=(--version "$GITHUB_REF_NAME"); fi
+          if [ -n "$ONLY" ]; then args+=(--only "$ONLY"); fi
+          GODOT_BIN=~/godot/godot python3 tools/release/build.py "${args[@]}"
       - name: Pack the clean-install test
         run: cp tools/release/smoke.py tools/release/smoke_probe.gd dist/
       - uses: actions/upload-artifact@v4
@@ -71,11 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-24.04, args: --picture }
-          - { os: windows-2025 }
-          - { os: macos-15 }
-          - { os: macos-15-intel }
+        include: ${{ fromJSON(needs.build.outputs.machines) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
