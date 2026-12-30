@@ -22,6 +22,7 @@ static func data() -> Dictionary:
 	_mole(k)
 	_boats(k)
 	_quay_gear(k)
+	StreetLife.blue(k)
 	_overhead(k)
 	_cloth(k)
 	_street_level(k)
@@ -65,7 +66,7 @@ static func _houses(k: LayoutKit) -> void:
 	k.house("b5", -58, -77, -47, -66, 3, "flat", {"parapet": 0.7, "doors": [{"side": W, "at": 0.0, "kind": "b"}]})
 	k.house("b6", -58, -92, -46, -81, 2, "gable_x", {"doors": [{"side": W, "at": 0.0, "kind": "b"}]})
 	# middle row
-	k.house("b7", -43, -15, -32, -4, 2, "flat", {"doors": [{"side": E, "at": 0.0, "kind": "b"}, {"side": O, "at": 0.0}]})
+	k.house("b7", -43, -15, -32, -4, 2, "flat", {"bare": [[O, -36, -32]], "doors": [{"side": E, "at": 0.0, "kind": "b"}, {"side": O, "at": 0.0}]})
 	k.house("b8", -42, -28, -32, -19, 3, "gable_z", {"doors": [{"side": E, "at": 0.0}]})
 	k.house("b9", -43, -43, -32, -32, 2, "flat", {"carpet": true, "deck": "screed", "doors": [{"side": E, "at": 0.0}, {"side": N, "at": 0.0, "kind": "b"}]})
 	k.house("b10", -42, -61, -32, -51, 3, "gable_x", {"doors": [{"side": E, "at": 0.0}, {"side": O, "at": 0.0}]})
@@ -218,6 +219,7 @@ static func _gull_nest(k: LayoutKit) -> void:
 	k.d.climbs.append({"kind": "net", "pos": Vector3(-83.22, -0.4, -24.2), "side": W, "size": Vector2(1.5, 10.0), "green": ""})
 	k.prop("nest", -81.72, -23.8, 9.6, 0.0, {"scale": 1.35})
 	k.d.life.append({"kind": "gull", "at": Vector3(-82.1, 10.1, -23.42)})
+	k.d.secrets.append("gull_nest")
 	k.marker("gull_nest", Vector3(-82.5, 9.6, -24.4), PI * 0.5)
 	k.d.perches.append(Vector3(-82.5, 9.6, -24.4))
 
