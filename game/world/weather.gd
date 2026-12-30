@@ -4,7 +4,7 @@ extends Node3D
 
 ## amb: how much of the sky's light gets into the shade, 0..1. sky: how bright it is.
 const LOOKS := {
-	"clear": {"sun": "ffdfae", "energy": 3.7, "elev": 41.0, "azim": 302.0, "amb": 0.36, "zen": "6f93b8", "hor": "e6e2d8", "haze": "cdc9bf", "fog": 0.62, "near": 55.0, "far": 420.0,
+	"clear": {"sun": "ffdfae", "energy": 3.7, "elev": 41.0, "azim": 302.0, "amb": 0.36, "zen": "86a0b8", "hor": "efe6d6", "haze": "d9cdba", "fog": 0.74, "near": 48.0, "far": 420.0,
 		"cloud": 0.2, "dark": 0.0, "wet": 0.0, "rain": 0.0, "night": 0.0, "exposure": 0.67, "sky": 1.45},
 	"overcast": {"sun": "fff4e2", "energy": 0.9, "elev": 55.0, "azim": 302.0, "amb": 0.8, "zen": "8294a8", "hor": "d5d8d8", "haze": "c2c8cb", "fog": 0.85, "near": 18.0, "far": 330.0,
 		"cloud": 0.85, "dark": 0.55, "wet": 0.12, "rain": 0.0, "night": 0.0, "exposure": 1.05, "sky": 0.95},
