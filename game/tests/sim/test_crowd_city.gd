@@ -167,7 +167,7 @@ func test_ten_minutes_in_the_city() -> void:
 			near += share
 			if t > 10.0:
 				least = minf(least, share)
-			if crowd.people.size() != crowd.spawner.target:
+			if crowd.people.size() != crowd.spawner.target + crowd.scenes.cast.size():
 				note.call("%d people" % crowd.people.size(), "n")
 		if i % 600 == 0:
 			await get_tree().process_frame
@@ -308,3 +308,43 @@ func _check_standing(when: String) -> void:
 		for o: CrowdMass.Bystander in all:
 			if o != b and o.i > b.i and o.pos.distance_to(b.pos) < 0.42:
 				check(false, "%s: two on one spot at %s" % [when, b.pos])
+
+
+## A sheet carried home, a chase, the washing and an apple: they happen near the
+## player, bar no way, and a warden who eats is a warden again when it matters.
+func test_small_scenes_in_the_market() -> void:
+	await _town(80, 10, Vector3(46, 0, 44))
+	var s := crowd.scenes
+	s._apple_in = 0.0
+	eq(s.cast.size(), 5)
+	check(s.racks.size() >= 6, "%d racks" % s.racks.size())
+	for r in s.racks:
+		var near := crowd.graph.nearest_on(r.pos)
+		check(near.dist > 1.2, "a rack stands in the way at %s" % r.pos)
+	var first := s.cast[2]
+	var tags := 0
+	var apart := 0.0
+	var ate := false
+	for i in roundi(150.0 / DT):
+		_film(i * DT)
+		crowd.step(DT)
+		if s.cast[2] != first:
+			first = s.cast[2]
+			tags += 1
+		apart = maxf(apart, s.cast[0].position.distance_to(s.cast[1].position) if i > 60 else 0.0)
+		if s.buyer and s.buyer.look.eating:
+			ate = true
+			if i * DT > 60.0 and tags > 2:
+				break
+		if i % 600 == 0:
+			await get_tree().process_frame
+	check(tags > 2, "the children caught each other %d times" % tags)
+	check(apart < 3.2, "the sheet was %.1f m long" % apart)
+	check(ate, "a warden bought an apple")
+	if s.buyer:
+		var w := s.buyer
+		Game.suspicion.raise(Dye.ORANGE)
+		for i in 60:
+			crowd.step(DT)
+		check(s.buyer == null and not w.scripted.busy(), "he drops it when there is a hunt")
+	Game.suspicion.reset()

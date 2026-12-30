@@ -42,6 +42,8 @@ var row_in_people := -1
 var dressed := false ## false: CrowdFigures has to write the colours again
 var carrying := false
 var armed := false ## a warden with a bucket at the ready
+var sheet := false ## helps to carry one, so no basket
+var eating := false ## the apple he bought
 var pinned := false ## needs a real figure however far off
 var _rng := RandomNumberGenerator.new()
 var _roll: HelmetRoll
@@ -79,6 +81,8 @@ func play(word: StringName, speed := 1.0) -> void:
 
 
 func walk(speed: float) -> void:
+	if model.ends_with(PoseBake.CHILD):
+		speed /= PoseBake.CHILD_SIZE ## short legs
 	if carrying and speed < 2.4:
 		play(&"carry_walk", speed / 1.4)
 	elif speed < 2.4:
@@ -124,7 +128,9 @@ func holding() -> StringName:
 	if clip == &"sweep":
 		return &"broom"
 	if clip == &"carry_walk" or clip == &"carry_idle":
-		return &"basket"
+		return &"" if sheet else &"basket"
+	if clip == &"whisper":
+		return &"apple" if eating else &""
 	return &"bucket" if clip == &"throw_water" or (armed and clip == &"warden_run") else &""
 
 

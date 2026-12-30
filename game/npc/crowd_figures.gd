@@ -176,7 +176,7 @@ func draw(dt: float) -> void:
 		var at := l.get_global_transform_interpolated()
 		var away := at.origin.distance_to(eye)
 		var reach := NEAR_STORY if l.model in NpcLook.STORY else NEAR
-		if l.pinned or away < reach * (LEAVE if l.actor else 1.0):
+		if l.pinned or not l.model.ends_with(PoseBake.CHILD) and away < reach * (LEAVE if l.actor else 1.0):
 			close.append([-1.0 if l.pinned else away * (0.85 if l.actor else 1.0), l])
 		if away > GONE:
 			continue

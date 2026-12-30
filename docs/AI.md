@@ -11,6 +11,7 @@ Wardens hunt a **description** (a dye), never the player. A person acts only on 
 | `hunt.gd` | Last seen place, drips, roles, giving up, the catch. |
 | `crowd_spawner.gd` | Numbers, spots, flows; adding and removing people. |
 | `crowd_refill.gd` | Keeps the streets round the player full; who is too busy to mind; unsticking. |
+| `crowd_scenes.gd` | Small life: a carried sheet, a chase, washing, a warden's apple. |
 | `crowd_view.gd` | What the player's camera could see just now. |
 | `crowd_mass.gd`, `crowd_knots.gd` | A full square: cheap bystanders, their places, stepping aside. |
 | `crowd_voice.gd`, `barks.gd` | Who may speak when; the lines. |
@@ -18,7 +19,7 @@ Wardens hunt a **description** (a dye), never the player. A person acts only on 
 | `npc_look.gd` | What a person seems to be doing: words to clips, dye, gaze, mood, what is in the hands, the helmet. |
 | `crowd_figures.gd`, `pose_bake.gd` | Drawing everybody: a few real models close up, the rest from baked poses. |
 | `street_graph.gd` | Streets, roofs and climb links. |
-| `dev/` | `CrowdRig` and `MockPlayer` for tests; `street_count`, `route_count` (who is in the picture), `figures_view`, `moment_view`, `crowd_view` (captures). |
+| `dev/` | `CrowdRig` and `MockPlayer` for tests; `street_count`, `route_count` (who is in the picture), `figures_view`, `moment_view`, `scenes_view`, `crowd_view` (captures). |
 
 ## Setting up
 
@@ -37,7 +38,7 @@ crowd.spawner.populate(80, 8)   # total that matters to a hunt, of which wardens
 
 ## Drawing
 
-The nearest 8 people within 8 m (14 m for named ones) are real `CharacterVisual`s, lent from a pool. Everybody else is drawn from baked poses: `PoseBake` writes every clip of a model to a texture once, and `CrowdFigures` draws all people of a model with one multimesh at middling distance (to 24 m), one far off (to 150 m) and one for shadows (45 m). The baked shader is made at run time from the text of the near one, so a change to the character shaders carries over. Props have multimeshes of their own. Nothing is drawn or baked in headless runs (`CrowdFigures.on`).
+The nearest 8 people within 8 m (14 m for named ones) are real `CharacterVisual`s, lent from a pool. Everybody else is drawn from baked poses: `PoseBake` writes every clip of a model to a texture once, and `CrowdFigures` draws all people of a model with one multimesh at middling distance (to 24 m), one far off (to 150 m) and one for shadows (45 m). The baked shader is made at run time from the text of the near one, so a change to the character shaders carries over. Props have multimeshes of their own. Nothing is drawn or baked in headless runs (`CrowdFigures.on`). `CrowdFigures.one_of_each(host)` lists every shader's piece for the step that shows them at the start.
 
 ## Full streets
 
@@ -47,6 +48,14 @@ About three quarters of the free townsfolk are kept within 45 m of the player, a
 - Never moved: wardens, anyone a mission has scripted, anyone being asked or reacting, and the last three of a talking circle within 62 m.
 - `crowd.refill.moved(npc, from, to)` tells of every move, unsticking included. `spawner.recycling = false` turns it all off.
 - More people, the same pressure. Everyone over the number asked for in `populate` is `extra`: they fill wide streets where the player can see them, glance up within 3 m, see a change of coat only within 2.5 m, and carry no rumour. Of the rest only a few **mind** strangers at full range (`THIN`); the others are `busy`: they notice what is within 3 m in front of them and count for less. They do hear and pass on rumours. Measure before changing these: attention a second, the share of time with a witness, and who knows ten seconds after a shout.
+
+## Small scenes
+
+`crowd.scenes` puts five more people (`spawner.add_extra`) near the player in a full crowd: two with a sheet between them, who walk in file where it is narrow or Ilo comes running; two children who take turns to catch each other and have no body to bump into; one at a drying rack, which stands by a wall, clear of doors and ways. A calm warden near a stall now and then stops for an apple, and drops it at any trouble. A model name ending in `:child` is that model baked small with a larger head; it never gets a real figure.
+
+## Clothes
+
+`NpcLook.cloth(dye, who)` fades or deepens the dye from person to person. `FADED` and `DEEP` hold how far each dye may go before some eye, with or without the colour filters, takes it for another; `test_crowd_cloth` checks it. `CharacterVisual.vary` gives a third of them the dye's sign woven all over.
 
 ## A full square
 
