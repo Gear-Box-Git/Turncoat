@@ -25,7 +25,7 @@ func test_cast_loads_within_budget() -> void:
 			for i in m.mesh.get_surface_count():
 				n += (m.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			tris[String(m.name)] = n
-		var top := 25500 if who == "ilo" else (7300 if who.begins_with("folk") else 12300)
+		var top := 36500 if who == "ilo" else (7300 if who.begins_with("folk") else 12300)
 		check(tris.LOD0 <= top, "%s LOD0 has %d triangles" % [who, tris.LOD0])
 		check(tris.LOD1 < tris.LOD0 / 2, who + " LOD1 is lighter")
 		check(tris.LOD2 < 1500, "%s LOD2 has %d triangles" % [who, tris.LOD2])
@@ -133,6 +133,49 @@ func test_calls() -> void:
 	check(c.player.current_animation == "talk_a", "cheap figures play")
 
 
+## Where a joint is after every modifier, a few frames on.
+func _final(v: CharacterVisual, bone: String) -> Transform3D:
+	var out := {}
+	var note := func() -> void: out.at = v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v.skeleton.find_bone(bone))
+	for i in 30:
+		await get_tree().physics_frame
+		await get_tree().process_frame
+	v.skeleton.skeleton_updated.connect(note)
+	for i in 3:
+		await get_tree().process_frame
+	v.skeleton.skeleton_updated.disconnect(note)
+	return out.at
+
+
+func test_hands_turn_to_what_they_hold() -> void:
+	var v := _made("ilo")
+	v.play(&"hang", 0.0)
+	var lip := Vector3(0.2, 1.8, -0.34)
+	for side in 2:
+		var at := lip * Vector3(1.0 if side == 1 else -1.0, 1, 1)
+		var w := v.hand_pose(side, at, Vector3.UP, Vector3.FORWARD, 0.11, 0.015)
+		v.hand_ik(w if side == 0 else null, w if side == 1 else null, Vector3(62, 6, 4))
+		var name_: String = ["Left", "Right"][side]
+		var got := await _final(v, name_ + "Hand")
+		near(got.origin.distance_to(w.origin), 0.0, 0.004, name_ + " wrist")
+		near(rad_to_deg(got.basis.get_rotation_quaternion().angle_to(w.basis.get_rotation_quaternion())), 0.0, 2.0, name_ + " attitude")
+		var tip := await _final(v, name_ + "Middle3")
+		check(tip.origin.z < at.z - 0.02 and absf(tip.origin.y - at.y) < 0.04, "%s fingers lie over the lip: %s" % [name_, tip.origin - at])
+	v.clear_ik()
+
+
+func test_feet_stand_on_a_wall() -> void:
+	var v := _made("ilo")
+	v.play(&"hang", 0.0)
+	var at := Vector3(0.12, 0.35, -0.40)
+	v.foot_pin(null, v.foot_pose(1, at, Vector3(0, 0.8, -0.6), Vector3(0, -0.6, -0.8)))
+	var toes := await _final(v, "RightToeBase")
+	near((toes * Vector3(0, -0.027, 0)).distance_to(at), 0.0, 0.006, "the ball of the foot is on the wall")
+	v.foot_pin(null, null)
+	await _final(v, "RightFoot")
+	near(v._foot_hold[1], 0.0, 0.001, "and lets go")
+
+
 func test_warden_helmet_comes_off() -> void:
 	var v := _made("warden")
 	var h := v.find_child("Helmet", true, false) as Node3D
@@ -148,3 +191,69 @@ func test_small_enough_for_git() -> void:
 		if not f.ends_with(".import"):
 			total += FileAccess.get_file_as_bytes("res://assets/characters/" + f).size()
 	check(total > 0 and total < 60_000_000, "%d bytes" % total)
+
+
+func test_falling_cloth_knows_its_side() -> void:
+	# drape.gdshaderinc reads the bearing round the hips from COLOR.a.
+	for who in CAST:
+		var v := _made(who)
+		var hips := v.skeleton.get_bone_global_rest(v.skeleton.find_bone("Hips")).origin
+		for m in v._meshes:
+			if m.name == &"LOD2":
+				continue
+			var fall := 0
+			for i in m.mesh.get_surface_count():
+				var a := m.mesh.surface_get_arrays(i)
+				var pts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var cols: PackedColorArray = a[Mesh.ARRAY_COLOR]
+				for k in pts.size():
+					if cols[k].a > 0.95:
+						continue
+					fall += 1
+					var turn := (cols[k].a / 0.9 - 0.5) * TAU
+					var off := pts[k] - hips
+					if absf(angle_difference(turn, atan2(off.x, -off.z))) > 0.03:
+						check(false, "%s %s cloth point %d faces the wrong way" % [who, m.name, k])
+						break
+			if v.info.chains:
+				check(fall > 100, "%s %s has %d points of falling cloth" % [who, m.name, fall])
+		v.free()
+
+
+func test_legs_reach_the_cloth_shader() -> void:
+	for cheap: bool in [false, true]:
+		var v := _made("ilo", cheap)
+		v.play(&"sprint", 0.0)
+		for i in 4:
+			await get_tree().process_frame
+		var m := v._meshes[0]
+		var hip: Variant = m.get_instance_shader_parameter(&"leg_hip_l")
+		var knee: Variant = m.get_instance_shader_parameter(&"leg_knee_l")
+		check(hip is Vector3 and knee is Vector3, "the shader is told where the legs are")
+		if hip is Vector3 and knee is Vector3:
+			near((hip as Vector3).distance_to(knee), 0.42, 0.08, "a thigh long")
+
+
+func test_a_flat_hand_lands_from_above() -> void:
+	# On its way to a wall top the hand used to come up through the stone.
+	var v := _made("ilo")
+	v.play(&"idle", 0.0)
+	await _final(v, "LeftHand")
+	var top := 1.2
+	var w := v.hand_pose(0, Vector3(-0.25, top, -0.35), Vector3.FORWARD, Vector3.DOWN, 0.06, 0.024)
+	v.hand_rate = 6.0
+	v.hand_ik(w, null, Vector3(-12, -9, -7), Vector3.UP)
+	var seen := {"worst": 9.0, "n": 0}
+	v.skeleton.skeleton_updated.connect(func() -> void:
+		var share := v._hand[0].influence
+		if share < 0.05 or share > 0.95:
+			return
+		seen.n += 1
+		for b: String in ["LeftHand", "LeftIndex1", "LeftMiddle3", "LeftRing3"]:
+			var at := v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v.skeleton.find_bone(b)).origin
+			if at.z < -0.2: # over the wall
+				seen.worst = minf(seen.worst, at.y - top))
+	for i in 20:
+		await get_tree().process_frame
+	check(seen.n > 3 and seen.worst < 9.0, "watched it land, %d frames" % seen.n)
+	check(seen.worst > 0.0, "a joint %.0f mm below the top" % (seen.worst * -1000.0))

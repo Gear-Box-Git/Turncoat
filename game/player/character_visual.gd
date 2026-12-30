@@ -5,6 +5,7 @@ extends Node3D
 
 const DIR := "res://assets/characters/"
 const CastData := preload("res://assets/characters/cast_data.gd")
+const Body := preload("res://player/body_modifiers.gd")
 const COAT := preload("res://player/shaders/coat.gdshader")
 const SKIN := preload("res://player/shaders/skin.gdshader")
 const HAIR := preload("res://player/shaders/hair.gdshader")
@@ -18,6 +19,8 @@ const CHAINS: Array[String] = ["CoatFL", "CoatFR", "CoatSL", "CoatSR", "CoatBL",
 ## Clips whose feet are not on the ground below: foot IK keeps out.
 const AIRBORNE: Array[StringName] = [&"jump_start", &"fall", &"roll", &"vault", &"step_up", &"wallrun_up", &"hang", &"shimmy_l", &"shimmy_r",
 	&"mantle", &"climb_up", &"climb_down", &"slide", &"banner_slide", &"swing", &"awning_bounce", &"balance_walk", &"balance_idle", &"sit", &"crouch_perch"]
+const LEG_PARAMS: Array[StringName] = [&"leg_hip_l", &"leg_knee_l", &"leg_foot_l", &"leg_hip_r", &"leg_knee_r", &"leg_foot_r"]
+const LID_REST := 4.0 ## degrees the upper lid is lowered
 const SPRING_FAR := 14.0 ## springs and foot IK rest beyond this distance from the camera
 
 @export var character := "ilo"
@@ -29,6 +32,7 @@ var player: AnimationPlayer
 var info: Dictionary
 var helmet: MeshInstance3D ## wardens: a rigid mesh on the head that may be knocked off, else null
 var foot_ik := true ## set false to keep feet as the clip has them; clips in AIRBORNE do so anyway
+var hand_rate := 7.0 ## how fast hand_ik takes over, per second
 var wind := Vector3.ZERO ## world space, moves coat tails and scarf
 
 static var _mats: Dictionary = {} ## shared per character, so crowds batch
@@ -38,15 +42,21 @@ var _meshes: Array[MeshInstance3D] = []
 var _springs: SpringBoneSimulator3D
 var _look: LookAtModifier3D
 var _look_target: Marker3D
-var _face: FaceLife
+var _face: Body.FaceLife
 var _hand: Array[TwoBoneIK3D] = [] ## left, right
 var _hand_target: Array[Marker3D] = []
 var _hand_want: Array[float] = [0.0, 0.0]
 var _foot: Array[TwoBoneIK3D] = []
 var _foot_target: Array[Marker3D] = []
 var _foot_lift: Array[float] = [0.0, 0.0]
+var _foot_pin: Array = [null, null] ## Transform3D of an ankle on a wall or rung, else null
+var _foot_hold: Array[float] = [0.0, 0.0]
+var _grip: Body.GripPose
+var _brace: Body.Brace
 var _debt := 0.0
 var _phase_seed := 0.0
+var _far := 0.0 ## metres from the camera
+var _leg_bones := PackedInt32Array()
 
 
 static func create(who: String, cheap_mode := false) -> CharacterVisual:
@@ -85,6 +95,11 @@ func _ready() -> void:
 		settings.changed.connect(func(k: String) -> void:
 			if k == "patterns_boost":
 				_boost(settings.get_v(k)))
+	for b: String in ["LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"]:
+		_leg_bones.append(skeleton.find_bone(b))
+	for b: String in ["LeftLid", "RightLid"]: # at ease, not staring
+		skeleton.set_bone_pose_rotation(skeleton.find_bone(b), Quaternion(Vector3.RIGHT, deg_to_rad(-LID_REST)))
+	skeleton.skeleton_updated.connect(_tell_legs)
 	play(&"idle", 0.0)
 	player.seek(_phase_seed * player.current_animation_length, true)
 
@@ -154,6 +169,7 @@ static func _is_gait(n: StringName) -> bool:
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var dist := cam.global_position.distance_to(global_position) if cam else 0.0
+	_far = dist
 	if cheap:
 		# Distant people move at a third of the frame rate, then a sixth.
 		_debt += delta
@@ -170,7 +186,7 @@ func _process(delta: float) -> void:
 	_springs.external_force = skeleton.global_basis.orthonormalized().inverse() * wind
 	_face.active = near
 	for i in 2:
-		var inf := move_toward(_hand[i].influence, _hand_want[i], delta * 7.0)
+		var inf := move_toward(_hand[i].influence, _hand_want[i], delta * hand_rate)
 		_hand[i].influence = inf
 		_hand[i].active = inf > 0.001
 
@@ -184,6 +200,12 @@ func _physics_process(delta: float) -> void:
 		var side: String = ["Left", "Right"][i]
 		var bone := skeleton.find_bone(side + "Foot")
 		var at := skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		if _foot_pin[i] != null or _foot_hold[i] > 0.0:
+			_foot_hold[i] = move_toward(_foot_hold[i], 0.0 if _foot_pin[i] == null else 1.0, delta * 9.0)
+			_foot_lift[i] = 0.0
+			_foot[i].active = _foot_hold[i] > 0.0
+			_foot[i].influence = _foot_hold[i] if _foot[i].active else 1.0
+			continue
 		var want := 0.0
 		if on:
 			var base := Vector3(at.x, global_position.y, at.z)
@@ -202,21 +224,77 @@ func _physics_process(delta: float) -> void:
 
 ## ---- hands, head, cloth ----------------------------------------------------
 
-## Pin hands to world positions; pass null to leave a hand to the clip.
-func hand_ik(left: Variant, right: Variant) -> void:
+## Pin hands to the world; pass null to leave a hand to the clip. A Vector3 places
+## the wrist alone. A Transform3D from hand_pose() also turns the hand, and `bend`
+## then bends the three joints of every finger, in degrees from the open hand.
+## With `above` (a world direction) hands come down on their holds from that side.
+func hand_ik(left: Variant, right: Variant, bend := Vector3(20, 25, 15), above := Vector3.ZERO) -> void:
 	if cheap:
 		return
+	_grip.bend = bend
+	_grip.above = above
 	for i in 2:
 		var v: Variant = left if i == 0 else right
 		_hand_want[i] = 0.0 if v == null else 1.0
+		if v != null:
+			_grip.turned[i] = v is Transform3D
 		if v is Transform3D:
-			_hand_target[i].global_position = (v as Transform3D).origin
+			_hand_target[i].global_transform = v
 		elif v is Vector3:
 			_hand_target[i].global_position = v
 
 
 func clear_ik() -> void:
 	_hand_want = [0.0, 0.0]
+
+
+## Wrist transform (world) that puts the palm at `at`. `fingers` and `palm` are the
+## directions they point; `along` is how far from the wrist towards the knuckles
+## (0.11 m) the contact lies, `lift` how far the hand's middle stays off it.
+func hand_pose(side: int, at: Vector3, fingers: Vector3, palm: Vector3, along := 0.06, lift := 0.016) -> Transform3D:
+	var f := _grip.reach[side]
+	var b := _frame(fingers, palm) * _frame(f, _grip.palm[side]).transposed()
+	return Transform3D(b, at - fingers.normalized() * along - (b * _grip.palm[side]) * lift)
+
+
+## Pin feet with ankle transforms from foot_pose(); null leaves a foot to the clip.
+func foot_pin(left: Variant, right: Variant) -> void:
+	if cheap:
+		return
+	_foot_pin = [left, right]
+	for i in 2:
+		if _foot_pin[i] != null:
+			_foot_target[i].global_transform = _foot_pin[i]
+
+
+## Bend the back forwards and to the left on top of the clip, in radians, to bring
+## a shoulder within reach of what its hand rests on.
+func brace(forward: float, left := 0.0) -> void:
+	if not cheap:
+		_brace.to = Vector2(forward, left)
+
+
+## Ankle transform (world) with the ball of the foot at `at`, toes pointing along
+## `toes` and the sole facing `sole`.
+func foot_pose(side: int, at: Vector3, toes: Vector3, sole: Vector3) -> Transform3D:
+	var b := _frame(-toes, -sole)
+	b = Basis(b.y.cross(b.x), b.y, b.x) # x right, y out of the instep, z to the heel
+	var name_: String = ["Left", "Right"][side]
+	var ball := skeleton.get_bone_global_rest(skeleton.find_bone(name_ + "ToeBase")).origin
+	var ankle := skeleton.get_bone_global_rest(skeleton.find_bone(name_ + "Foot")).origin
+	return Transform3D(b, at - b * (Vector3(ball.x, 0.0, ball.z) - ankle))
+
+
+## Where the clip has a joint, in the world, before any IK.
+func joint_at(bone: String) -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
+
+
+## Orthonormal axes: x along a, y the part of b square to it.
+static func _frame(a: Vector3, b: Vector3) -> Basis:
+	var x := a.normalized()
+	var y := (b - x * b.dot(x)).normalized()
+	return Basis(x, y, x.cross(y))
 
 
 ## Turn the head towards a world position, or pass null to stop.
@@ -252,8 +330,10 @@ func _add_modifiers() -> void:
 	_look.duration = 0.3
 	_look.target_node = _look.get_path_to(_look_target)
 	_look.active = false
-	_face = FaceLife.new()
+	_face = Body.FaceLife.new()
 	skeleton.add_child(_face)
+	_brace = Body.Brace.new()
+	skeleton.add_child(_brace)
 	for i in 2:
 		var side: String = ["Left", "Right"][i]
 		_hand_target.append(_marker())
@@ -261,8 +341,11 @@ func _add_modifiers() -> void:
 		_hand[i].influence = 0.0
 		_foot_target.append(_marker())
 		_foot.append(_limb(side + "UpLeg", side + "Leg", side + "Foot", _foot_target[i], Vector3(-0.12 if i == 0 else 0.12, 0.0, -1.0)))
+	_grip = Body.GripPose.new()
+	skeleton.add_child(_grip)
+	_grip.setup(self)
 	if info.chains:
-		var follow := CoatFollow.new()
+		var follow := Body.CoatFollow.new()
 		follow.face = _face
 		skeleton.add_child(follow)
 	_add_springs()
@@ -331,57 +414,6 @@ func _capsule(a: String, b: String, r: float) -> void:
 	c.rotation_offset = Quaternion(Vector3.UP, d.normalized())
 
 
-## Blinks and small eye movements, which is most of what makes a face look awake.
-class FaceLife extends SkeletonModifier3D:
-	var _t := randf() * 3.0
-	var _next := 2.0
-	var _gaze := Vector2.ZERO
-	var _gaze_to := Vector2.ZERO
-	var _shift := 0.5
-	var _ids := PackedInt32Array()
-	var thighs: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY] ## as the clip has them, before foot IK
-
-	func _process_modification_with_delta(delta: float) -> void:
-		var sk := get_skeleton()
-		for i in 2:
-			thighs[i] = sk.get_bone_pose_rotation(sk.find_bone(["LeftUpLeg", "RightUpLeg"][i]))
-		if _ids.is_empty():
-			for n: String in ["LeftLid", "RightLid", "LeftEye", "RightEye"]:
-				_ids.append(sk.find_bone(n))
-		_t += delta
-		_shift -= delta
-		if _shift < 0.0:
-			_shift = randf_range(0.4, 2.2)
-			_gaze_to = Vector2(randf_range(-7.0, 7.0), randf_range(-3.0, 2.0))
-		_gaze = _gaze.move_toward(_gaze_to, delta * 160.0)
-		if _t > _next + 0.17:
-			_t = 0.0
-			_next = randf_range(1.8, 5.0) if randf() > 0.15 else 0.12
-		var x := clampf((_t - _next) / 0.17, 0.0, 1.0)
-		var shut := sin(PI * sqrt(x)) * 30.0 + maxf(-_gaze.y, 0.0) * 0.6
-		for i in 2:
-			sk.set_bone_pose_rotation(_ids[i], sk.get_bone_pose_rotation(_ids[i]) * Quaternion(Vector3.RIGHT, deg_to_rad(-shut)))
-			sk.set_bone_pose_rotation(_ids[i + 2], Quaternion.from_euler(Vector3(deg_to_rad(_gaze.y), deg_to_rad(_gaze.x), 0.0)))
-
-
-## Takes the coat along when foot IK lifts a thigh; the clips cannot know of it.
-class CoatFollow extends SkeletonModifier3D:
-	var face: FaceLife
-
-	func _process_modification_with_delta(_delta: float) -> void:
-		var sk := get_skeleton()
-		if not face.active:
-			return
-		for i in 2:
-			var now := sk.get_bone_pose_rotation(sk.find_bone(["LeftUpLeg", "RightUpLeg"][i]))
-			var turn := now * face.thighs[i].inverse()
-			if turn.get_angle() < 0.01:
-				continue
-			for c: String in [["CoatFL1", "CoatSL1"], ["CoatFR1", "CoatSR1"]][i]:
-				var b := sk.find_bone(c)
-				sk.set_bone_pose_rotation(b, turn * sk.get_bone_pose_rotation(b))
-
-
 ## ---- materials ----------------------------------------------------------
 
 func _dress(m: MeshInstance3D) -> void:
@@ -414,6 +446,17 @@ func _loosen(m: MeshInstance3D) -> MeshInstance3D:
 	h.visibility_range_end = LOD2_AT * (0.6 if cheap else 1.0)
 	m.free()
 	return h
+
+
+## The cloth shader keeps coat and skirt outside the legs of the final pose.
+func _tell_legs() -> void:
+	if _far > LOD2_AT * (0.6 if cheap else 1.0):
+		return # the farthest model does without
+	for i in LEG_PARAMS.size():
+		var at := skeleton.get_bone_global_pose(_leg_bones[i]).origin
+		for m in _meshes:
+			if m.name != &"LOD2":
+				m.set_instance_shader_parameter(LEG_PARAMS[i], at)
 
 
 func _material(slot: String, far: bool) -> ShaderMaterial:

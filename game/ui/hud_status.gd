@@ -1,6 +1,6 @@
 class_name HudStatus
 extends VBoxContainer
-## Top right: who the wardens want, and the coat meter. The meter shows one
+## Top right: who the wardens want, the coat meter, and the tools. The meter shows one
 ## thing at a time: the coat turning, how long it stays wet, or the dye left.
 
 const TURN_TIME := 1.1
@@ -21,6 +21,7 @@ var _to := 0
 var _turn := 1.0
 var _time := 0.0
 var _notice := 0.0
+var tools: HudTools
 var _box_navy := UiKit.box(UiKit.NAVY, 14, Vector2(24, 12))
 var _box_red := UiKit.box(UiKit.RED, 14, Vector2(24, 12))
 
@@ -48,6 +49,8 @@ func _init() -> void:
 	_bar = DyeSwatch.new(0, Vector2(276, 30))
 	_bar.ragged = 3.0
 	c.add_child(_bar)
+	tools = HudTools.new()
+	add_child(tools)
 
 
 func _panel() -> PanelContainer:

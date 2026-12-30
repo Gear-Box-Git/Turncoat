@@ -188,7 +188,7 @@ func _tools() -> void:
 	var y := 1.21
 	var z := BACK + 0.17
 	if "flask" in Save.data.tools:
-		var glass := RoomKit.plain(Dye.color(Dye.BLUE), 0.08)
+		var glass := RoomKit.plain(Dye.color(Game.flask_dye), 0.08)
 		RoomKit.add(_live, RoomKit.lathe([[0.0, 0.0], [0.09, 0.0], [0.1, 0.08], [0.06, 0.17], [0.028, 0.2], [0.028, 0.27]]), glass, Vector3(3.12, y, z))
 		RoomKit.add(_live, RoomKit.rod(0.024, 0.05), RoomKit.plain(Color("9a7048"), 0.9), Vector3(3.12, y + 0.29, z))
 	if "hook" in Save.data.tools:

@@ -13,6 +13,7 @@ const UI_NAMES := {"accept": "confirm", "ok": "confirm", "select": "confirm", "n
 ## scene: [track, place, how loud the vats simmer]. A job sets its own.
 const SCENES := {"res://ui/title.tscn": ["title", "none", 0.0], "res://hub/laundry.tscn": ["hub", "attic", 0.45]}
 const QUICK := 8000 ## microseconds: frames shorter than this can overtake the mixer
+const LAST_MIX := 500 ## milliseconds to wait for the mixer when the game ends
 ## mission_event ids that make a sound. Others are ignored.
 const MISSION_STINGS := {&"job_complete": "complete", &"complete": "complete", &"job_failed": "failure", &"failed": "failure",
 	&"letter_taken": "letter", &"letter_delivered": "letter", &"delivered": "letter"}
@@ -68,6 +69,32 @@ func _ready() -> void:
 				"quarter_entered", "objective_changed", "mission_event", "callout", "subtitle", "weather_changed", "checkpoint"]:
 			if ev.has_signal(s):
 				ev.connect(s, Callable(self, "_on_" + s))
+
+
+## The mixer lets go of a stopped sound only in its next mix. Leaving sooner strands what was
+## playing, and Godot reports "resources still in use at exit".
+func _exit_tree() -> void:
+	var sounding := false
+	for p in find_children("*", "", true, false):
+		if p is AudioStreamPlayer or p is AudioStreamPlayer3D:
+			sounding = sounding or p.call("has_stream_playback")
+			p.call("stop")
+			p.set("stream", null)
+	if sounding:
+		_wait_for_mixes(2) # the first may have begun before the stop
+
+
+## Blocks. Returns how many mixes began.
+func _wait_for_mixes(count: int) -> int:
+	var give_up := Time.get_ticks_msec() + LAST_MIX
+	var seen := 0
+	var last := AudioServer.get_time_since_last_mix()
+	while seen < count and Time.get_ticks_msec() < give_up:
+		OS.delay_msec(1)
+		var now := AudioServer.get_time_since_last_mix()
+		seen += int(now < last)
+		last = now
+	return seen
 
 
 # --- public ----------------------------------------------------------------

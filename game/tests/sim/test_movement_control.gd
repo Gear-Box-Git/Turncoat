@@ -94,7 +94,7 @@ func test_losing_the_controller_asks_for_a_pause() -> void:
 	Settings.device = was
 	Events.mission_event.disconnect(f)
 	await get_tree().process_frame
-	get_tree().paused = false # the pause screen has done its job
+	UiOverlays.instance._resume() # the notice and the pause have done their job
 	eq(got, [&"controller_lost"], "only when the pad was in use")
 
 

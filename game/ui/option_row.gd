@@ -137,11 +137,11 @@ func refresh() -> void:
 
 
 func _gui_input(e: InputEvent) -> void:
-	if e.is_action_pressed("ui_left", true):
-		nudge(-1)
-		accept_event()
-	elif e.is_action_pressed("ui_right", true):
-		nudge(1)
+	var dir := int(e.is_action_pressed("ui_right", true)) - int(e.is_action_pressed("ui_left", true))
+	if dir != 0:
+		## held down, a slider runs on but a choice does not spin
+		if choices.is_empty() or not (UiScreen.repeating or e.is_echo()):
+			nudge(dir)
 		accept_event()
 	elif e.is_action_pressed("ui_accept") and not choices.is_empty():
 		nudge(1)
