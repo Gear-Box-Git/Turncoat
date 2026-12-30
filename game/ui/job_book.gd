@@ -37,7 +37,7 @@ static func next_id() -> String:
 
 
 static func is_open(i: int) -> bool:
-	return i < int(Save.data.unlocked)
+	return i >= 0 and i < int(Save.data.unlocked)
 
 
 static func is_done(id: String) -> bool:

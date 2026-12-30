@@ -165,7 +165,7 @@ func test_off_screen_things_go_to_the_edge() -> void:
 
 
 func test_large_text_fits() -> void:
-	Settings.set_v("text_scale", 1.6)
+	Settings.set_v("text_scale", 2.0)
 	hud = load("res://ui/hud.tscn").instantiate()
 	add_child(hud)
 	Events.objective_changed.emit("The long line across every garden", "Get across before the washing is taken in, and do not let the neighbours see")
@@ -185,7 +185,7 @@ func test_large_text_fits() -> void:
 func test_laundry_signs_all_reachable_and_apart() -> void:
 	var hub: Laundry = load("res://hub/laundry.tscn").instantiate()
 	add_child(hub)
-	for scale: float in [1.0, 1.6]:
+	for scale: float in [1.0, 1.6, 2.0]:
 		Settings.set_v("text_scale", scale)
 		await _frames(6)
 		var seen := {}
@@ -204,3 +204,12 @@ func test_laundry_signs_all_reachable_and_apart() -> void:
 	hub.choose_job(JobBook.all()[1].id)
 	eq(Game.job_id, JobBook.all()[1].id, "job chosen")
 	eq(Game.day_index, 0, "day starts over")
+
+
+func test_a_knot_of_whispers_is_one_sign() -> void:
+	var row: Array[Vector2] = []
+	for i in 6:
+		row.append(Vector2(100 + i * 40, 300))
+	eq(HudStares.apart(row, HudStares.KNOT), [0, 3] as Array[int], "a row of six heads")
+	eq(HudStares.apart([Vector2(100, 100), Vector2(900, 100), Vector2(110, 110)] as Array[Vector2], HudStares.KNOT), [0, 1] as Array[int], "two knots, two signs")
+	eq(HudStares.apart([] as Array[Vector2], HudStares.KNOT), [] as Array[int], "nobody")
