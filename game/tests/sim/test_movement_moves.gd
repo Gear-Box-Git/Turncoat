@@ -413,3 +413,23 @@ func test_stepping_off_a_box_does_not_grab_the_line_above() -> void:
 		i.run = true)
 	await b.until(func() -> bool: return p.global_position.z < -4.0, 200)
 	check(not seen.has(&"swing"), "runs on: %s" % [seen.keys()])
+
+
+## Hanging under a sill that leads nowhere, with a trellis just beside it.
+func test_from_a_sill_over_to_the_trellis() -> void:
+	for aside: float in [0.2, 1.3, 2.4]:
+		var b := _bench()
+		b.floor_at()
+		b.box(Vector3(-6, 0, -4), Vector3(12, 7, 4))
+		b.box(Vector3(-6, 2.9, 0), Vector3(12, 0.3, 0.1)) # a sill too narrow to stand on
+		b.add_child(ClimbSurface.make("trellis", Vector2(0.8, 6.9), Vector3(aside, 0, 0.12), Vector3.BACK))
+		var p := b.spawn(Vector3(0, 0.05, 4))
+		var c := {"hung": 0}
+		b.drive(func(i: PlayerIntent, q: Player, _dt: float) -> void:
+			c.hung += int(q.state == &"hang")
+			i.dir = Vector3.FORWARD
+			i.run = true)
+		var t := await b.until(func() -> bool: return p.global_position.y > 6.8 and p.state == &"ground", 600)
+		check((t > 0) == (aside < 2.0), "trellis %.1f m aside: %s at %s, hung %d ticks" % [aside, p.state, p.global_position.snappedf(0.1), c.hung])
+		b.queue_free()
+		await get_tree().process_frame
