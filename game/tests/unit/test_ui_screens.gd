@@ -3,7 +3,7 @@ extends TestCase
 ## is cut short, and every control can be reached by arrow keys alone.
 
 const SIZES := [Vector2i(1920, 1080), Vector2i(2520, 1080), Vector2i(1920, 1200)]
-const SCALES := [1.0, 1.3, 1.6]
+const SCALES := [1.0, 1.3, 1.6, 2.0]
 
 var _keep: Dictionary
 var _view: SubViewport
@@ -48,6 +48,10 @@ func _screens() -> Dictionary:
 			r.data = {"day": "Wednesday", "time": 3725.4, "best_before": 3800.0, "improved": {"best": true, "unseen": true, "route": true},
 				"unseen": true, "route": "Through the glasshouse and over the long wall", "delivered": true, "unlocked": [long, long]}
 			return r,
+		"benchmark": func() -> Control:
+			var b := BenchmarkPage.new()
+			b.data = _bench()
+			return b,
 		"map": func() -> Control: return JobMap.new(),
 		"credits": func() -> Control: return Credits.new(),
 		"controller lost": func() -> Control: return ControllerLost.new(),
@@ -66,6 +70,39 @@ func _screens() -> Dictionary:
 		"dialog": func() -> Control: return UiDialog.make(long, long, [[long, Callable()], ["No", Callable()]]),
 		"bind": func() -> Control: return BindDialog.new("jump", 1),
 	}
+
+
+static func _bench() -> Dictionary:
+	var parts: Array = []
+	for n: String in ["Market", "Over the roofs", "Harbour", "Rain", "Lanterns at night", "The Red Dome"]:
+		parts.append({"name": n, "fps_avg": 143.2, "fps_low": 58.7, "worst_ms": 31.0})
+	return {"fps_avg": 120.4, "fps_low": 55.2, "worst_ms": 40.0, "parts": parts, "gpu": "A graphics card with quite a long name, 16 GB", "cpu": "A processor with 16 cores",
+		"width": 2560, "height": 1440, "scale": 1.0, "load_s": 6.4, "suggest_quality": 1, "suggest_scale": 0.8, "saved_to": "benchmark.txt",
+		"suggest_text": "Medium with sharpness at 80% should come closest to 60 frames a second."}
+
+
+func test_benchmark_page_takes_over_what_suits() -> void:
+	var was := [Settings.get_v("quality"), Settings.get_v("render_scale")]
+	var path := Settings.path
+	Settings.path = "user://test_bench_settings.cfg"
+	Settings.set_v("quality", 2)
+	var b: BenchmarkPage = await _open(func() -> Control:
+		var x := BenchmarkPage.new()
+		x.data = _bench()
+		return x, SIZES[0])
+	eq(b._first.text, "Use this quality", "offered first")
+	Settings.set_v("quality", 1)
+	Settings.set_v("render_scale", 0.8)
+	check(b._fits(), "nothing to offer once it is set")
+	await _close()
+	BenchReport._latest = {} # another test may have left some
+	b = await _open(func() -> Control: return BenchmarkPage.new(), SIZES[0])
+	eq(b._first.text, "To the title", "without numbers there is only the way out")
+	await _close()
+	DirAccess.remove_absolute(Settings.path)
+	Settings.path = path
+	Settings.set_v("quality", was[0])
+	Settings.set_v("render_scale", was[1])
 
 
 func _first_run(step: int) -> FirstRun:
@@ -105,6 +142,10 @@ func test_nothing_overflows() -> void:
 						for i in 3:
 							await get_tree().process_frame
 						_inside(c, Rect2(Vector2.ZERO, size), "settings %d %s x%.1f" % [t, size, scale])
+				if c is Timetable:
+					var at := _view.gui_get_focus_owner().get_global_rect()
+					for s: UiScroll in c.find_children("*", "UiScroll", true, false):
+						check(s.get_global_rect().grow(1.5).encloses(at), "%s %s x%.1f: the selected day is cut off, %s in %s" % [k, size, scale, at, s.get_global_rect()])
 				await _close()
 
 
@@ -123,6 +164,8 @@ func _inside(c: Control, room: Rect2, where: String) -> void:
 		check(room.grow(1.5).encloses(r), "%s: %s %s leaves %s" % [where, _name(c), r, room])
 		var m := c.get_combined_minimum_size()
 		check(c.size.x + 1.0 >= m.x and c.size.y + 1.0 >= m.y, "%s: %s is squeezed, %s < %s" % [where, _name(c), c.size, m])
+	if c is UiScroll and c.overflows():
+		check(c.size.y >= 300.0, "%s: only %d high to read in" % [where, c.size.y])
 	if c is Label and c.text != "":
 		check(c.get_visible_line_count() >= c.get_line_count(), "%s: %s is cut short" % [where, _name(c)])
 	for k in c.get_children():
@@ -137,7 +180,7 @@ func _name(c: Control) -> String:
 
 func test_arrow_keys_reach_everything() -> void:
 	var all := _screens()
-	for scale: float in [1.0, 1.6]:
+	for scale: float in [1.0, 2.0]:
 		Settings.set_v("text_scale", scale)
 		for k: String in all:
 			if k in ["boot", "bind"]:

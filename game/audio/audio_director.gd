@@ -63,6 +63,7 @@ func _ready() -> void:
 	life.pool = pool
 	run.pool = pool
 	run.box = box
+	run.tripped.connect(box.trip)
 	jobs.reads.connect(crowd.hush)
 	get_tree().process_frame.connect(wait_for_mixer)
 	get_tree().node_added.connect(_on_node_added)
@@ -71,6 +72,7 @@ func _ready() -> void:
 	_game = get_node_or_null(^"/root/Game")
 	if _settings:
 		_settings.connect(&"changed", _on_setting)
+	_run_notes()
 	_apply_volumes()
 	var ev := get_node_or_null(^"/root/Events")
 	if ev:
@@ -262,6 +264,7 @@ func _follow_player(dt: float) -> void:
 	if now != _player:
 		_player = now
 		_state = &""
+		run.follow(_player)
 		if _player and _player.has_signal(&"jumped") and not _player.is_connected(&"jumped", _on_jumped):
 			_player.connect(&"jumped", _on_jumped)
 	if _game:
@@ -372,8 +375,7 @@ func _on_player_state(state: StringName) -> void:
 	_state = state
 	if state == was:
 		return
-	if run.state(state, _speed):
-		box.trip()
+	run.state(state, _speed)
 	match state:
 		&"roll": play("roll", _here())
 		&"vault": play("vault", _here())
@@ -562,6 +564,12 @@ func _room(place: String) -> void:
 func _on_setting(key: String) -> void:
 	if VOLUMES.has(key):
 		_apply_volumes()
+	elif key == "run_notes":
+		_run_notes()
+
+
+func _run_notes() -> void:
+	run.on = _settings == null or _settings.call("get_v", "run_notes") != false
 
 
 func _apply_volumes() -> void:
