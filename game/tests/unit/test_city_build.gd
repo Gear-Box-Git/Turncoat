@@ -128,6 +128,47 @@ func test_cloth_visual_wakes_and_drops() -> void:
 	c.queue_free()
 
 
+func _wait(s: float) -> void:
+	for i in ceili(s * 60.0):
+		await get_tree().process_frame
+
+
+func test_calm_cloths_rest_and_wake() -> void:
+	var c := await _city({"backdrop": false, "only": ["yellow"]})
+	var all: Array = c.cloths().map(func(x: Cloth) -> ClothVisual: return x.visual)
+	await _wait(0.5)
+	var up := all.filter(func(x: ClothVisual) -> bool: return x.is_processing())
+	check(all.size() > 10 and up.size() <= 1, "%d of %d are up" % [up.size(), all.size()])
+	var dry: Array = c.cloths().filter(func(x: Cloth) -> bool: return x.kind == "sheet" and not x.wet)
+	var s: Cloth = dry[-1]
+	s.wet = true
+	await _wait(ClothVisual.ROUND + 0.2)
+	check(s.visual._wet > 0.0 and s.visual._drip != null and s.visual._drip.emitting, "a dry sheet that is dyed drips")
+	await _wait(2.5)
+	check(s.visual._wet == 1.0 and not s.visual.is_processing(), "then rests again")
+	s.visual.push(s.centre(), s.face() * 6.0)
+	await _wait(0.2)
+	check(absf(s.visual._swing.x) > 0.05, "a push wakes it")
+	var first: ClothVisual = ClothVisual._all[0]
+	first.cloth.free()
+	s.wet = false
+	await _wait(ClothVisual.ROUND + 0.2)
+	check(s.visual._wet < 1.0 and not s.visual._drip.emitting, "another goes round when the first is gone")
+	c.queue_free()
+
+
+func test_splashes_share_what_is_slow_to_make() -> void:
+	var fx := DyeFx.new()
+	add_child(fx)
+	var used := {}
+	for i in DyeFx.BURSTS * 3:
+		fx.splash(Vector3.ZERO, Vector3(i, 0, 0), Dye.RED)
+	for p in fx.find_children("*", "GPUParticles3D", true, false):
+		used[(p as GPUParticles3D).process_material] = true
+	eq(used.size(), DyeFx.BURSTS, "materials")
+	fx.queue_free()
+
+
 func test_every_thing_in_a_job_can_be_seen() -> void:
 	var known := CityKit.names()
 	var seen := 0

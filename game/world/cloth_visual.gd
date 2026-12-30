@@ -6,14 +6,21 @@ extends Node3D
 ## result is blended in through a texture, so nothing pops.
 
 const GRID := Vector2i(24, 20)
+const GRID_CLOSE := Vector2i(66, 14) ## fine enough for every pleat to show in the hem
+const CLOSE := 22.0
 const LEVEL_EDGE := [0.02, 0.06] ## metres that must shrink to a pixel: about 13 and 40 m at 1080p
 const MAX_SIMS := 3
 const SIM_RANGE := 26.0
 const SHADOW_RANGE := 45.0
+const ROUND := 0.5 ## seconds in which every cloth is looked at once
 
 static var _mesh: ArrayMesh
 static var _mesh_far: ArrayMesh
+static var _mesh_close: ArrayMesh
 static var _sims := 0
+static var _all: Array[ClothVisual] = [] ## in the scene; the first one goes round the others, see _process
+static var _turn := 0
+static var _due := 0.0
 
 var cloth: Cloth
 var _mi: MeshInstance3D
@@ -29,7 +36,7 @@ var _seed := 0.0
 var _drip: GPUParticles3D
 var _down := false
 var _floor := 0.0
-var _far_in := 0.0
+var _looked := false
 var _rope := Vector3.ZERO
 
 
@@ -39,6 +46,7 @@ func setup(c: Cloth) -> void:
 	if _mesh == null:
 		_mesh = _grid_mesh(GRID)
 		_mesh_far = _grid_mesh(Vector2i(14, 5))
+		_mesh_close = _grid_mesh(GRID_CLOSE)
 	_mi = MeshInstance3D.new()
 	_mi.mesh = _mesh
 	_mi.material_override = CityMaterials.get_mat(&"cloth")
@@ -100,6 +108,7 @@ static func _grid_mesh(grid: Vector2i) -> ArrayMesh:
 func push(world_pos: Vector3, velocity: Vector3) -> void:
 	if cloth == null or _down:
 		return
+	set_process(true)
 	var l := _mi.global_transform.affine_inverse() * world_pos
 	var v := _mi.global_basis.inverse() * velocity
 	_part_at = Vector2(clampf(l.x / cloth.size.x + 0.5, 0.05, 0.95), clampf(-l.y / cloth.size.y, 0.15, 1.0))
@@ -145,6 +154,7 @@ func _wake_sim() -> bool:
 
 ## Simulated from the start, whatever the camera sees: for CityWarmUp.
 func warm() -> void:
+	set_process(true)
 	if _sim == null:
 		_sim = ClothSim.new(cloth.size, _seed)
 		_sims += 1
@@ -171,7 +181,15 @@ func _end_sim() -> void:
 	_mi.material_override = CityMaterials.get_mat(&"cloth")
 
 
+func _enter_tree() -> void:
+	_all.append(self)
+	set_process(true)
+
+
 func _exit_tree() -> void:
+	_all.erase(self)
+	if not _all.is_empty():
+		_all[0].set_process(true) # it may have to go round now
 	if _sim != null:
 		_sim = null
 		_sims -= 1
@@ -182,6 +200,7 @@ func drop() -> void:
 	if _down or cloth == null:
 		return
 	_down = true
+	set_process(true)
 	if cloth.kind != "awning":
 		var area := Rect2(-cloth.size.x * 0.65, -cloth.size.y * 0.65, cloth.size.x * 1.3, cloth.size.y * 1.3)
 		var ground := _ground_grid(area)
@@ -220,29 +239,59 @@ func _ground_grid(area: Rect2) -> PackedFloat32Array:
 	return out
 
 
+## Hundreds of cloths hang still, moved by the shader alone. They rest, and only the first
+## one in the scene stays up to look at a few of the others each frame.
 func _process(dt: float) -> void:
 	if cloth == null or not is_inside_tree():
 		return
+	if _all[0] == self:
+		_go_round(dt)
+	if not _looked:
+		_look()
 	dt = minf(dt, 0.04)
-	_far_in -= dt
-	if _far_in < 0.0:
-		_far_in = 0.4 + 0.2 * _seed
-		var cam := get_viewport().get_camera_3d()
-		var near := cam != null and cam.global_position.distance_squared_to(global_position) < SHADOW_RANGE * SHADOW_RANGE
-		_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_mi.mesh = _mesh if near else _mesh_far
-		# washing low in an alley is hidden by roofs from afar; the high sheets carry the quarter's colour
-		_mi.visibility_range_end = 170.0 if cloth.global_position.y > 5.0 else 85.0
-		_follow_rope()
+	if not _move(dt) and _all[0] != self:
+		set_process(false)
+
+
+static func _go_round(dt: float) -> void:
+	_due = minf(_due + _all.size() * dt / ROUND, _all.size())
+	while _due >= 1.0:
+		_due -= 1.0
+		_turn = (_turn + 1) % _all.size()
+		var v := _all[_turn]
+		if v.cloth != null:
+			v._look()
+
+
+## What changes slowly: how near the camera is, how the line sags, and wet or dry.
+func _look() -> void:
+	_looked = true
+	var cam := get_viewport().get_camera_3d()
+	var away := cam.global_position.distance_to(global_position) if cam != null else INF
+	var near := away < SHADOW_RANGE
+	_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mi.mesh = _mesh_far if not near else (_mesh_close if away < CLOSE and cloth.kind != "awning" else _mesh)
+	# washing low in an alley is hidden by roofs from afar; the high sheets carry the quarter's colour
+	_mi.visibility_range_end = 170.0 if cloth.global_position.y > 5.0 else 85.0
+	_follow_rope()
+	if _wet != (1.0 if cloth.wet else 0.0) and not (_down and _sim == null):
+		set_process(true)
+
+
+## False when nothing moves any more.
+func _move(dt: float) -> bool:
+	var busy := false
 	var w := 1.0 if cloth.wet else 0.0
 	if _wet != w:
 		_wet = move_toward(_wet, w, dt * 0.5)
 		_put(&"wet", _wet)
+		busy = true
 	if cloth.wet and _drip == null and cloth.kind != "awning":
 		_drip = DyeFx.hem_drips(self, cloth)
 	if _drip != null:
 		_drip.emitting = cloth.wet and not _down
 	if _swing.length_squared() + _swing_v.length_squared() > 0.00001 or _part > 0.001:
+		busy = true
 		var stiff := 9.0 if cloth.wet else 13.0
 		var damp := 1.1 if cloth.wet else 1.7
 		if cloth.kind == "awning":
@@ -255,16 +304,17 @@ func _process(dt: float) -> void:
 		_put(&"swing", _swing)
 		_put(&"part", Vector3(_part_at.x, _part_at.y, 0.0) if cloth.kind == "awning" else Vector3(_part_at.x, _part_at.y, _part * signf(_swing_v.x + _swing.x + 0.0001)))
 	if _sim == null:
-		return
+		return busy
 	_calm += dt
 	var awake := _down or _calm < 2.6
 	_blend = move_toward(_blend, 1.0 if awake else 0.0, dt * (14.0 if awake else 1.4))
 	if _blend <= 0.0:
 		_end_sim()
-		return
+		return true
 	_sim.step(dt, cloth.wet, CityMaterials.env("wind"))
 	_put(&"sim_mix", smoothstep(0.0, 1.0, _blend))
 	if _down and _sim.done():
 		_sim = null
 		_sims -= 1
-		set_process(false)
+		return false
+	return true
