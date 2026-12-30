@@ -2,7 +2,7 @@
 soft consonants between, so it has the melody of talk without any words. Subtitles carry the text."""
 import numpy as np
 
-from dsp import SR, fade, noise, rng, wander
+from dsp import SR, TAU, fade, noise, rng, wander
 from foley import level
 from lines import CR, HOP, additive, up
 
@@ -152,8 +152,63 @@ def effort(take, kind):
     return level(fade(y, .008, .04), {"jump": -25, "land": -23, "fall": -19}[kind])
 
 
+def _open(r, who, sec, vowel, semis, shape, breath):
+    """One open vowel. semis and shape are curves over 0..1."""
+    f0, tract, _, _, rough, _ = CAST[who]
+    n = int((sec + .06) * CR)
+    u = np.clip(np.arange(n) / CR / sec, 0, 1)
+    F = np.array(VOWELS[vowel]) * tract * r.normal(1, .02)
+
+    def g(f):
+        return .02 + sum(a / (1 + ((f - q) / b) ** 2) for a, q, b in zip((1, .6, .35, .2), F, (100, 130, 180, 250)))
+    x = np.arange(n) / CR
+    vib = 1 + .012 * np.sin(TAU * 5.4 * x) * np.clip((x - .15) / .2, 0, 1)
+    pitch = f0 * 2 ** (np.interp(u, *semis) / 12) * vib * (1 + .008 * wander(r, n, 6, sr=CR) + rough * .04 * wander(r, n, 45, sr=CR))
+    amp = np.interp(u, *shape)
+    y = additive(pitch, amp, lambda k, a, f: k ** -.75 * g(f), int(min(36, 6500 / f0)), r, .05) * (1 - breath)
+    f = np.fft.rfftfreq(len(y), 1 / SR)
+    return fade(y + np.fft.irfft(np.fft.rfft(noise(r, len(y))) * g(f) * (f / 900) ** .4, len(y)) * up(amp)[: len(y)] * breath, .01, .04)
+
+
+# A seller has one tune and sings it all day: (semitones above the speaking voice, length, vowel).
+WARES = [[(5, .22, "e"), (5, .20, "@"), (9, .62, "a"), (4, .5, "o")], [(9, .5, "o"), (7, .2, "a"), (4, .7, "e")], [(4, .18, "a"), (7, .18, "i"), (4, .18, "a"), (9, .75, "E")]]
+
+
+def call(who, take):
+    """Calling wares: words long worn away, the tune still there."""
+    r = rng("call", who, take)
+    notes = WARES[take]
+    y = np.zeros(int(sum(d for _, d, _ in notes) * SR) + SR // 2)
+    t = .0
+    for i, (m, d, v) in enumerate(notes):
+        d *= r.uniform(.92, 1.1)
+        last = i + 1 == len(notes)
+        x = _open(r, who, d, v, ([0, .1, .8, 1], [m - 1.5, m, m, m - (3 if last else .5)]), ([0, .08, .7, 1], [0, 1, .85, 0]), .1)
+        j = int(t * SR)
+        y[j:j + len(x)] += x[: len(y) - j]
+        t += d * .96
+    return level(y, -17, window=.12)
+
+
+def breath_in(who, take):
+    """One person who has just seen it."""
+    r = rng("gasp", who, take)
+    d = r.uniform(.26, .36)
+    y = np.zeros(SR)
+    x = _open(r, who, d, r.choice(["a", "@"]), ([0, 1], [4, 9]), ([0, .5, .8, 1], [0, 1, .5, 0]), .85)
+    y[:len(x)] += x
+    if take:
+        o = _open(r, who, .22, "o", ([0, .3, 1], [5, 7, 3]), ([0, .2, .6, 1], [0, 1, .5, 0]), .3)
+        j = int((d + .05) * SR)
+        y[j:j + len(o)] += o * .5
+    return level(y, -23)
+
+
 SOUNDS = {}
 for _w in CAST:
+    if _w.startswith("folk"):
+        SOUNDS.update({f"voice/{_w}_call_{i + 1}": (lambda w=_w, i=i: call(w, i)) for i in range(3)})
+        SOUNDS.update({f"voice/{_w}_gasp_{i + 1}": (lambda w=_w, i=i: breath_in(w, i)) for i in range(2)})
     for _k, _c in (("talk", TALK), ("whisper", WHISPER), ("shout", SHOUT)):
         for _i, _n in enumerate(_c):
             SOUNDS[f"voice/{_w}_{_k}_{_i + 1}"] = lambda w=_w, k=_k, i=_i, n=_n: speak(w, k, i, n)
