@@ -52,6 +52,7 @@ const LINES := {
 	&"w_unburied": ["Nobody saw that.", "My helmet! Come back!", "I've been beaten by a bedsheet."],
 	&"w_washed": ["Never mind the colour! That's the one!", "Buckets! Fetch the buckets!", "Rinse that coat!", "Any colour! Just get it wet!"],
 	&"w_throw": ["Bath time!", "Heave!", "Mind your backs!", "Rinse!"],
+	&"w_slipped": ["Got y... it's like soap!", "Come back with that sleeve!", "Why is it wet? Why is it always wet?"],
 	&"w_caught": ["Got you. Let's see what's under all that {dye}.", "End of the line. Washing line.", "There we are. Nice and gentle."],
 	&"w_patrol": ["All's well. All's damp.", "Move along. Or stay. It's a nice spot.", "Morning. Helmet's new.", "Nothing to report but the weather."],
 	&"w_passby": ["Morning. You haven't seen a {dye} coat?", "Mind yourself, there's a {dye} coat about.", "Good day. Lovely colour. Not {dye}."],

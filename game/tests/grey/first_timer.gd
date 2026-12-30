@@ -81,6 +81,8 @@ var _off := Vector3.ZERO ## the way off a wall just let go of
 var _off_t := 0.0
 var _hops := 0 ## up from a wall without getting anywhere
 var _loose := 0.0
+var _tried_at := {} ## what it went to use -> when, last
+var _aloft := 0.0 ## off its feet with no plan
 var _boxed := 0 ## times in a row there was nowhere to go
 var _deaf := 0 ## waits in earshot without a word heard
 var _heard_n := 0
@@ -221,6 +223,12 @@ func _let_loose(i: PlayerIntent, p: Player, dt: float) -> void:
 			_off = -i.dir
 			_off_t = 0.7
 			_loose = 0.0
+		elif _hops >= 2 and p.state == &"hang": # pushing at the wall would take him up it again
+			i.dir = Vector3.ZERO
+			i.run = false
+	_aloft = _aloft + dt if _bot == null and p.state == &"air" else 0.0
+	if _aloft > 3.0: # up and down on an awning: over the edge of it
+		i.dir = Vector3.FORWARD.rotated(Vector3.UP, floorf(_aloft / 1.5) * PI / 2.0)
 	if _off_t > 0.0:
 		_off_t -= dt
 		i.dir = _off
@@ -589,7 +597,7 @@ func _decide(p: Player) -> void:
 		return
 	if kind == "scout" and _scout(p):
 		return
-	if not _stops.is_empty() and flat < 2.2 and absf(target.y - here.y) < 2.0:
+	if not _stops.is_empty() and _missing(p) == "" and flat < 2.2 and absf(target.y - here.y) < 2.0:
 		_do("wait", [{"wait": 1.0}])
 		return
 	if _fetch_colour(p) or _dress(p, target):
@@ -600,10 +608,13 @@ func _decide(p: Player) -> void:
 		return
 	var fetch := _missing(p)
 	var id := fetch if fetch != "" else _goal_id()
-	if id != "" and _known.has(id) and _stops.is_empty():
+	if id != "" and _known.has(id) and (fetch != "" or _stops.is_empty()):
+		if int(tried_doors.get(id, 0)) >= 3 and r.time - float(_tried_at.get(id, 0.0)) > 30.0: # it is there, after all: again
+			tried_doors[id] = 1
 		var go := _use_goal(id, _pace(target)) if int(tried_doors.get(id, 0)) < 3 else {}
 		if not go.is_empty():
 			tried_doors[id] = int(tried_doors.get(id, 0)) + 1
+			_tried_at[id] = r.time
 			_do("use", [go])
 			return
 	if fetch != "" and not _known.has(fetch): # told the place, not the spot
