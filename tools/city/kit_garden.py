@@ -117,10 +117,10 @@ def trellis():
     m = M(10)
     for i in range(8):
         x = -1 + 2 * i / 7
-        m.box(x - .022, x + .022, 0, 3, .1, .125, PAINT, (.95, .95, .95, .75), skip="b")
+        m.box(x - .022, x + .022, 0, 3, .1, .125, PAINT, (.98, .96, .88, .3), skip="b")
     for i in range(10):
         y = .15 + 2.7 * i / 9
-        m.box(-1.02, 1.02, y - .022, y + .022, .125, .15, PAINT, (.95, .95, .95, .75))
+        m.box(-1.02, 1.02, y - .022, y + .022, .125, .15, PAINT, (.98, .96, .88, .3))
     for x in (-.95, .95):
         for y in (.3, 2.7):
             m.box(x - .03, x + .03, y - .03, y + .03, -.24, .1, PLANK, WARM, skip="k")
@@ -145,13 +145,13 @@ def glass_bay():
     for s in (-1, 1):
         m.box(s * hw - .12, s * hw + .12, 0, .6, -1, 1, BRICK, skip="bkf")
         m.box(s * hw - .16, s * hw + .16, .6, .68, -1, 1, STONE, skip="kf")
-        for i in range(4):
+        for i in range(0, 4, 2 if m.lv == 2 else 1):
             z = -1 + .5 * i
             m.box(s * hw - .025, s * hw + .025, .68, GH_EAVE, z - .02, z + .02, PAINT, P, skip="tb")
             m.bar((s * hw, GH_EAVE, z), (0, GH_RIDGE, z), .045 if i % 2 == 0 else .025, .05, PAINT, P)
         for y in (1.45, 2.2, GH_EAVE):
             m.box(s * hw - .03, s * hw + .03, y - .025, y + .025, -1, 1, PAINT, P, skip="kf")
-        for t in (.33, .66):
+        for t in (.33, .66) if m.lv < 2 else ():
             x, y = s * hw * (1 - t), GH_EAVE + (GH_RIDGE - GH_EAVE) * t
             m.box(x - .02, x + .02, y - .02, y + .02, -1, 1, PAINT, P, skip="kf")
         A, B = [(s * hw, .68, -1), (s * hw, .68, 1), (s * hw, GH_EAVE, 1), (s * hw, GH_EAVE, -1)], [(s * hw, GH_EAVE, -1), (s * hw, GH_EAVE, 1), (0, GH_RIDGE, 1), (0, GH_RIDGE, -1)]
@@ -307,9 +307,28 @@ def tall_grass():
     return m
 
 
+LEVELS = {"tree_oak", "tree_olive", "tree_lemon", "cypress", "topiary", "glass_bay", "glass_end", "pergola"}
+
+
+def hive():
+    """Box hive on legs, its lid a little askew; the painted boxes take the instance colour."""
+    m = M(20)
+    for x in (-.2, .2):
+        for z in (-.18, .18):
+            m.box(x - .025, x + .025, 0, .3, z - .025, z + .025, PLANK, WARM)
+    m.box(-.3, .3, .28, .33, -.27, .36, PLANK, WARM)
+    for i, w in enumerate((.25, .25, .23)):
+        m.box(-w, w, .33 + .21 * i, .53 + .21 * i, -w * .9, w * .9, PAINT, (.95, .95, .95, .85), bev=.008)
+        m.box(-.06, .06, .43 + .21 * i, .46 + .21 * i, w * .9, w * .9 + .02, PLANK, lin("6d5a4a"))
+    m.box(-.1, .1, .34, .36, .225, .24, SOIL, lin("201810"))
+    with m.at(0, .95, 0, rz=2.5):
+        m.box(-.29, .29, 0, .05, -.27, .27, BRASS, lin("c8c4b8"), bev=.01)
+    return m
+
+
 def pieces():
     return {"tree_oak": tree("oak"), "tree_olive": tree("olive"), "tree_lemon": tree("lemon"), "cypress": cypress(), "hedge": hedge(),
             "topiary": topiary(), "ivy_a": wall_plant([0, 1], 46, 1.7, 3.1, 21, .5), "ivy_b": wall_plant([1, 0, 2], 30, 1.3, 2.6, 22, .46),
             "vine_a": wall_plant([3], 34, 2.2, 3.0, 23, .55), "trellis": trellis(), "grass": tuft(9, .5, .42, 3, 24), "lavender": tuft(14, .6, .62, 3, 25),
             "fern": tuft(11, .7, .66, 4, 26), "glass_bay": glass_bay(), "glass_end": glass_end(), "planter": planter(), "pergola": pergola(),
-            "vane_goose": vane(GOOSE), "vane_fish": vane(FISH), "clover": clover(), "litter": litter(), "tall_grass": tall_grass()}
+            "vane_goose": vane(GOOSE), "vane_fish": vane(FISH), "clover": clover(), "litter": litter(), "hive": hive(), "tall_grass": tall_grass()}

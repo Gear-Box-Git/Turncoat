@@ -10,6 +10,34 @@ GLASS, LIQUID, PANE, FRIEZE, TILEFAR, PLAIN, LAMP, CLOTHP, CLEAN = range(16, 25)
 GRAINY = {PLANK, PAINT, IRON}
 WHITE = (1, 1, 1)
 
+# Level of detail the next pieces are built at: 0 as drawn, 1 middle distance, 2 far off.
+LEVEL = 0
+SLACK = (0, .015, .06)  # how far a simplified outline may stray, metres
+SMALL = (0, .12, .35)  # parts smaller than this are left out
+
+
+def level(n):
+    global LEVEL
+    LEVEL = n
+
+
+def thin(P, tol):
+    """Indices of the points of a path that matter to within tol."""
+    keep, todo = {0, len(P) - 1}, [(0, len(P) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        d = P[b] - P[a]
+        t = np.clip((P[a + 1:b] - P[a]) @ d / max(d @ d, 1e-12), 0, 1)
+        e = np.linalg.norm(P[a + 1:b] - P[a] - t[:, None] * d, axis=1)
+        k = int(np.argmax(e))
+        if e[k] > tol:
+            k += a + 1
+            keep.add(k)
+            todo += [(a, k), (k, b)]
+    return sorted(keep)
+
 
 def lin(h):
     c = np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
@@ -29,6 +57,8 @@ class M:
         self.v, self.f, self.uv, self.uv2, self.col, self.mat, self.sm = [], [], [], [], [], [], []
         self.xf = [(np.eye(3), np.zeros(3))]
         self.r = np.random.default_rng(seed)
+        self.lv = LEVEL
+        self.cards = 0
 
     @contextlib.contextmanager
     def at(self, x=0, y=0, z=0, rx=0, ry=0, rz=0, s=1.0):
@@ -66,7 +96,13 @@ class M:
 
     def box(self, x0, x1, y0, y1, z0, z1, layer, col=WHITE, tint=0.0, skip="", bev=0.0, mat="city"):
         """skip: letters of faces to leave out (l r b t k f = -x +x -y +y -z +z)."""
-        if bev > 0:
+        if self.lv:
+            keep = self.r.bit_generator.state
+            if max(x1 - x0, y1 - y0, z1 - z0) < SMALL[self.lv]:
+                if layer in GRAINY and not bev:
+                    self.r.random(2)
+                return
+        if bev > 0 and not self.lv:
             return self.bevbox(x0, x1, y0, y1, z0, z1, layer, col, tint, bev)
         V = [(x0, y0, z0), (x1, y0, z0), (x1, y1, z0), (x0, y1, z0), (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
         F = {"k": (1, 0, 3, 2), "f": (4, 5, 6, 7), "l": (0, 4, 7, 3), "r": (5, 1, 2, 6), "b": (0, 1, 5, 4), "t": (7, 6, 2, 3)}
@@ -84,6 +120,8 @@ class M:
                     a, b = b, a
                 uvs.append(p[:, [a, b]] + off)
         self.add(V, F, layer, col, tint, uvs, mat=mat)
+        if bev > 0:  # the full piece draws no luck for a bevelled box
+            self.r.bit_generator.state = keep
 
     def bevbox(self, x0, x1, y0, y1, z0, z1, layer, col, tint, b):
         c = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]
@@ -125,6 +163,12 @@ class M:
     def lathe(self, prof, n, layer, col=WHITE, tint=0.0, smooth=True, arc=360.0, cap=False, mat="city", inward=False):
         """prof: [(radius, y), ...] bottom to top."""
         full = arc >= 359.9
+        if self.lv:
+            Q = np.array(prof, float)
+            if max(2 * Q[:, 0].max(), np.ptp(Q[:, 1])) < SMALL[self.lv]:
+                return
+            prof = [prof[i] for i in thin(Q, SLACK[self.lv])]
+            n = max(5, n // (2 * self.lv))
         A = np.radians(np.linspace(0, arc, n + 1))
         V = [(r * np.cos(a), y, r * np.sin(a)) for r, y in prof for a in A]
         w, F, U = n + 1, [], []
@@ -157,6 +201,16 @@ class M:
         """r may be a number or one radius per point."""
         P = np.asarray(pts, float)
         R = np.full(len(P), r) if np.isscalar(r) else np.asarray(r, float)
+        if self.lv:
+            size = np.ptp(P, 0).max() + 2 * R.max()
+            if size < SMALL[self.lv] or (self.lv == 2 and size < 2.0 and R.max() < .03):
+                return
+            i = thin(np.column_stack([P, R]), SLACK[self.lv])
+            P, R = P[i], R[i]
+            if R.max() < .03:  # a rope thinner than a pixel would break into dots
+                R = R * (1, 1.4, 2.2)[self.lv]
+            n = max(3, n // 2) if self.lv == 1 else 3 + (R.max() > .1)
+            caps = caps and R.max() > .05
         T = np.gradient(P, axis=0)
         T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
         ref = np.array([0, 1, 0]) if abs(T[0][1]) < .9 else np.array([1, 0, 0])
@@ -188,6 +242,8 @@ class M:
         V = [a + s * i * w / 2 + u * j * d / 2 + t * k * L for k in (0, 1) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
         F = [(0, 3, 2, 1), (4, 5, 6, 7)] + [(i, (i + 1) % 4, (i + 1) % 4 + 4, i + 4) for i in range(4)]
         o = self.r.random() * 3
+        if max(L, w, d) < SMALL[self.lv]:
+            return
         U = [[(0, 0), (0, d), (w, d), (w, 0)], [(0, 0), (w, 0), (w, d), (0, d)]]
         U += [[(o, i * .3 + o), (o, i * .3 + w + o), (o + L, i * .3 + w + o), (o + L, i * .3 + o)] for i in range(4)]
         self.add(V, F, layer, col, tint, U)
@@ -197,6 +253,8 @@ class M:
 
     def grid(self, fn, nu, nv, layer, col=WHITE, tint=0.0, smooth=True, uvscale=None, mat="city"):
         """fn(u, v) -> point, for u, v in 0..1."""
+        if self.lv:
+            nu, nv = max(2, nu // (2 * self.lv)), max(2, nv // (2 * self.lv))
         V = [fn(i / nu, j / nv) for j in range(nv + 1) for i in range(nu + 1)]
         w = nu + 1
         F = [(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(nv) for i in range(nu)]
@@ -209,7 +267,12 @@ class M:
         """Foliage card from the atlas; bend curves it out of plane."""
         cx, cy = cell % 4, cell // 4
         y0 = {"base": 0, "mid": -h / 2, "top": -h}[pivot]
-        nv = 2 if bend else 1
+        self.cards += 1
+        if self.lv == 2:  # half the leaves, each larger
+            if self.cards % 2:
+                return
+            w, h = w * 1.35, h * 1.35
+        nv = 2 if bend and not self.lv else 1
         V, U = [], []
         for j in range(nv + 1):
             for i in range(2):
