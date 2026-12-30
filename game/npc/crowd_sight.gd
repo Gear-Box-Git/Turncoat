@@ -89,7 +89,7 @@ func can_see(n: Npc, target: Vector3, through_near_cloth := false) -> int:
 	var eye := n.position + Vector3(0, Npc.EYE, 0)
 	var to := target - n.position
 	var d := to.length()
-	var reach := maxf(n.sight_range * hidden_by_dark, NEAR_SENSE)
+	var reach := maxf(n.sight_range * hidden_by_dark, minf(n.sight_range, NEAR_SENSE)) ## Oda is given no sight at all
 	if crowd.player_blending:
 		reach *= BLEND_RANGE
 	if n.busy:

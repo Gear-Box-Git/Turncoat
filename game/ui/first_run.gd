@@ -10,7 +10,7 @@ const STEPS := [
 		["text_scale", "subtitles", "patterns_boost", "colour_filter"]],
 	["Can you see the colours?", "The bars on the right are the seven coats. Set the brightness so that you can tell each one from the next.",
 		["brightness", "fullscreen", "quality", "vol_master"]],
-	["How do you like to play?", "Nobody is timing you, except on the days when somebody is.",
+	["How do you like to play?", "Pick what suits you. Nothing here is for good.",
 		["difficulty", "timing_assist", "hold_run", "shake"]],
 ]
 
@@ -115,8 +115,9 @@ func _fill() -> void:
 	_swatches.visible = step < 2
 
 
+## Pressing on is always right; the rows are for whoever wants them.
 func first() -> Control:
-	return _list.get_child(0) as Control
+	return _next
 
 
 ## B and Esc go a page back; there is nothing behind the first one.

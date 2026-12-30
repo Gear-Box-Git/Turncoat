@@ -53,6 +53,7 @@ var _look_in := 0 ## frames until the landing is worked out again
 var _squeeze := 0.0 ## -1..1, the freer side when a wall crowds the view
 var _kick := 0.0
 var _kick_v := 0.0
+var _rush := 0.0 ## the view opens for a moment after a well-timed move
 var _thinned := {} ## Cloth -> how far it has faded
 var _shade := ColorRect.new()
 var _ball := SphereShape3D.new()
@@ -81,6 +82,7 @@ func _ready() -> void:
 func follow(p: Player) -> void:
 	player = p
 	p.fade.connect(_on_fade)
+	p.timed.connect(func(_k: StringName) -> void: _rush = float(Settings.get_v("shake")))
 	snap()
 
 
@@ -177,6 +179,8 @@ func _frame(dt: float) -> void:
 		_kick_v += (-_kick * 180.0 - _kick_v * 16.0) * dt / n
 		_kick += _kick_v * dt / n
 	var fov := float(Settings.get_v("fov")) + 9.0 * clampf((player.velocity.length() - 4.6) / 4.0, 0.0, 1.0)
+	_rush = move_toward(_rush, 0.0, dt * 1.6)
+	fov += 7.0 * _rush
 	camera.fov = lerpf(lerpf(camera.fov, fov, 1.0 - exp(-4.0 * dt)), LENS, _lens) if _lens < 1.0 else LENS
 	_find_landing(st, v, s)
 	coming_round = false

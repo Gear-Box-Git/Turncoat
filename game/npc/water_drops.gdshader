@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
+render_mode blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
 // Flying drops, each a streak along its own path: long when fast, a wobbling
 // bead only at the top of its arc. INSTANCE_CUSTOM = velocity, birth.
 #include "water.gdshaderinc"
@@ -52,9 +52,12 @@ void fragment() {
 		discard;
 	}
 	NORMAL = normalize(NORMAL * sqrt(max(0.05, 1.0 - x * x)) + TANGENT * x * 0.9 + BINORMAL * -p.y * bead * 0.6);
-	ALBEDO = mix(WATER_THIN, WATER_TORN, 0.45 + 0.5 * kind);
-	ALPHA = smoothstep(0.0, 0.45, d) * mix(0.42, 0.85, bead) * (0.7 + 0.3 * kind);
-	ROUGHNESS = 0.06;
-	SPECULAR = 0.75;
-	BACKLIGHT = vec3(0.5);
+	// a drop is a little lens: dark at one side, bright at the other, clear between
+	float a = smoothstep(0.0, 0.45, d) * mix(0.20, 0.42, bead) * (0.7 + 0.3 * kind);
+	ALBEDO = mix(WATER_THIN * 0.5, WATER_TORN, smoothstep(-0.5, 0.8, x * 0.6 - p.y * 0.5) * (0.6 + 0.4 * kind)) * a;
+	ALPHA = a;
+	PREMUL_ALPHA_FACTOR = 1.0;
+	ROUGHNESS = 0.12;
+	SPECULAR = 0.5 * smoothstep(0.0, 0.4, d);
+	BACKLIGHT = vec3(0.5) * a;
 }

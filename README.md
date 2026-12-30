@@ -7,6 +7,7 @@ A third-person parkour spy adventure. Your coat takes the colour of any wet clot
 - [Requirements](docs/REQUIREMENTS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Decisions](docs/DECISIONS.md)
+- [Stability record](docs/STABILITY.md)
 
 ## Run from source
 

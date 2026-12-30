@@ -183,6 +183,10 @@ func test_large_text_fits() -> void:
 
 
 func test_laundry_signs_all_reachable_and_apart() -> void:
+	var kept: Dictionary = Save.data.duplicate(true)
+	Save.data.jobs["first_wash"] = {"best": {}, "unseen": false, "routes": [], "done": true}
+	Save.data.mixes = [Dye.GREEN] # somebody who has been at it a while has every sign
+	Save.data.tools = ["flask"]
 	var hub: Laundry = load("res://hub/laundry.tscn").instantiate()
 	add_child(hub)
 	for scale: float in [1.0, 1.6, 2.0]:
@@ -204,6 +208,7 @@ func test_laundry_signs_all_reachable_and_apart() -> void:
 	hub.choose_job(JobBook.all()[1].id)
 	eq(Game.job_id, JobBook.all()[1].id, "job chosen")
 	eq(Game.day_index, 0, "day starts over")
+	Save.data = kept
 
 
 func test_a_knot_of_whispers_is_one_sign() -> void:
@@ -213,3 +218,59 @@ func test_a_knot_of_whispers_is_one_sign() -> void:
 	eq(HudStares.apart(row, HudStares.KNOT), [0, 3] as Array[int], "a row of six heads")
 	eq(HudStares.apart([Vector2(100, 100), Vector2(900, 100), Vector2(110, 110)] as Array[Vector2], HudStares.KNOT), [0, 1] as Array[int], "two knots, two signs")
 	eq(HudStares.apart([] as Array[Vector2], HudStares.KNOT), [] as Array[int], "nobody")
+
+
+class Thrower extends Node3D:
+	var gesture := &""
+	var attention := 0.0
+
+
+## What the ear is warned of, the eye is too.
+func test_a_raised_bucket_and_boots_behind_are_drawn() -> void:
+	var s := HudStares.new()
+	add_child(s)
+	var t := Thrower.new()
+	add_child(t)
+	t.add_to_group("npc")
+	await _frames(2)
+	check(not s.raising(t), "nothing yet")
+	t.gesture = &"throw"
+	await _frames(2)
+	check(s.raising(t), "a pail while the arm is up")
+	t.gesture = &""
+	await _frames(2)
+	check(s.raising(t), "and long enough to be seen")
+	s._process(1.0)
+	check(not s.raising(t), "then gone")
+	t.gesture = &"throw"
+	await _frames(2)
+	check(s.raising(t), "again for the next bucket")
+	var w := Warden.new()
+	w.set_process(false)
+	w.set_physics_process(false)
+	add_child(w)
+	w.state = Warden.State.CHASE
+	w.sees = false
+	check(HudStares.behind(w, w.global_position + Vector3(0, 0, 12)), "close behind")
+	check(not HudStares.behind(w, w.global_position + Vector3(0, 0, 30)), "too far to matter")
+	w.sees = true
+	check(not HudStares.behind(w, w.global_position + Vector3(0, 0, 12)), "the red arrow says that already")
+	w.sees = false
+	w.state = Warden.State.PATROL
+	check(not HudStares.behind(w, w.global_position + Vector3(0, 0, 12)), "only a chase")
+	for n: Node in [s, t, w]:
+		n.queue_free()
+	await _frames(2)
+
+
+func test_the_meter_blinks_when_the_ear_is_warned() -> void:
+	var c := CoatState.new()
+	check(not HudStatus.ending(c), "no dye to lose")
+	c.touch(Dye.RED)
+	check(not HudStatus.ending(c), "fresh")
+	c.wet_left = CoatCues.DRYING - 0.1
+	check(HudStatus.ending(c), "about to set")
+	c.set_dry(Dye.RED)
+	check(not HudStatus.ending(c), "dry and full")
+	c.dye_left *= CoatCues.LOW - 0.02
+	check(HudStatus.ending(c), "nearly gone")

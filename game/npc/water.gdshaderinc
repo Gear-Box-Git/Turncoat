@@ -25,3 +25,12 @@ float ring_noise(vec2 p, float n) {
 
 const vec3 WATER_THIN = vec3(0.50, 0.60, 0.63);
 const vec3 WATER_TORN = vec3(0.88, 0.92, 0.94);
+
+// Clear water, for `blend_premul_alpha` with PREMUL_ALPHA_FACTOR = 1: what is
+// behind shows through, and sky and sun mirror in it at full strength. `left` is
+// 0 at a torn edge, `foam` how much air is in it. Returns albedo and alpha.
+vec4 clear_water(float left, float foam) {
+	float rim = smoothstep(0.0, 0.03, left) * smoothstep(0.11, 0.04, left); // an edge gathers into a bead
+	float a = 0.10 + 0.10 * smoothstep(0.0, 0.4, left) + 0.20 * rim + 0.42 * foam;
+	return vec4(mix(WATER_THIN * 0.55, WATER_TORN, clamp(rim * 0.55 + foam, 0.0, 1.0)), a);
+}

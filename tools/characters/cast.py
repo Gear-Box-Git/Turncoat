@@ -16,8 +16,8 @@ BLACK = (0.022, 0.021, 0.023)
 # People of the story are met face to face.
 STORY = [dict(head=5600, hands=2600, cloth=14500, hair=1500, eyes=420, metal=True), dict(head=1400, hands=600, cloth=3400, hair=400, eyes=100),
          dict(head=200, hands=80, cloth=800, hair=100)]
-FOLK = [dict(head=1900, hands=640, cloth=3900, hair=640, eyes=160, option=1500), dict(head=480, hands=150, cloth=1180, hair=200, eyes=60, option=480),
-        dict(head=110, hands=44, cloth=480, hair=80, option=210)]
+FOLK = [dict(head=1900, hands=640, cloth=3900, hair=640, eyes=160, option=1200, cut=440), dict(head=480, hands=150, cloth=1180, hair=200, eyes=60, option=480, cut=380),
+        dict(head=110, hands=44, cloth=480, hair=80, option=210, cut=130)]
 
 
 def ilo():
@@ -230,8 +230,13 @@ def folk_a():
     hem = (0.17, f.neck_y)
     o.boots((0.08, 0.045, 0.028))
     m = o.coat_top(CREAM, True, None, ease=0.008, sleeve=0.012, cuff=0.010, sleeve_end=1.72, fabric="linen", hem=hem, neck_dy=0.004, neck_drop=0.03)
+    o.option = 9  # a short coat-dress over an undyed skirt
+    o.underskirt((0.30, 0.24, 0.19), 0.15, 0.60, flare=0.12, folds=17, depth=0.012)
+    o.skirt(CREAM, True, 0.60, flare=0.10, folds=13, depth=0.014, hem=(0.60, f.neck_y))
+    o.option = 8
     o.skirt(CREAM, True, 0.17, flare=0.13, folds=20, depth=0.013, hem=hem)
     o.apron(o.last_skirt, (0.60, 0.54, 0.43), 0.85, 0.80, bib=m)
+    o.option = 0
     o.belt((0.55, 0.49, 0.39), half=0.015, lift=0.007, buckle=None, fabric="linen")
     _hats(f, o, "scarf", "straw")
     o.shawl(m, (0.30, 0.25, 0.22))
@@ -252,7 +257,11 @@ def folk_b():
     gap = lambda y: 0.003 + 0.05 * smoothstep(yb, f.neck_y, y)
     o.shirt((0.62, 0.58, 0.50), inside=gap, stripe=(0.12, 0.13, 0.17))
     m = o.coat_top(CREAM, True, gap, ease=0.016, sleeve=0.013, cuff=0.018, hem=hem, neck_dy=0.008)
+    o.option = 9
+    o.tails(CREAM, True, 0.46, lambda t: 0.008 + 0.12 * t, vent=0.4, flare=0.055, folds=7, depth=0.010, hem=(0.46, f.neck_y))
+    o.option = 8
     o.tails(CREAM, True, 0.74, lambda t: 0.008 + 0.07 * t, vent=2.0, flare=0.022, folds=6, depth=0.005, hem=hem)
+    o.option = 0
     o.belt(CREAM, half=0.019, lift=0.005, buckle=None, fabric="wool", dye=True, hem=hem)
     o.lapels(m, CREAM, True, gap, yb, f.neck_y - 0.02, 0.05, hem=hem)
     c = T.collar(f, m, [(0.0, -0.01), (0.0, 0.016), (0.004, 0.028), (0.014, 0.018), (0.023, -0.006)], front=0.55, dy=0.002)
@@ -278,7 +287,11 @@ def folk_c():
     gap = lambda y: 0.002 + 0.045 * smoothstep(yb, f.neck_y, y)
     o.shirt((0.66, 0.63, 0.56), inside=gap)
     m = o.coat_top(CREAM, True, gap, ease=0.015, hem=hem, neck_dy=0.008)
+    o.option = 9
+    o.tails(CREAM, True, 0.78, lambda t: 0.01 + 0.08 * t, vent=2.0, flare=0.024, folds=6, depth=0.005, hem=(0.78, f.neck_y))
+    o.option = 8
     o.tails(CREAM, True, 0.46, lambda t: 0.01 + 0.10 * t, vent=0.4, flare=0.05, folds=7, depth=0.010, hem=hem)
+    o.option = 0
     o.belt(CREAM, half=0.019, lift=0.005, buckle=None, fabric="wool", dye=True, hem=hem)
     o.lapels(m, CREAM, True, gap, yb, f.neck_y - 0.02, 0.058, hem=hem)
     c = T.collar(f, m, [(0.0, -0.01), (0.0, 0.018), (0.004, 0.032), (0.014, 0.021), (0.023, -0.005)], front=0.55, dy=0.002)
@@ -299,7 +312,11 @@ def folk_d():
     o.boots((0.05, 0.03, 0.022))
     o.trousers((0.055, 0.050, 0.060), hem=0.018)
     m = o.coat_top(CREAM, True, None, ease=0.012, sleeve=0.011, cuff=0.014, hem=hem, neck_dy=0.002)
+    o.option = 10  # a full skirt
+    o.skirt(CREAM, True, 0.17, flare=0.14, folds=19, depth=0.014, hem=(0.17, f.neck_y), fabric="wool")
+    o.option = 8
     o.tails(CREAM, True, 0.52, lambda t: 0.006 + 0.20 * t, vent=0.4, flare=0.075, folds=8, depth=0.012, hem=hem)
+    o.option = 0
     c = T.collar(f, m, [(0.0, -0.012), (0.0, 0.014), (0.004, 0.030), (0.010, 0.026), (0.014, 0.004)], front=0.14, dy=0.0)
     o.add(c, "wool", CREAM, True, hem=hem)
     o.buttons(m, [-0.028, 0.028], np.linspace(f.waist_y + 0.07, f.neck_y - 0.06, 5), BRASS, 0.008)
@@ -319,8 +336,13 @@ def folk_e():
     hem = (0.14, f.neck_y)
     o.boots((0.045, 0.03, 0.025))
     m = o.coat_top(CREAM, True, None, ease=0.012, sleeve=0.015, cuff=0.013, fabric="wool", hem=hem, neck_dy=0.010)
+    o.option = 9
+    o.underskirt((0.20, 0.15, 0.13), 0.12, 0.45, flare=0.10, folds=16, depth=0.012, fabric="wool")
+    o.skirt(CREAM, True, 0.45, flare=0.09, folds=14, depth=0.014, hem=(0.45, f.neck_y), fabric="wool")
+    o.option = 8
     o.skirt(CREAM, True, 0.14, flare=0.10, folds=18, depth=0.013, hem=hem, fabric="wool")
     o.apron(o.last_skirt, (0.16, 0.135, 0.12), 1.0, 0.86)
+    o.option = 0
     o.belt((0.15, 0.125, 0.11), half=0.016, lift=0.007, buckle=None, fabric="linen")
     _hats(f, o, "scarf", "straw")
     o.shawl(m, (0.30, 0.25, 0.22))
@@ -341,7 +363,11 @@ def folk_f():
     gap = lambda y: 0.004 + 0.045 * smoothstep(yb, f.neck_y, y)
     o.shirt((0.72, 0.70, 0.64), inside=gap)
     m = o.coat_top(CREAM, True, gap, ease=0.012, hem=hem, neck_dy=0.008)
+    o.option = 9
+    o.tails(CREAM, True, 0.50, lambda t: 0.008 + 0.10 * t, vent=0.4, flare=0.055, folds=7, depth=0.010, hem=(0.50, f.neck_y))
+    o.option = 8
     o.tails(CREAM, True, 0.80, lambda t: 0.008 + 0.06 * t, vent=2.0, flare=0.018, folds=5, depth=0.004, hem=hem)
+    o.option = 0
     o.belt(CREAM, half=0.019, lift=0.005, buckle=None, fabric="wool", dye=True, hem=hem)
     o.lapels(m, CREAM, True, gap, yb, f.neck_y - 0.02, 0.048, hem=hem)
     c = T.collar(f, m, [(0.0, -0.01), (0.0, 0.014), (0.004, 0.026), (0.013, 0.016), (0.021, -0.006)], front=0.55, dy=0.002)

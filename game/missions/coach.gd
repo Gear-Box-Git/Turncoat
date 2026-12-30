@@ -14,6 +14,7 @@ var _t := 0.0
 var _shown := []
 var _told := {}
 var _mark_for := -1
+var _first: FirstSteps ## only in the first minute of a new game
 
 
 func setup(r: MissionRunner, p: Player, c: City) -> void:
@@ -23,6 +24,8 @@ func setup(r: MissionRunner, p: Player, c: City) -> void:
 	mark = Node3D.new()
 	mark.name = "Mark"
 	add_child(mark)
+	if FirstSteps.wanted(r):
+		_first = FirstSteps.new(p)
 	if r != null:
 		r.stage_begun.connect(func(_i: int) -> void: _mark_for = -1)
 
@@ -32,6 +35,12 @@ func _physics_process(dt: float) -> void:
 	if _t > 0.0 or player == null:
 		return
 	_t = EVERY
+	if _first != null:
+		_first.tick(EVERY)
+		if runner.index > 0:
+			_first.finish()
+		if _first.over():
+			_first = null
 	_prompts()
 	_goal()
 	_lessons()
@@ -44,7 +53,7 @@ func _prompts() -> void:
 	if use.kind == "interact":
 		var n: Node3D = use.node
 		out.append(["interact", n.data.get("text", "Use") if n is MissionThing else "Use"])
-	elif use.kind == "cut" and player.state == &"ground" and player.speed() < 2.0:
+	elif use.kind == "cut" and _first == null and player.state == &"ground" and player.speed() < 2.0:
 		out.append(["interact", "Cut the line"])
 	match player.state:
 		&"swing":
@@ -60,13 +69,15 @@ func _prompts() -> void:
 		for z in runner.zones:
 			if z.inside and not z.bowed and z.d.pass.any(func(e: Dictionary) -> bool: return e.get("bow", false)):
 				out.append(["let_go", "Bow"])
+	if _first != null and out.is_empty():
+		out = _first.prompt()
 	if out != _shown:
 		_shown = out
 		Events.prompt.emit(out)
 
 
 func _goal() -> void:
-	if runner == null or runner.finished:
+	if runner == null or runner.finished or _dye_first():
 		return
 	mark.global_position = runner.target() + Vector3.UP * 0.4
 	if _mark_for != runner.index:
@@ -79,6 +90,23 @@ func _goal() -> void:
 	## from far away or up high the target is pointed out, up close it is not needed
 	if d < 26.0 or player.looking_closer:
 		Events.callout.emit(mark, words, "gold", 0.6)
+
+
+## In the first minute the wet sheet comes before the goal: until Ilo has run
+## through it, it is the only thing pointed out.
+func _dye_first() -> bool:
+	if _first == null or player.coat.dye != Dye.NONE:
+		return false
+	var goal := runner.target()
+	var best: Cloth = null # of the sheets here, the one on the way
+	for s: Cloth in city.cloths():
+		if s.wet and s.kind == "sheet" and s.size.x > 1.2 and s.centre().distance_to(player.global_position) < 8.0 \
+				and (best == null or s.centre().distance_to(goal) < best.centre().distance_to(goal)):
+			best = s
+	if best == null:
+		return false
+	Events.callout.emit(best, "Wet %s: run through it" % Dye.label(best.dye), "gold", 0.6)
+	return true
 
 
 func tell(id: String, node: Node3D, text: String, kind := "info", seconds := 3.5) -> void:
@@ -98,8 +126,12 @@ func tell(id: String, node: Node3D, text: String, kind := "info", seconds := 3.5
 
 func _lessons() -> void:
 	var c := player.coat
+	if _first != null:
+		if c.dye != Dye.NONE and Quarter.dye(Quarter.at(player.global_position)) == c.dye:
+			tell("belong", player, "%s coat, %s quarter: now you belong" % [Dye.label(c.dye).capitalize(), Dye.label(c.dye)], "gold", 4.0)
+		return
 	for s: Cloth in player.near(&"cloth"):
-		if s.wet and s.kind == "sheet" and s.size.x > 1.2 and s.centre().distance_to(player.global_position) < 9.0:
+		if s.wet and s.dye != c.dye and s.kind == "sheet" and s.size.x > 1.2 and s.centre().distance_to(player.global_position) < 9.0:
 			tell("wet", s, "Wet %s: run through it" % Dye.label(s.dye), "gold")
 			if c.is_wet() and c.dye in Dye.PRIMARIES and s.dye != c.dye and s.dye in Dye.PRIMARIES:
 				tell("mix%d%d" % [c.dye, s.dye], s, "Now, still wet: %s" % Dye.label(Dye.mix(c.dye, s.dye)), "gold")

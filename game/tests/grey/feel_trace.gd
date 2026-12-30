@@ -5,6 +5,7 @@ extends Node
 ##       [--shot=/tmp/a.png@12.5]  (drop --headless for pictures)
 ##       [--tour=0]  run for fun over the roofs of a quarter (0 yellow, 1 red,
 ##       2 blue, 3 green), always to the next roof that is a fair way off
+##       [--sharp]  with good timing on lines and landings
 ##       [--plain]  without the speed that a chain of moves gives
 ## Without a job the bot runs the grey course. Nobody touches the look stick, so
 ## the camera is judged on what it does by itself.
@@ -20,7 +21,9 @@ var _rig: CameraRig
 var _over: Callable
 var _t := 0.0
 var _tour := -1
+var _roofs: RoofTour
 var _plain := false
+var _sharp := false
 
 
 func _ready() -> void:
@@ -34,6 +37,7 @@ func _ready() -> void:
 			"day": _cfg[k] = int(v)
 			"tour": _tour = int(v)
 			"plain": _plain = true
+			"sharp": _sharp = true
 			"shot": _shots.append([v.get_slice("@", 0), float(v.get_slice("@", 1))])
 	if not _shots.is_empty(): # software rendering is slow: draw only what is kept
 		get_window().disable_3d = true
@@ -76,7 +80,9 @@ func _city() -> void:
 	_over = func() -> bool: return p.runner.finished or p.bot.gave_up != ""
 	if _tour >= 0:
 		p.runner.set_physics_process(false)
-		p.player.driver = RoofTour.make(p, _tour)
+		_roofs = RoofTour.make(p, _tour)
+		_roofs.sharp = _sharp
+		p.player.driver = _roofs
 		_over = func() -> bool: return false
 
 
@@ -96,6 +102,8 @@ func _run() -> void:
 	f.store_string("\n".join(_rows))
 	f.close()
 	print("feel: %.1f s, %d rows" % [_t, _rows.size() - 1])
+	if _roofs != null:
+		print("tour: timed %s of %s" % [_roofs.paid, _roofs.chances])
 	get_tree().quit()
 
 
