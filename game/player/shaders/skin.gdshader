@@ -1,10 +1,9 @@
 shader_type spatial;
-render_mode diffuse_burley, specular_schlick_ggx;
+render_mode diffuse_lambert_wrap, specular_schlick_ggx;
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap_anisotropic;
-uniform float scatter = 0.35;
 instance uniform float wetness : hint_range(0.0, 1.0), instance_index(0) = 0.0;
 instance uniform vec4 look_skin : instance_index(13) = vec4(1.0, 1.0, 1.0, 255.0); // see CharacterVisual.vary()
 
@@ -32,7 +31,7 @@ void fragment() {
 	vec3 warm = mix(vec3(1.0, 0.92, 0.84), a / max(dot(a, vec3(0.3, 0.59, 0.11)), 0.01), 0.75); // skin's own hue, or it looks ashen
 	ALBEDO += warm * (0.050 * up * up * up + 0.075 * rim * (0.35 + 0.65 * up)) * open * mix(0.25, 1.0, dark);
 	SPECULAR *= mix(1.0, 1.1, dark);
-	SSS_STRENGTH = scatter;
-	// Light bleeding through thin parts keeps the shaded side from going grey.
+	// The light wraps round and thin parts let it through reddish. SSS_STRENGTH would do it
+	// too, but makes Godot build a second set of every shader in the game.
 	BACKLIGHT = a * vec3(0.34, 0.12, 0.07);
 }
