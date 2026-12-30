@@ -86,7 +86,6 @@ static func _overhead(k: LayoutKit) -> void:
 	k.climb("y29", E, 74.5, "ladder", 0.8)
 	k.climb("y33", E, 90, "trellis", 1.6, {"green": "ivy_a"})
 	# up the two lookout towers from the roofs beside them
-	k.climb("y8", O, 42, "ladder", 0.8, {"base": 6.4})
 	k.climb("y30", N, 76.5, "ladder", 0.8)
 	# beams across the wide streets
 	k.beam("y4", "y13", 23.0)

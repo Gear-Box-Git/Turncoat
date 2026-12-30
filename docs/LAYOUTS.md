@@ -30,7 +30,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `lines` | `{a, b, cloths, swing?}` | `cross`, `roof_line`, `line`, `swing` |
 | `banners` | `{top, bottom, normal, w, dye, days?}` | `banner(id, side, at, w, dye, days)` |
 | `awnings` | `{pos, side, w, depth, striped, dye}` | `awning(id, side, at, w)` |
-| `climbs` | `{kind trellis/net/ladder, pos, side, size, building, green}`; `green` is ivy or vine | `climb(id, side, at, kind, w)`; `way_up(low, high, at, kind, w)` lays a beam from a low roof and hangs the climb at its far end |
+| `climbs` | `{kind trellis/net/ladder, pos, side, size, building, green}`; `green` is ivy or vine. The city ties a striped white cloth to each: only these three shapes mean "climb", so never use them for looks, and give each a place to stand at both ends | `climb(id, side, at, kind, w)`; `way_up(low, high, at, kind, w)` lays a beam from a low roof and hangs the climb at its far end |
 | `stalls` | `{kind a/b/c, pos, yaw, dye, awning}` | `stall(kind, x, z, yaw)` |
 | `props` | `{kind, pos, yaw, dye?, scale?, n?, h?, solid?}`; `kind` is any kit piece name, or `pole pier hedge glasshouse ship rowboat crane mast pergola fountain` which also build their own colliders | `prop`, `on_roof` |
 | `life` | `{kind, at}` with `kind` `gull` (a perch; two in five start free), `bee` or `butterfly` (`n`, `wide`), `drip` (`fall`), `smoke` or `hoist`. All of it keeps still when camera shake is off | none |
