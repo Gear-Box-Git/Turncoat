@@ -5,6 +5,10 @@ on:
   pull_request:
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -24,6 +28,6 @@ jobs:
           fi
           echo "$HOME/godot" >> "$GITHUB_PATH"
       - name: Import
-        run: godot --headless --path game --import
+        run: godot --headless --path game --import || godot --headless --path game --import
       - name: Test
-        run: godot --headless --path game -s res://tests/run.gd
+        run: godot --headless --fixed-fps 60 --path game -s res://tests/run.gd -- --shard=${{ matrix.shard }}/4
