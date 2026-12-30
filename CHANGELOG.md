@@ -5,6 +5,8 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Windows with rooms behind them: curtains, furniture, a pot or a cat on the sill, the sky in the upper panes, and at night some lit, each by its own lamp.
+- Houses that stand in the ground: stone gutters, base courses, worn doorsteps, weeds, dirt along the walls and hollows that fill with rain.
 - The coat: wet cloth dyes it, two primaries mix, and dye drains with pace and rain.
 - Parkour movement: vaults, climbs, wall runs, line swings, banner slides, awnings and rolls.
 - Coats and skirts lie over the legs, hands and feet hold on to what they climb, dye wicks up from the hem, and Ilo's coat darkens in rain.
