@@ -133,6 +133,49 @@ func test_calls() -> void:
 	check(c.player.current_animation == "talk_a", "cheap figures play")
 
 
+## Where a joint is after every modifier, a few frames on.
+func _final(v: CharacterVisual, bone: String) -> Transform3D:
+	var out := {}
+	var note := func() -> void: out.at = v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v.skeleton.find_bone(bone))
+	for i in 30:
+		await get_tree().physics_frame
+		await get_tree().process_frame
+	v.skeleton.skeleton_updated.connect(note)
+	for i in 3:
+		await get_tree().process_frame
+	v.skeleton.skeleton_updated.disconnect(note)
+	return out.at
+
+
+func test_hands_turn_to_what_they_hold() -> void:
+	var v := _made("ilo")
+	v.play(&"hang", 0.0)
+	var lip := Vector3(0.2, 1.8, -0.34)
+	for side in 2:
+		var at := lip * Vector3(1.0 if side == 1 else -1.0, 1, 1)
+		var w := v.hand_pose(side, at, Vector3.UP, Vector3.FORWARD, 0.11, 0.015)
+		v.hand_ik(w if side == 0 else null, w if side == 1 else null, Vector3(62, 6, 4))
+		var name_: String = ["Left", "Right"][side]
+		var got := await _final(v, name_ + "Hand")
+		near(got.origin.distance_to(w.origin), 0.0, 0.004, name_ + " wrist")
+		near(rad_to_deg(got.basis.get_rotation_quaternion().angle_to(w.basis.get_rotation_quaternion())), 0.0, 2.0, name_ + " attitude")
+		var tip := await _final(v, name_ + "Middle3")
+		check(tip.origin.z < at.z - 0.02 and absf(tip.origin.y - at.y) < 0.04, "%s fingers lie over the lip: %s" % [name_, tip.origin - at])
+	v.clear_ik()
+
+
+func test_feet_stand_on_a_wall() -> void:
+	var v := _made("ilo")
+	v.play(&"hang", 0.0)
+	var at := Vector3(0.12, 0.35, -0.40)
+	v.foot_pin(null, v.foot_pose(1, at, Vector3(0, 0.8, -0.6), Vector3(0, -0.6, -0.8)))
+	var toes := await _final(v, "RightToeBase")
+	near((toes * Vector3(0, -0.027, 0)).distance_to(at), 0.0, 0.006, "the ball of the foot is on the wall")
+	v.foot_pin(null, null)
+	await _final(v, "RightFoot")
+	near(v._foot_hold[1], 0.0, 0.001, "and lets go")
+
+
 func test_warden_helmet_comes_off() -> void:
 	var v := _made("warden")
 	var h := v.find_child("Helmet", true, false) as Node3D

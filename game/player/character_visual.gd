@@ -29,6 +29,7 @@ var player: AnimationPlayer
 var info: Dictionary
 var helmet: MeshInstance3D ## wardens: a rigid mesh on the head that may be knocked off, else null
 var foot_ik := true ## set false to keep feet as the clip has them; clips in AIRBORNE do so anyway
+var hand_rate := 7.0 ## how fast hand_ik takes over, per second
 var wind := Vector3.ZERO ## world space, moves coat tails and scarf
 
 static var _mats: Dictionary = {} ## shared per character, so crowds batch
@@ -45,6 +46,10 @@ var _hand_want: Array[float] = [0.0, 0.0]
 var _foot: Array[TwoBoneIK3D] = []
 var _foot_target: Array[Marker3D] = []
 var _foot_lift: Array[float] = [0.0, 0.0]
+var _foot_pin: Array = [null, null] ## Transform3D of an ankle on a wall or rung, else null
+var _foot_hold: Array[float] = [0.0, 0.0]
+var _grip: GripPose
+var _brace: Brace
 var _debt := 0.0
 var _phase_seed := 0.0
 
@@ -170,7 +175,7 @@ func _process(delta: float) -> void:
 	_springs.external_force = skeleton.global_basis.orthonormalized().inverse() * wind
 	_face.active = near
 	for i in 2:
-		var inf := move_toward(_hand[i].influence, _hand_want[i], delta * 7.0)
+		var inf := move_toward(_hand[i].influence, _hand_want[i], delta * hand_rate)
 		_hand[i].influence = inf
 		_hand[i].active = inf > 0.001
 
@@ -184,6 +189,12 @@ func _physics_process(delta: float) -> void:
 		var side: String = ["Left", "Right"][i]
 		var bone := skeleton.find_bone(side + "Foot")
 		var at := skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		if _foot_pin[i] != null or _foot_hold[i] > 0.0:
+			_foot_hold[i] = move_toward(_foot_hold[i], 0.0 if _foot_pin[i] == null else 1.0, delta * 9.0)
+			_foot_lift[i] = 0.0
+			_foot[i].active = _foot_hold[i] > 0.0
+			_foot[i].influence = _foot_hold[i] if _foot[i].active else 1.0
+			continue
 		var want := 0.0
 		if on:
 			var base := Vector3(at.x, global_position.y, at.z)
@@ -202,21 +213,75 @@ func _physics_process(delta: float) -> void:
 
 ## ---- hands, head, cloth ----------------------------------------------------
 
-## Pin hands to world positions; pass null to leave a hand to the clip.
-func hand_ik(left: Variant, right: Variant) -> void:
+## Pin hands to the world; pass null to leave a hand to the clip. A Vector3 places
+## the wrist alone. A Transform3D from hand_pose() also turns the hand, and `bend`
+## then bends the three joints of every finger, in degrees from the open hand.
+func hand_ik(left: Variant, right: Variant, bend := Vector3(20, 25, 15)) -> void:
 	if cheap:
 		return
+	_grip.bend = bend
 	for i in 2:
 		var v: Variant = left if i == 0 else right
 		_hand_want[i] = 0.0 if v == null else 1.0
+		if v != null:
+			_grip.turned[i] = v is Transform3D
 		if v is Transform3D:
-			_hand_target[i].global_position = (v as Transform3D).origin
+			_hand_target[i].global_transform = v
 		elif v is Vector3:
 			_hand_target[i].global_position = v
 
 
 func clear_ik() -> void:
 	_hand_want = [0.0, 0.0]
+
+
+## Wrist transform (world) that puts the palm at `at`. `fingers` and `palm` are the
+## directions they point; `along` is how far from the wrist towards the knuckles
+## (0.11 m) the contact lies, `lift` how far the hand's middle stays off it.
+func hand_pose(side: int, at: Vector3, fingers: Vector3, palm: Vector3, along := 0.06, lift := 0.016) -> Transform3D:
+	var f := _grip.reach[side]
+	var b := _frame(fingers, palm) * _frame(f, _grip.palm[side]).transposed()
+	return Transform3D(b, at - fingers.normalized() * along - (b * _grip.palm[side]) * lift)
+
+
+## Pin feet with ankle transforms from foot_pose(); null leaves a foot to the clip.
+func foot_pin(left: Variant, right: Variant) -> void:
+	if cheap:
+		return
+	_foot_pin = [left, right]
+	for i in 2:
+		if _foot_pin[i] != null:
+			_foot_target[i].global_transform = _foot_pin[i]
+
+
+## Bend the back forwards and to the left on top of the clip, in radians, to bring
+## a shoulder within reach of what its hand rests on.
+func brace(forward: float, left := 0.0) -> void:
+	if not cheap:
+		_brace.to = Vector2(forward, left)
+
+
+## Ankle transform (world) with the ball of the foot at `at`, toes pointing along
+## `toes` and the sole facing `sole`.
+func foot_pose(side: int, at: Vector3, toes: Vector3, sole: Vector3) -> Transform3D:
+	var b := _frame(-toes, -sole)
+	b = Basis(b.y.cross(b.x), b.y, b.x) # x right, y out of the instep, z to the heel
+	var name_: String = ["Left", "Right"][side]
+	var ball := skeleton.get_bone_global_rest(skeleton.find_bone(name_ + "ToeBase")).origin
+	var ankle := skeleton.get_bone_global_rest(skeleton.find_bone(name_ + "Foot")).origin
+	return Transform3D(b, at - b * (Vector3(ball.x, 0.0, ball.z) - ankle))
+
+
+## Where the clip has a joint, in the world, before any IK.
+func joint_at(bone: String) -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
+
+
+## Orthonormal axes: x along a, y the part of b square to it.
+static func _frame(a: Vector3, b: Vector3) -> Basis:
+	var x := a.normalized()
+	var y := (b - x * b.dot(x)).normalized()
+	return Basis(x, y, x.cross(y))
 
 
 ## Turn the head towards a world position, or pass null to stop.
@@ -254,6 +319,8 @@ func _add_modifiers() -> void:
 	_look.active = false
 	_face = FaceLife.new()
 	skeleton.add_child(_face)
+	_brace = Brace.new()
+	skeleton.add_child(_brace)
 	for i in 2:
 		var side: String = ["Left", "Right"][i]
 		_hand_target.append(_marker())
@@ -261,6 +328,9 @@ func _add_modifiers() -> void:
 		_hand[i].influence = 0.0
 		_foot_target.append(_marker())
 		_foot.append(_limb(side + "UpLeg", side + "Leg", side + "Foot", _foot_target[i], Vector3(-0.12 if i == 0 else 0.12, 0.0, -1.0)))
+	_grip = GripPose.new()
+	skeleton.add_child(_grip)
+	_grip.setup(self)
 	if info.chains:
 		var follow := CoatFollow.new()
 		follow.face = _face
@@ -329,6 +399,104 @@ func _capsule(a: String, b: String, r: float) -> void:
 	c.height = d.length() + r
 	c.position_offset = d * 0.5
 	c.rotation_offset = Quaternion(Vector3.UP, d.normalized())
+
+
+## See brace(). Runs before the arms are solved.
+class Brace extends SkeletonModifier3D:
+	var to := Vector2.ZERO
+	var _now := Vector2.ZERO
+
+	func _process_modification_with_delta(delta: float) -> void:
+		_now = _now.move_toward(to, delta * 5.0)
+		if _now.length() < 0.001:
+			return
+		var sk := get_skeleton()
+		for b: String in ["LowerBack", "Spine"]:
+			var i := sk.find_bone(b)
+			sk.set_bone_pose_rotation(i, Quaternion.from_euler(Vector3(-_now.x, 0.0, _now.y) * 0.5) * sk.get_bone_pose_rotation(i))
+		var h := sk.find_bone("Head") # eyes stay ahead
+		sk.set_bone_pose_rotation(h, Quaternion.from_euler(Vector3(_now.x, 0.0, -_now.y) * 0.6) * sk.get_bone_pose_rotation(h))
+
+
+## Turns hands and feet to what they hold, after IK has put them there.
+class GripPose extends SkeletonModifier3D:
+	const FINGERS: Array[String] = ["Index", "Middle", "Ring", "Pinky"]
+	var bend := Vector3.ZERO
+	var turned: Array[bool] = [false, false]
+	var reach: Array[Vector3] = [] ## rest direction wrist to knuckles
+	var palm: Array[Vector3] = [] ## rest direction out of the palm
+	var _v: CharacterVisual
+	var _arm: Array[PackedInt32Array] = [] ## forearm, twist, hand per side
+	var _tips: Array[PackedInt32Array] = []
+	var _axis: Array[Vector3] = [] ## along the forearm
+	var _feet: Array[PackedInt32Array] = [] ## shin, foot, toes
+
+	func setup(v: CharacterVisual) -> void:
+		_v = v
+		var sk := v.skeleton
+		for i in 2:
+			var s: String = ["Left", "Right"][i]
+			var at := func(b: String) -> Vector3: return sk.get_bone_global_rest(sk.find_bone(s + b)).origin
+			_arm.append(PackedInt32Array([sk.find_bone(s + "ForeArm"), sk.find_bone(s + "ForeArmTwist"), sk.find_bone(s + "Hand")]))
+			_feet.append(PackedInt32Array([sk.find_bone(s + "Leg"), sk.find_bone(s + "Foot"), sk.find_bone(s + "ToeBase")]))
+			var tips := PackedInt32Array()
+			for f in FINGERS:
+				for k in 3:
+					tips.append(sk.find_bone("%s%s%d" % [s, f, k + 1]))
+			_tips.append(tips)
+			reach.append((at.call("Middle1") - at.call("Hand") as Vector3).normalized())
+			palm.append(reach[i].cross(at.call("Index1") - at.call("Pinky1")).normalized() * (1.0 if i == 0 else -1.0))
+			_axis.append((at.call("Hand") - at.call("ForeArm") as Vector3).normalized())
+
+	## TwoBoneIK3D is a frame behind when the body moves (38 mm at climbing speed):
+	## open or close the elbow or knee, then swing the limb, to end on the target.
+	func _settle(sk: Skeleton3D, root: int, mid: int, end: int, to: Vector3, w: float) -> void:
+		var a := sk.get_bone_global_pose(root).origin
+		var b := sk.get_bone_global_pose(mid).origin
+		var c := sk.get_bone_global_pose(end).origin
+		to = c.lerp(to, w)
+		if to.distance_to(c) < 0.0005:
+			return
+		var la := a.distance_to(b)
+		var lb := b.distance_to(c)
+		var d := clampf(a.distance_to(to), absf(la - lb) + 0.01, (la + lb) * 0.9995)
+		var axis := (a - b).cross(c - b)
+		if axis.length() > 0.00001:
+			var want := acos(clampf((la * la + lb * lb - d * d) / (2.0 * la * lb), -1.0, 1.0))
+			_swing(sk, mid, Quaternion(axis.normalized(), want - (a - b).angle_to(c - b)))
+			c = sk.get_bone_global_pose(end).origin
+		_swing(sk, root, Quaternion((c - a).normalized(), (to - a).normalized()))
+
+	func _swing(sk: Skeleton3D, bone: int, by: Quaternion) -> void:
+		var up := sk.get_bone_global_pose(sk.get_bone_parent(bone)).basis.get_rotation_quaternion()
+		sk.set_bone_pose_rotation(bone, (up.inverse() * by * up * sk.get_bone_pose_rotation(bone)).normalized())
+
+	func _process_modification_with_delta(_delta: float) -> void:
+		var sk := get_skeleton()
+		var home := sk.global_basis.orthonormalized().inverse()
+		for i in 2:
+			var w := _v._hand[i].influence
+			if w > 0.001 and turned[i]:
+				var want := (home * _v._hand_target[i].global_basis.orthonormalized()).get_rotation_quaternion()
+				var a := _arm[i]
+				_settle(sk, sk.get_bone_parent(a[0]), a[0], a[2], sk.to_local(_v._hand_target[i].global_position), w)
+				var rel := sk.get_bone_global_pose(a[0]).basis.get_rotation_quaternion().inverse() * want
+				# The forearm takes half of the turn, or the wrist would wring.
+				var turn := Quaternion(_axis[i], 0.55 * wrapf(2.0 * atan2(Vector3(rel.x, rel.y, rel.z).dot(_axis[i]), rel.w), -PI, PI))
+				sk.set_bone_pose_rotation(a[1], sk.get_bone_pose_rotation(a[1]).slerp(turn, w))
+				sk.set_bone_pose_rotation(a[2], sk.get_bone_pose_rotation(a[2]).slerp(turn.inverse() * rel, w))
+				var hinge := reach[i].cross(palm[i]).normalized()
+				for k in _tips[i].size():
+					var q := Quaternion(hinge, deg_to_rad(bend[k % 3]))
+					sk.set_bone_pose_rotation(_tips[i][k], sk.get_bone_pose_rotation(_tips[i][k]).slerp(q, w))
+			w = _v._foot_hold[i]
+			if w > 0.001:
+				var want := (home * _v._foot_target[i].global_basis.orthonormalized()).get_rotation_quaternion()
+				var f := _feet[i]
+				_settle(sk, sk.get_bone_parent(f[0]), f[0], f[1], sk.to_local(_v._foot_target[i].global_position), w)
+				var rel := sk.get_bone_global_pose(f[0]).basis.get_rotation_quaternion().inverse() * want
+				sk.set_bone_pose_rotation(f[1], sk.get_bone_pose_rotation(f[1]).slerp(rel, w))
+				sk.set_bone_pose_rotation(f[2], sk.get_bone_pose_rotation(f[2]).slerp(Quaternion.IDENTITY, w))
 
 
 ## Blinks and small eye movements, which is most of what makes a face look awake.
