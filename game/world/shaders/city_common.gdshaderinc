@@ -174,9 +174,11 @@ Surf special_surf(int l, vec2 uv, vec2 raw, vec3 tint, float seed, int pat, vec3
 		o.col = mix(tint, o.col, 0.45) * mix(0.9, 1.05, texture(t_noise, uv / 4.0).r);
 		o.rough = 0.6;
 	} else if (l == L_LAMP) {
-		o.col = vec3(0.82, 0.78, 0.66) * tint;
-		o.rough = 0.25;
-		o.emit = tint * vec3(1.0, 0.62, 0.27) * (night * 5.0 + 0.12);
+		// by day a dim old pane with the lamp just showing behind it
+		float smear = texture(t_noise, raw * 1.3 + seed * 3.0).g;
+		o.col = mix(vec3(0.022, 0.030, 0.030), vec3(0.085, 0.090, 0.078), smear) * mix(vec3(1.0), tint, 0.5);
+		o.rough = 0.07 + 0.22 * smear;
+		o.emit = tint * vec3(1.0, 0.62, 0.27) * (night * 5.0 + 0.05);
 	}
 	return o;
 }

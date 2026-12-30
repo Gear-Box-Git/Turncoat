@@ -41,7 +41,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `flows` | `{from, to, quarter, weight}` foot traffic | `flow` |
 | `markers` | `id -> {pos, yaw (radians)}` | `marker` |
 | `perches` | positions to look from; also markers | `perch(id, building)` |
-| `variants` | weather name or day index -> `{key: [extra entries]}`, added to the lists above. Supported, not used yet | |
+| `variants` | day index (`0`..`2`) or weather name -> `{key: [extra entries]}`, added to the lists above. Blue and green use it by day index, through `_day` in their layout files. City looks for the day's weather name first and uses the index only if that name is missing, so an entry for `"dusk"` replaces the index entry of every dusk day: use one kind per layout. Only lists can be extended, not `markers`. The layout tests read the lists without variants, so run the jobs of each day too |
 
 `jobs.gd` holds what the missions add (ladders that are always there, and one layout per job). It may also use:
 

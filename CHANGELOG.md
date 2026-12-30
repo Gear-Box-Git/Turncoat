@@ -14,3 +14,4 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Original score, sound and voices.
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
 - Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.
+- Water with depth, glints and foam at the quay, a cheaper version for low settings, planked boats that rock at anchor, and lawns with worn paths, clover and long grass.

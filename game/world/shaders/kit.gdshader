@@ -3,14 +3,24 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // Kit pieces in MultiMeshes. INSTANCE_CUSTOM = linear paint colour, seed.
 // COLOR.a says how much of the paint a face takes; UV2.x is the layer.
 #include "city_common.gdshaderinc"
+#include "shore.gdshaderinc"
 
 uniform int pattern_id = 0;
+uniform float rock = 0.0; // boats: how far they roll, in radians
 varying vec3 wpos;
 varying vec3 wnorm;
 varying flat int layer;
 varying flat vec4 inst;
 
 void vertex() {
+	if (rock > 0.0) {
+		vec3 o = MODEL_MATRIX[3].xyz;
+		float at = TIME + o.x * 1.7 + o.z * 0.9;
+		float r = sin(at * 1.05) * rock, q = sin(at * 0.71 + 1.3) * rock * 0.45;
+		mat3 m = mat3(vec3(cos(r), sin(r), 0.0), vec3(-sin(r), cos(r), 0.0), vec3(0.0, 0.0, 1.0)) * mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(q), sin(q)), vec3(0.0, -sin(q), cos(q)));
+		VERTEX = m * VERTEX + vec3(0.0, sin(at * 0.83) * 0.035, 0.0);
+		NORMAL = m * NORMAL;
+	}
 	layer = int(UV2.x + 0.5);
 	inst = INSTANCE_CUSTOM;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -43,6 +53,9 @@ void fragment() {
 		o.rough = 0.3;
 	} else {
 		o = special_surf(layer, uv, uv, tint, inst.a, 1, wpos);
+	}
+	if (rock == 0.0) {
+		tide(o, wpos);
 	}
 	if (wetness > 0.0) {
 		wet_surf(o, wpos, normalize(wnorm).y);
