@@ -52,5 +52,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - The first ten minutes explain themselves: one key at a time on the first roof, a wet sheet on the way to the first goal, and a laundry that shows only what a new player can use.
 - Oda never raises the alarm on Ilo, and people in the street keep quiet while the story is being told.
 - Dangers you can hear can be seen too: a pail over a warden about to throw, footprints for one running up from behind, and a coat meter that blinks when the coat is about to set.
+- The practice yard says which key to press and points to the nearest place to try each move.
+- The first time you are caught, turn a new colour or could use the flask, one line says what to do. Signs never double up, and never point to cloth that would give you away.
 - The game no longer hangs now and then while closing.
 - Saves look after themselves: two running copies cannot overwrite each other, a file that cannot be opened is put aside, and the game says so whenever something had to be rescued.
