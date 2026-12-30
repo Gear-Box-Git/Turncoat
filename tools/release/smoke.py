@@ -85,18 +85,19 @@ def main():
         def as_shipped(when):
             """With nothing beside it. It is closed at several moments, because
             what is left open depends on when a player quits."""
-            for frames in (20, 60, 120, 300):
+            for frames in (1, 5, 10, 15, 20, 30, 40, 50, 60, 80, 100, 120, 160, 200, 300):
                 r = subprocess.run([binary(app), "--headless", "--verbose", "--quit-after", str(frames)], cwd=tmp, env=env,
                                    timeout=LIMIT, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                    encoding="utf-8", errors="replace")
                 said = (r.stdout + r.stderr).splitlines()
                 bad = [x.strip() for x in said if "ERROR" in x]
+                waited = " ".join(x.strip() for x in said if "TitleCity: " in x)
                 what = f"as shipped, {when}, closed after {frames} frames"
                 if r.returncode or bad:
                     # --verbose names what was still held when the game closed.
                     left = [x.strip() for x in said if "still in use:" in x or "Leaked instance:" in x]
                     failed.append(f"{what}: exit {r.returncode}\n    " + "\n    ".join(bad[:10] + left[:60]))
-                print(f"{'FAIL' if r.returncode or bad else 'ok  '} {what}", flush=True)
+                print(f"{'FAIL' if r.returncode or bad else 'ok  '} {what} {waited}", flush=True)
 
         as_shipped("new computer")
         shutil.rmtree(tmp / "home")
