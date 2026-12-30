@@ -187,10 +187,12 @@ static func _orange_lane(k: LayoutKit) -> void:
 	k.cross("r10", "r12", -58.0, "low", [[Dye.YELLOW, DAILY]], {"w": 3.0})
 
 
+## Yellow next to the red on a flat roof, where nobody watches a coat change.
 static func _letter_writer(k: LayoutKit, _day: int) -> Dictionary:
-	_orange_lane(k)
+	k.roof_line("r5", "x", 36.8, [[Dye.YELLOW, DAILY]], {"t": 0.3})
 	_box(k, Vector3(-67.4, 9.72, 58.4), Vector3(1.5, 0.24, 1.5), CityShell.PLANK, Color(0.42, 0.33, 0.26))
 	k.marker("jail_hatch", Vector3(-67.4, 9.84, 58.4), 0.0)
+	k.marker("jail_roof", Vector3(-68.9, 9.6, 59.4), PI)
 	k.marker("jail_floor", Vector3(-67.8, 0, 59.4), PI * 0.5)
 	k.marker("cell_latch", Vector3(-71.0, 1.2, 57.1), 0.0)
 	k.marker("cell_front", Vector3(-71.0, 0, 58.3), 0.0)
