@@ -52,6 +52,40 @@ func test_one_of_each_shows_every_shader() -> void:
 		g.free()
 
 
+## Each quarter has its own mix, and nobody hides the dye under white and grey.
+func test_every_quarter_dresses_its_own_way() -> void:
+	var sleeves: Array[int] = [0, 0, 0, 0]
+	var shawls: Array[int] = [0, 0, 0, 0]
+	for q in 4:
+		for i in 6:
+			var bake := PoseBake.of(NpcLook.FOLK[i], self)
+			for k in 20:
+				var p := bake.person(i + k * 6, NpcLook.HABITS[q])
+				var bits := int((p[&"look_skin"] as Vector4).w)
+				var bare := bits >> 10 & 1
+				var shawl := bits >> 4 & 1
+				sleeves[q] += bare
+				shawls[q] += shawl
+				check(bare + shawl < 2, "a shawl and white sleeves")
+				check(bare == 0 or (p[&"look_cloth"] as Vector4).w == 1.0, "a white apron and white sleeves")
+	check(sleeves[Quarter.GREEN] > sleeves[Quarter.RED] * 2, "sleeves up in the gardens: %s" % [sleeves])
+	check(shawls[Quarter.RED] > shawls[Quarter.GREEN], "shawls in the courts: %s" % [shawls])
+	print("     sleeves %s, shawls %s of 120" % [sleeves, shawls])
+
+
+func test_who_moves_dresses_like_the_others() -> void:
+	var l := NpcLook.new()
+	l.build("folk_a", Dye.YELLOW, 7)
+	eq(l.wear(), NpcLook.HABITS[Quarter.YELLOW])
+	l.fitted = true
+	l.settle(Quarter.YELLOW)
+	check(l.fitted, "nothing to change at home")
+	l.settle(Quarter.GREEN)
+	eq(l.wear(), NpcLook.HABITS[Quarter.GREEN])
+	check(not l.fitted, "chosen again")
+	l.free()
+
+
 func _through(v: Vector3, eye: int) -> Vector3:
 	var r: Array = EYES[eye]
 	return Vector3(v.dot(r[0]), v.dot(r[1]), v.dot(r[2]))

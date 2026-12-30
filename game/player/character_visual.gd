@@ -30,6 +30,7 @@ const HAIRS: Array[Vector3] = [Vector3(0.016, 0.011, 0.009), Vector3(0.045, 0.02
 	Vector3(0.30, 0.19, 0.085), Vector3(0.42, 0.41, 0.39)]
 const TINTS: Array[Vector3] = [Vector3(1.0, 1.0, 1.0), Vector3(1.25, 0.95, 0.72), Vector3(0.72, 0.86, 1.15), Vector3(0.85, 1.05, 0.72),
 	Vector3(0.55, 0.55, 0.60), Vector3(1.45, 1.35, 1.20), Vector3(1.05, 0.72, 0.62)]
+const WEAR := Vector4(0.5, 0.5, 0.34, 0.4) ## how many have a shawl, the first cut of coat, shirt sleeves, a dyed apron
 const ACT_FAR := 10.0 ## faces and turning heads of crowd figures rest beyond this
 const SPRING_FAR := 14.0 ## springs and foot IK rest beyond this distance from the camera
 
@@ -666,7 +667,7 @@ func _instance_param(n: StringName, v: Variant) -> void:
 ## hair, headgear, shawl, apron and the colour of what is not dyed. It costs no
 ## draw calls: the shaders tint, and fold away what is not worn. Following numbers
 ## differ in most of it, so nobody stands beside a twin.
-func vary(n: int) -> void:
+func vary(n: int, wear := WEAR) -> void:
 	var tall := _spread(n, 0.618034)
 	var broad := _spread(n, 0.754878)
 	var h := lerpf(0.94, 1.06, tall)
@@ -692,22 +693,22 @@ func vary(n: int) -> void:
 		bits |= 1 << (hat + 1)
 		if not (hat == 0 and info.scarf_on_head):
 			bits |= 1 << 7
-	if info.shawl and _spread(n, 0.569840) < 0.5:
+	if info.shawl and _spread(n, 0.569840) < wear.x:
 		bits |= 1 << 4
 	if info.get("cuts", false):
-		if _spread(n, 0.445042) < 0.5:
+		if _spread(n, 0.445042) < wear.y:
 			bits |= 1 << 8
 		else:
 			bits = bits & ~(1 << 5) | 1 << 9 # the bib goes with the first cut's apron
-		if _spread(n, 0.285714) < 0.34:
-			bits |= 1 << 10 # a waistcoat over shirt sleeves
+		if _spread(n, 0.285714) < wear.z:
+			bits = bits & ~(1 << 4) | 1 << 10 # a waistcoat over shirt sleeves; with a shawl too, little dye would show
 	var tint := TINTS[(n * 4 + n / 7) % TINTS.size()]
 	if character == "warden":
 		tint = Vector3.ONE # a uniform
 	_instance_param(&"look_skin", Vector4(skin.x, skin.y, skin.z, bits))
 	var woven := _spread(n, 0.850651)
 	_instance_param(&"look_hair", Vector4(hair.x, hair.y, hair.z, 1.0 if character == "warden" or woven > 0.35 else lerpf(1.45, 1.8, woven / 0.35)))
-	_instance_param(&"look_cloth", Vector4(tint.x, tint.y, tint.z, 1.0 if _spread(n, 0.324718) < 0.4 else 0.0))
+	_instance_param(&"look_cloth", Vector4(tint.x, tint.y, tint.z, 1.0 if _spread(n, 0.324718) < wear.w or bits & 1 << 10 else 0.0))
 
 
 ## Evenly spread over 0..1 for n = 0, 1, 2 ...
