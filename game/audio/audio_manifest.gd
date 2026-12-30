@@ -104,6 +104,7 @@ const SOUNDS := {
 	"sfx/rope_creak": 4,
 	"sfx/run_low": 5,
 	"sfx/run_note": 11,
+	"sfx/run_timed": 2,
 	"sfx/run_trip": 3,
 	"sfx/scrape": 3,
 	"sfx/seal": 2,

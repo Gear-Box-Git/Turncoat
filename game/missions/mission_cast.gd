@@ -90,6 +90,8 @@ func add(d: Dictionary) -> Npc:
 		n.place(at)
 	if d.has("act"):
 		n.gesture = StringName(d.act)
+	if d.has("mood"):
+		n.look.mood(StringName(d.mood)) ## see Acting.MOODS
 	if d.get("model", "") == "oda":
 		n.sight_range = 0.01 # she is on your side: she never saw a thing
 	elif d.has("sight"):

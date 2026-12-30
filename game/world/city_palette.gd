@@ -5,8 +5,8 @@ extends RefCounted
 const WALLS := {
 	Quarter.YELLOW: ["d9bd94", "cda981", "d8b09a", "e9d8bc", "c6a27e", "dcc7a6", "d3a895", "e4d2b0"],
 	Quarter.RED: ["e6d2bc", "d49c88", "dfb8a2", "ece0ce", "c88f7a", "dcc6a6", "d9b48c"],
-	Quarter.BLUE: ["d6dad6", "9db6bd", "e4e0d4", "b0c5c4", "c6d0ce", "ddd0b8", "d8b8a0"],
-	Quarter.GREEN: ["e2dabf", "c6ccac", "e2cfa8", "d2c198", "b9c4a2", "e6dfce", "d8b594"],
+	Quarter.BLUE: ["d3d6cf", "86a6b2", "e2dccb", "9bb8b8", "b4c4c4", "d9c8a8", "d6a48c"],
+	Quarter.GREEN: ["dfd3ae", "b6bf94", "dcbf88", "ccb88e", "a5b48a", "e4dcc6", "d6a582"],
 }
 const SHUTTERS := {
 	Quarter.YELLOW: ["d9982a", "c98a24", "3c8784", "4d7da8", "e0a63a"],

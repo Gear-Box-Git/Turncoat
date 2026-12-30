@@ -252,6 +252,20 @@ func _window(f: Transform3D, x: float, y: float, style: String, dim: Vector2) ->
 	if rng.randf() < 0.13 and y > 1.5 and state != "closed":
 		var bloom: Color = [Color("e8d9e6"), Color("e2574c"), Color("f0b840"), Color("d982a8")][rng.randi() % 4]
 		batch.put(&"flower_box", f * Transform3D(Basis(), Vector3(x, y - 0.04, 0.17)), CityPalette.custom(bloom, rng.randf()))
+	else:
+		_on_sill(f * Transform3D(Basis(), Vector3(x, y, 0)), state)
+
+
+## Pots, or now and then a cat, on the ledge outside the glass. What comes up depends only on
+## the window's place, so nothing else about the house changes with it.
+func _on_sill(at: Transform3D, state: String) -> void:
+	var r := fposmod(sin(at.origin.dot(Vector3(12.9898, 78.233, 37.719))) * 43758.5453, 1.0)
+	if state in ["closed", "half"]:
+		return
+	if r < 0.17:
+		batch.put(&"sill_pots", at, CityPalette.custom([Color("e2574c"), Color("e8d9e6"), Color("d982a8")][int(r * 1000.0) % 3], r * 5.0))
+	elif r < 0.195:
+		batch.put(&"cat", at * Transform3D(Basis(Vector3.UP, r * 60.0).scaled(Vector3.ONE * 0.85), Vector3(0.1, 0, 0.03)), CityPalette.custom([Color("c07a3a"), Color("3a3634"), Color("cfc4b2")][int(r * 1000.0) % 3], r))
 
 
 func _bands() -> void:

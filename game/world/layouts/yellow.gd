@@ -267,6 +267,7 @@ static func _mark(k: LayoutKit, building: String, make: String, opt := {}) -> vo
 
 static func _landmarks(k: LayoutKit) -> void:
 	_mark(k, "y8", "noon_tower")
+	_mark(k, "y30", "scarecrow")
 	_mark(k, "y23", "well_canopy", {"at": Vector3(50, 0, 50)})
 	_mark(k, "y23", "drying_screen", {"at": Vector3(57.4, 0, 59.4), "yaw": 45.0})
 	_mark(k, "y2", "gate", {"at": Vector3(50, 0, 4.6), "yaw": 0.0, "w": 8.0})
