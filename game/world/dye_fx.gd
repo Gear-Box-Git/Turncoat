@@ -5,9 +5,15 @@ extends Node3D
 
 const MAX_STAINS := 420
 const STAIN_LIFE := 45.0
+const BURSTS := 6 ## splashes in the air at once that each fly their own way
 
 static var _drop_mesh: Mesh
 static var _drop_mats := {}
+## How the drops fly. Kept, because Godot builds the shader of a ParticleProcessMaterial
+## again, 3 ms in the middle of a jump, each time the last one like it has gone.
+static var _hems := {} ## by width in quarter metres
+static var _bursts: Array[ParticleProcessMaterial] = []
+static var _burst := 0
 
 var _mm: MultiMesh
 var _next := 0
@@ -76,18 +82,17 @@ func drip(pos: Vector3, dye: int, velocity := Vector3.ZERO, normal := Vector3.UP
 
 ## Burst off a sheet, plus stains where the ground is.
 func splash(pos: Vector3, velocity: Vector3, dye: int, amount := 1.0) -> void:
-	var p := _drops(dye, int(46 * amount), 0.9)
+	if _bursts.size() < BURSTS:
+		_bursts.append(_flight(Vector3(0.35, 0.7, 0.35), 48.0, 0.8, 0.0))
+	_burst = (_burst + 1) % _bursts.size()
+	var m := _bursts[_burst]
+	m.direction = (velocity.normalized() + Vector3(0, 0.35, 0)).normalized()
+	m.initial_velocity_max = 2.2 + velocity.length() * 0.6
+	var p := _drops(dye, int(46 * amount), 0.9, m)
 	p.one_shot = true
 	p.explosiveness = 0.86
 	add_child(p)
 	p.global_position = pos
-	var m := p.process_material as ParticleProcessMaterial
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	m.emission_box_extents = Vector3(0.35, 0.7, 0.35)
-	m.direction = (velocity.normalized() + Vector3(0, 0.35, 0)).normalized()
-	m.spread = 48.0
-	m.initial_velocity_min = 0.8
-	m.initial_velocity_max = 2.2 + velocity.length() * 0.6
 	p.emitting = true
 	p.finished.connect(p.queue_free)
 	var space := get_world_3d().direct_space_state
@@ -100,14 +105,10 @@ func splash(pos: Vector3, velocity: Vector3, dye: int, amount := 1.0) -> void:
 
 ## Slow drips along the lower edge of a wet sheet.
 static func hem_drips(parent: Node3D, c: Cloth) -> GPUParticles3D:
-	var p := _drops(c.dye, maxi(3, int(c.size.x * 2.0)), 1.0)
-	var m := p.process_material as ParticleProcessMaterial
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	m.emission_box_extents = Vector3(c.size.x * 0.46, 0.02, 0.05)
-	m.direction = Vector3.DOWN
-	m.spread = 2.0
-	m.initial_velocity_min = 0.0
-	m.initial_velocity_max = 0.15
+	var wide := maxi(1, roundi(c.size.x * 4.0))
+	if not _hems.has(wide):
+		_hems[wide] = _flight(Vector3(wide * 0.25 * 0.46, 0.02, 0.05), 2.0, 0.0, 0.15)
+	var p := _drops(c.dye, maxi(3, int(c.size.x * 2.0)), 1.0, _hems[wide])
 	p.position.y = -c.size.y
 	p.visibility_range_end = 26.0
 	p.randomness = 1.0
@@ -115,18 +116,28 @@ static func hem_drips(parent: Node3D, c: Cloth) -> GPUParticles3D:
 	return p
 
 
-static func _drops(dye: int, n: int, life: float) -> GPUParticles3D:
-	var p := GPUParticles3D.new()
-	p.amount = maxi(1, n)
-	p.lifetime = life
-	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+static func _flight(box: Vector3, spread: float, slow: float, fast: float) -> ParticleProcessMaterial:
 	var m := ParticleProcessMaterial.new()
 	m.gravity = Vector3(0, -9.8, 0)
 	m.scale_min = 0.25
 	m.scale_max = 1.0
 	m.damping_min = 0.0
 	m.damping_max = 0.4
-	p.process_material = m
+	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m.emission_box_extents = box
+	m.direction = Vector3.DOWN
+	m.spread = spread
+	m.initial_velocity_min = slow
+	m.initial_velocity_max = fast
+	return m
+
+
+static func _drops(dye: int, n: int, life: float, flight: ParticleProcessMaterial) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = maxi(1, n)
+	p.lifetime = life
+	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+	p.process_material = flight
 	if _drop_mesh == null:
 		_drop_mesh = _tear()
 	p.draw_pass_1 = _drop_mesh
