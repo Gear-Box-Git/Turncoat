@@ -55,6 +55,11 @@ func can_interact(player: Node3D) -> bool:
 	return enabled and not done and (not data.get("fits", false) or (player as Player).coat.dye == int(data.needs.dye))
 
 
+## Nice to have: what the job needs comes before it, see Player.interact_target().
+func extra() -> bool:
+	return data.get("moment", false)
+
+
 func interact(_player: Node3D) -> void:
 	if enabled and not done:
 		used.emit(self)

@@ -33,7 +33,9 @@ func tick(dt: float) -> void:
 			p.facing = away.normalized()
 			p.leap(away.normalized() * 5.0 + UP * 4.9, &"wall")
 			return
-	var l := p.probe.ledge(feet, -_n, 0.4, T.REACH_UP, T.REACH_OUT, true)
+	# the lip he left may stick out further than the one above, and would be found first
+	var lo := maxf(0.4, _above - feet.y)
+	var l := p.probe.ledge(feet, -_n, lo, T.REACH_UP, T.REACH_OUT, true) if lo < T.REACH_UP else null
 	if l != null and l.edge.y > _above:
 		grab(l)
 		return
