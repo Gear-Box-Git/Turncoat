@@ -203,10 +203,9 @@ func _run_cues() -> RunCues:
 	r.box = MusicBox.new()
 	add_child(r.box)
 	r.box.play("yellow")
-	for i in 300:
+	var t0 := Time.get_ticks_msec() # by the clock: the files load in a thread, and frames can be very short
+	while (r.box.deck == null or r.box.deck.gain <= 0.9) and Time.get_ticks_msec() - t0 < 8000:
 		r.box.advance(STEP)
-		if r.box.deck and r.box.deck.gain > 0.9:
-			break
 		await get_tree().process_frame
 	return r
 
