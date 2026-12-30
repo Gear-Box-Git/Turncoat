@@ -26,8 +26,18 @@ func _init() -> void:
 func _ready() -> void:
 	get_tree().paused = true
 	page = Page.new()
-	page.closed.connect(resume)
+	page.closed.connect(_shut)
 	add_child(page)
+
+
+## The press that closes the menu must not also be a bow or a fall in play, so
+## the city waits until it is no longer news.
+func _shut() -> void:
+	if not page.leaving:
+		page.visible = false
+		for i in 2:
+			await get_tree().physics_frame
+	resume()
 
 
 func resume() -> void:
@@ -37,6 +47,8 @@ func resume() -> void:
 
 
 class Page extends UiScreen:
+	var leaving := false ## for good: a mission event follows at once
+
 	func _init() -> void:
 		scrim = 0.62
 
@@ -79,7 +91,7 @@ class Page extends UiScreen:
 		return c
 
 	func _unhandled_input(e: InputEvent) -> void:
-		if child == null and e.is_action_pressed("pause") and not e.is_action_pressed("ui_cancel"):
+		if awake() and e.is_action_pressed("pause") and not e.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			back()
 			return
@@ -96,6 +108,7 @@ class Page extends UiScreen:
 			[["Go home", func() -> void: _leave(&"give_up")], ["Stay here", Callable()]]), false)
 
 	func _leave(id: StringName) -> void:
+		leaving = true
 		closed.emit()
 		var alone := not is_instance_valid(Game.mission)
 		Events.mission_event.emit(id, {})
