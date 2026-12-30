@@ -219,7 +219,7 @@ func move(dt: float) -> void:
 				y += to.y * minf(1.0, step.length() / maxf(d, 0.001))
 			else:
 				y = lerpf(y, _ground, minf(1.0, dt * 12.0))
-			p = Vector3(p.x + step.x, y, p.z + step.z)
+			p = _outside(p, Vector3(p.x + step.x, y, p.z + step.z))
 			_turn(velocity, dt)
 			transform = Transform3D(Basis(Vector3.UP, yaw), p)
 			look.turns_to(gaze, dt)
@@ -228,7 +228,7 @@ func move(dt: float) -> void:
 	velocity = Vector3.ZERO
 	var follow := look.turns_to(gaze, dt) ## eyes and head first
 	if _nudge.length_squared() > 0.01:
-		p += _nudge * dt
+		p = _outside(p, p + _nudge * dt)
 		transform = Transform3D(Basis(Vector3.UP, yaw), p)
 	elif follow:
 		var before := yaw
@@ -380,7 +380,7 @@ func _probe() -> void:
 		along = -along
 	## pick the freer way round once and stick to it, or a flat front holds people for ever
 	if _skirt_left <= 0.0:
-		if absf(along.dot(to / dist)) < 0.5:
+		if absf(along.dot(to / dist)) < 0.25: # else one end is clearly nearer
 			var l := crowd.ray(chest, chest + along * 3.0, MASK_SOLID)
 			var r := crowd.ray(chest, chest - along * 3.0, MASK_SOLID)
 			var dl: float = 3.0 if l.is_empty() else l.position.distance_to(chest)
@@ -392,6 +392,18 @@ func _probe() -> void:
 		along = -along
 	_skirt_left = 2.0
 	_nudge = (n * 0.4 + along * 1.2).limit_length(1.2)
+
+
+## No step goes through a house wall, whatever pushes and however far off the
+## player is: along the wall instead, which runs along x or z.
+func _outside(was: Vector3, to: Vector3) -> Vector3:
+	if on_roof or not crowd.walled(to) or crowd.walled(was):
+		return to
+	var along_x := Vector3(to.x, to.y, was.z)
+	if not crowd.walled(along_x):
+		return along_x
+	var along_z := Vector3(was.x, to.y, to.z)
+	return was if crowd.walled(along_z) else along_z
 
 
 func distance_to_player() -> float:

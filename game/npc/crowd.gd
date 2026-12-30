@@ -110,6 +110,11 @@ func prepare() -> void:
 	_read_player(0.0001)
 
 
+## Inside a house with no rooms.
+func walled(p: Vector3) -> bool:
+	return p.y < 2.0 and Game.city is City and Game.city.walled(p)
+
+
 func space() -> PhysicsDirectSpaceState3D:
 	return _space
 

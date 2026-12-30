@@ -163,6 +163,8 @@ func warp(t: Transform3D) -> void:
 	visual_offset = Vector3.ZERO
 	busy = 0.0
 	carry_speed = 0.0
+	chain.snap(&"warp")
+	chain.level = 0.0
 	fall_ref = t.origin.y
 	_near.clear()
 	_near_at.clear()
