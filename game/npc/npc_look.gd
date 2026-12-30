@@ -9,11 +9,10 @@ const FOLK: Array[String] = ["folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "
 const SKIN: Array[String] = ["f1c9a5", "d9a066", "a86b3c", "6f4425", "e6b48c", "8a5630"]
 const BRASS := Color("c79a3a")
 const WARDEN_COAT := Color("1c1d22")
-const INSTEAD := {
-	&"jog": [&"run", &"walk"], &"sprint": [&"run", &"jog"], &"browse": [&"talk"], &"look_about": [&"look_around"],
-	&"stare": [&"look_around"], &"shout": [&"point", &"talk"], &"whisper": [&"talk"], &"throw": [&"point"],
-	&"stumble": [&"land"], &"struggle": [&"stumble"],
-}
+const STORY: Array[String] = ["oda", "mordant", "judge"] ## met face to face: the full figure
+const BODY_AFTER := 0.35 ## seconds from the eyes to the body when someone turns
+## Clips that look where the hands are, or up and down the street.
+const OWN_EYES: Array[StringName] = [&"browse", &"call", &"fold", &"sweep", &"sit", &"shade_eyes", &"look_about"]
 
 static var _meshes: Dictionary = {}
 static var _mats: Dictionary = {}
@@ -28,11 +27,13 @@ var _helmet_vel := Vector3.ZERO
 var _rolling := false
 var _helmet_rest := Transform3D.IDENTITY
 var _wobble := 0.0
+var _gaze := Vector3.INF
+var _body_in := 0.0
 
 
 func build(model: String, dye: int, seed_id: int) -> void:
 	if ResourceLoader.exists(VISUAL) and ResourceLoader.exists(MODELS % model):
-		_build_actor(model, dye)
+		_build_actor(model, dye, seed_id)
 	if actor == null:
 		_build_stand_in(model, dye, seed_id)
 
@@ -43,9 +44,41 @@ func play(anim: StringName, speed := 1.0) -> void:
 	_now = anim
 	_speed = speed
 	if actor:
-		actor.call(&"play", _clip(anim), 0.25, speed)
+		if anim in [&"walk", &"jog", &"sprint"]:
+			actor.call(&"play", anim, 0.25, speed)
+		else:
+			actor.call(&"act", anim, speed)
+		_aim()
 	elif _arm:
 		_arm.visible = anim in [&"point", &"throw", &"shout"]
+
+
+## Look at a point near someone's feet, or INF for nothing: eyes, then head. True
+## once the body should follow.
+func turns_to(at: Vector3, dt: float) -> bool:
+	if at == Vector3.INF:
+		if _gaze != at:
+			_gaze = at
+			_aim()
+		return false
+	if _gaze == Vector3.INF or _gaze.distance_squared_to(at) > 4.0:
+		_body_in = BODY_AFTER
+	_body_in -= dt
+	if _gaze != at:
+		_gaze = at
+		_aim()
+	return _body_in <= 0.0
+
+
+func _aim() -> void:
+	if actor:
+		actor.call(&"look_towards", null if _gaze == Vector3.INF or _now in OWN_EYES else _gaze + Vector3.UP * 1.45)
+
+
+## An expression that stays: see Acting.MOODS.
+func mood(m: StringName) -> void:
+	if actor:
+		actor.call(&"mood", m)
 
 
 func walk(speed: float) -> void:
@@ -104,33 +137,24 @@ func tick(dt: float, floor_y: float) -> void:
 	helmet.rotate_x(-_helmet_vel.length() * dt * 4.0)
 
 
-func _build_actor(model: String, dye: int) -> void:
+func _build_actor(model: String, dye: int, seed_id: int) -> void:
 	var script: GDScript = load(VISUAL)
 	if script == null or not script.can_instantiate():
 		return
 	var cast: Variant = script.get_script_constant_map().get("CastData")
 	if cast is GDScript and not (cast as GDScript).get_script_constant_map().get("CAST", {}).has(model):
 		return
-	var v: Node3D = script.call(&"create", model, true)
+	var v: Node3D = script.call(&"create", model, model not in STORY)
 	if not v.has_method(&"play"):
 		v.free() ## the model is there but can't move yet
 		return
 	add_child(v)
+	if model not in STORY:
+		v.call(&"vary", seed_id) ## a witness looks the same whenever you meet them
 	if model != "warden":
 		v.call(&"set_dye", maxi(dye, 0), maxi(dye, 0), 1.0)
 	actor = v
 	helmet = v.find_child("*elmet*", true, false) as Node3D
-
-
-## The nearest clip the shared library has for what we want to show.
-func _clip(anim: StringName) -> StringName:
-	var p := actor.get(&"player") as AnimationPlayer
-	if p == null or p.has_animation(anim):
-		return anim
-	for other: StringName in INSTEAD.get(anim, []):
-		if p.has_animation(other):
-			return other
-	return &"idle"
 
 
 func _build_stand_in(model: String, dye: int, seed_id: int) -> void:

@@ -151,6 +151,7 @@ func think(dt: float) -> void:
 			_follow()
 		State.HOLD:
 			gaze = crowd.player_pos
+			gesture = &"collar" if crowd.hunt.catcher() == self else &"stare"
 	if on_roof and walking():
 		_next_stumble -= dt
 		if _next_stumble <= 0.0:
@@ -226,6 +227,7 @@ func _patrol(dt: float) -> void:
 	if _seek_t > 0.0:
 		return
 	_seek_t = rng.randf_range(1.0, 4.0)
+	gesture = &"shade_eyes" if (id + patrol_i) % 2 else &"" ## seen at the next halt
 	if home and home.points.size() > 1:
 		patrol_i = (patrol_i + 1) % home.points.size()
 		walk_to(home.points[patrol_i], on_roof)

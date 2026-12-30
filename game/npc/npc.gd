@@ -221,13 +221,15 @@ func move(dt: float) -> void:
 			p = Vector3(p.x + step.x, y, p.z + step.z)
 			_turn(velocity, dt)
 			transform = Transform3D(Basis(Vector3.UP, yaw), p)
+			look.turns_to(gaze, dt)
 			_animate(velocity.length())
 			return
 	velocity = Vector3.ZERO
+	var follow := look.turns_to(gaze, dt) ## eyes and head first
 	if _nudge.length_squared() > 0.01:
 		p += _nudge * dt
 		transform = Transform3D(Basis(Vector3.UP, yaw), p)
-	elif gaze != Vector3.INF:
+	elif follow:
 		var before := yaw
 		_turn(gaze - p, dt)
 		if absf(before - yaw) > 0.0005:

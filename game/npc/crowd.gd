@@ -309,8 +309,9 @@ func _on_coat_changed(from: int, to: int, _mixed: bool, _pos: Vector3) -> void:
 	for n in seen_by:
 		warden_saw = warden_saw or n is Warden
 	net.shout(first.position, to, WARDEN_SHOUT if warden_saw else FOLK_SHOUT, first.id)
-	if first is Townsfolk:
-		first.react(Townsfolk.React.POINT)
+	for n in seen_by:
+		if n is Townsfolk:
+			n.react(Townsfolk.React.GASP) ## and then points, being on the hunt now
 	bark(first, &"w_shout" if first is Warden else &"change", "shout", to)
 
 

@@ -28,7 +28,7 @@ static func data() -> Dictionary:
 			{"id": "captain", "model": "warden", "name": "Captain Stitch", "at": Vector3(1.4, 0, 22.0), "days": [1], "turns": [[Vector3(-8, 0, 30), 8.0], ["step_yellow", 6.0], [Vector3(6, 0, 34), 5.0]]},
 			{"id": "greta", "model": "folk_b", "name": "Marguerite", "at": Vector3(12.0, 0, 16.0), "face": "step_yellow", "wears": Dye.YELLOW},
 			{"id": "joss", "model": "folk_d", "name": "Joss", "at": Vector3(13.0, 0, 16.9), "face": "step_yellow", "wears": Dye.BLUE},
-			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(-3.6, 0, 26.4), "face": "mordant_end", "wears": Dye.NONE},
+			{"id": "oda", "model": "oda", "name": "Oda", "mood": "pleased", "at": Vector3(-3.6, 0, 26.4), "face": "mordant_end", "wears": Dye.NONE},
 		],
 		"parties": [
 			{"id": "walkers", "name": "Local", "count": 4, "wears": Dye.YELLOW, "wait": 12.0, "path": [Vector3(26.0, 0, 37.4), Vector3(25.6, 0, 30.6), Vector3(18.0, 0, 26.0), Vector3(10.0, 0, 22.6), Vector3(4.4, 0, 21.0)]},
@@ -136,6 +136,7 @@ static func entered(r: MissionRunner, id: String) -> void:
 				if w.look != null:
 					w.look.helmet_off()
 			var m := r.cast.person("mordant")
+			m.look.mood(&"worried")
 			m.place(r.place("mordant_end") + Vector3(0.6, 0, -2.2))
 			r.cast.face(m, "mordant_end", true)
 			r.speak([["Captain Stitch", "Hats off, lads. It's a warm day."], ["Mordant", "Arrest them! Arrest... which ones?"]])
