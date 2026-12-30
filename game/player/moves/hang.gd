@@ -132,7 +132,11 @@ func _jump(d: Vector3, into: float, lat: float) -> void:
 		p.velocity = _l.side() * signf(lat) * 4.4 + _l.normal * 0.35 + UP * 4.3
 		p.jumped.emit(&"hang")
 		p.go(&"air", {"jump": &"hang", "wall": -_l.normal})
-	elif not pull_up(_l) and not _leap_up():
+	elif pull_up(_l) or _leap_up():
+		return
+	elif into > 0.3:
+		return # no way up here: pushing at the wall never throws him off it
+	else:
 		p.catch_after = p.clock + 0.12
 		p.facing = _l.normal
 		p.leap(_l.normal * 4.6 + UP * 4.9, &"hang")
