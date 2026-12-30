@@ -53,6 +53,11 @@ func _screens() -> Dictionary:
 		"controller lost": func() -> Control: return ControllerLost.new(),
 		"timetable": func() -> Control: return Timetable.new(),
 		"vats": func() -> Control: return VatPick.new(),
+		"flask": func() -> Control: return VatPick.for_flask(),
+		"shelf": func() -> Control: return ToolShelf.new(),
+		"first run 1": func() -> Control: return _first_run(0),
+		"first run 2": func() -> Control: return _first_run(1),
+		"first run 3": func() -> Control: return _first_run(2),
 		"talk": func() -> Control:
 			var t := Talk.new()
 			t.lines = [["Oda", long + ". " + long + ". " + long + "."]]
@@ -61,6 +66,13 @@ func _screens() -> Dictionary:
 		"dialog": func() -> Control: return UiDialog.make(long, long, [[long, Callable()], ["No", Callable()]]),
 		"bind": func() -> Control: return BindDialog.new("jump", 1),
 	}
+
+
+func _first_run(step: int) -> FirstRun:
+	var f := FirstRun.new()
+	f.auto = false
+	f.step = step
+	return f
 
 
 func _open(make: Callable, size: Vector2i) -> Control:
@@ -247,14 +259,34 @@ func test_credits_match_the_repository() -> void:
 
 
 func test_job_data_is_tidied() -> void:
-	eq(JobBook.fallback().size(), 10, "ten built-in jobs")
 	var j: Dictionary = JobBook.tidy([{"id": "a", "quarter": "red", "days": [{"wet": ["red", 3, "mauve"], "patrols": 2}, 5]}, {"title": "no id"}, 7])[0]
 	eq(j.quarter, Quarter.RED, "quarter by name")
 	eq(j.days.size(), 3, "always three days")
 	eq(j.days[0].wet, [Dye.RED, Dye.BLUE], "dyes by name or number")
 	eq(j.days[0].patrols, "2 patrols", "patrols")
 	eq(JobBook.wet_words([1, 2, 3]), "Red, yellow and blue hang wet", "words")
-	check(JobBook.all().size() > 0, "the real list loads")
+	eq(JobBook.all().size(), 10, "all ten jobs")
+	for job: Dictionary in JobBook.all():
+		check(job.blurb != "" and job.routes.size() >= 3, "%s has its words and ways" % job.id)
+		check(job.routes.any(func(r: Dictionary) -> bool: return r.plain), "%s has a way for any colour" % job.id)
+		for r: Dictionary in job.routes:
+			check(r.name != "" and r.hint != "", "%s: way %s is told" % [job.id, r.id])
+		check(Talk.entries().any(func(e: Dictionary) -> bool: return e.when.get("next_job", "") == job.id), "Oda knows about %s" % job.id)
+	for t: String in Save.TOOLS:
+		check(not JobBook.giver(t).is_empty(), t + " is earned somewhere")
+
+
+func test_map_tells_the_truth_about_letters() -> void:
+	Save.data.unlocked = 10
+	Save.data.jobs.high_wind = {"best": {"Half a gale": 90.0, "Fresh breeze": 70.5}, "unseen": false, "routes": ["masts"], "done": true}
+	var m: JobMap = await _open(func() -> Control: return JobMap.new(), SIZES[0])
+	m._show(JobBook.index_of("first_wash"))
+	check(not m._facts.text.contains("etter"), "no letter in the first job")
+	m._show(JobBook.index_of("high_wind"))
+	check(m._facts.text.contains("The blue letter: not delivered"), "letter named")
+	check(m._facts.text.contains("1:10.5"), "best of all days")
+	eq(m._ways.get_child_count(), 3, "ways listed")
+	await _close()
 
 
 func test_talk_moves_on() -> void:

@@ -83,7 +83,7 @@ func _main() -> void:
 ## Shared state from one test must not reach the next.
 func _clean() -> void:
 	var game := root.get_node("Game")
-	for k: String in ["player", "city", "mission"]:
+	for k: String in ["player", "city", "mission", "tools"]:
 		game.set(k, null)
 	game.set("raining", false)
 	game.set("suspicion", Suspicion.new())

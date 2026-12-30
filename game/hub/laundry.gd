@@ -11,7 +11,7 @@ const STATIONS := [
 	["yard", "Practice yard", "Go and practise", 8], ["days", "Washing days", "Choose a day", 9],
 	["vats", "Pick your starting colour", "Dye your coat", 11], ["map", "Next job", "Choose a job", 8],
 	["oda", "Oda", "Talk", 0], ["mixes", "Mixes you have learned", "Look", 2],
-	["tools", "Tools", "Look", 10], ["go", "Set out", "Set out", 12],
+	["tools", "Tools", "Look at the tools", 10], ["go", "Set out", "Set out", 12],
 ]
 
 var room: LaundryRoom
@@ -25,10 +25,11 @@ func _ready() -> void:
 	Game.mission = null
 	Game.raining = false
 	Game.suspicion.reset()
-	if JobBook.find(Game.job_id).is_empty() or Game.mode == Game.Mode.PRACTICE:
+	recall()
+	var over: bool = Game.mode == Game.Mode.STORY and JobBook.is_done(Game.job_id)
+	if over or JobBook.find(Game.job_id).is_empty() or Game.mode == Game.Mode.PRACTICE:
 		Game.job_id = JobBook.next_id()
 		Game.day_index = 0
-	Game.start_dye = Game.start_dye if Game.start_dye in LaundryRoom.VATS else Dye.NONE
 	add_child(RoomKit.environment(Color("5b93cf"), Color("e9d9bb"), 0.62))
 	add_child(RoomKit.sun(Vector3(0.62, -0.85, -0.72), 2.1))
 	room = LaundryRoom.new()
@@ -55,9 +56,23 @@ func _process(dt: float) -> void:
 	cam.look_at_from_position(CAM_AT + _lean, LOOK + _lean * Vector3(2.2, 1.5, 0))
 
 
+## The coat and flask as they were last filled, from the save.
+static func recall() -> void:
+	Game.start_dye = Save.data.coat
+	Game.flask_dye = Save.data.flask
+
+
+func fill_flask(d: int) -> void:
+	Game.flask_dye = d
+	Save.data.flask = d
+	room.refresh()
+	Events.mission_event.emit(&"ui", {"sound": "dip"})
+
+
 func dye_coat(d: int) -> void:
 	var from := Game.start_dye
 	Game.start_dye = d
+	Save.data.coat = d
 	room.ilo.set_dye(d, from)
 	Events.mission_event.emit(&"ui", {"sound": "dip"})
 

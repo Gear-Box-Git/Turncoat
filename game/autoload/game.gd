@@ -12,6 +12,7 @@ var flask_dye: int = Dye.YELLOW ## what the flask is filled with on setting out
 var player: Node3D ## Player
 var city: Node3D ## City
 var mission: Node ## MissionRunner
+var tools: Node ## MissionTools, while a job or the yard is running
 var suspicion := Suspicion.new()
 var quarter := Quarter.YELLOW ## where the player stands
 var raining := false

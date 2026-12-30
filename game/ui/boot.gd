@@ -1,9 +1,11 @@
 class_name Boot
 extends UiScreen
 ## First scene. Saves and settings are already read by now; this only picks up
-## anything that went wrong with them and hands over to the title.
+## anything that went wrong with them and hands over to the title,
+## or on a new machine to the first-run page.
 
 const NEXT := "res://ui/title.tscn"
+const FIRST := "res://ui/first_run.tscn"
 
 var auto := true
 
@@ -30,7 +32,7 @@ func build() -> void:
 		t.tween_method(func(v: float) -> void: bar.turning(Dye.RED, Dye.PURPLE, v), 0.0, 1.0, 0.7)
 		await t.finished
 	if auto and get_tree().current_scene == self:
-		get_tree().change_scene_to_file.call_deferred(NEXT)
+		get_tree().change_scene_to_file.call_deferred(FIRST if FirstRun.needed() else NEXT)
 
 
 func first() -> Control:

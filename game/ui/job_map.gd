@@ -12,6 +12,7 @@ var _where: Label
 var _swatch: DyeSwatch
 var _blurb: Label
 var _facts: Label
+var _ways: VBoxContainer
 var _selected := 0
 
 
@@ -48,7 +49,8 @@ func build() -> void:
 	q.add_child(_where)
 	_blurb = UiKit.label("")
 	_facts = UiKit.label("")
-	for c: Control in [_title, q, _blurb, _facts]:
+	_ways = UiKit.vbox(12)
+	for c: Control in [_title, q, _blurb, _ways, _facts]:
 		d.add_child(c)
 	for i in JobBook.all().size():
 		_board.add_child(_pin(i))
@@ -107,21 +109,50 @@ func _show(i: int) -> void:
 	_swatch.set_dye(Quarter.dye(job.quarter))
 	_blurb.text = job.blurb if open else "Not yet. Finish the jobs before it first."
 	var facts: Array[String] = []
+	for c in _ways.get_children():
+		_ways.remove_child(c)
+		c.queue_free()
 	if open:
 		var rec: Dictionary = Save.data.jobs.get(job.id, {})
+		var found: Array = rec.get("routes", [])
+		for r: Dictionary in job.routes:
+			_ways.add_child(_way(r, found.has(r.id)))
 		if rec.get("done", false):
-			var best := INF
-			for d: String in rec.best:
-				best = minf(best, rec.best[d])
-			facts.append("Done." + (" Best time %s." % UiKit.clock(best) if best < INF else ""))
+			var best := JobBook.best(job.id)
+			facts.append("Done." + (" Best time %s." % UiKit.clock(best) if best > 0.0 else ""))
 			facts.append("Never seen changing: %s." % ("yes" if rec.unseen else "not yet"))
-			facts.append("Ways in found: %d of %d." % [rec.routes.size(), maxi(job.routes.size(), rec.routes.size())])
-			facts.append("Letter: %s." % ("delivered" if Save.data.delivered.has(job.id) else "not delivered"))
-		else:
-			facts.append("%d ways in." % job.routes.size() if not job.routes.is_empty() else "")
+			facts.append("Ways in found: %d of %d." % [found.size(), maxi(job.routes.size(), found.size())])
+			if job.letter >= 0:
+				facts.append("The %s letter: %s." % [Dye.label(Quarter.dye(job.letter)), "delivered" if Save.data.delivered.has(job.id) else "not delivered"])
+		elif job.tool != "" and not Save.data.tools.has(job.tool):
+			facts.append("From Oda, for this: %s." % job.reward.trim_suffix("."))
 	_facts.text = "\n".join(facts)
 	_facts.visible = _facts.text != ""
 	_board.queue_redraw()
+
+
+## One way in: a tick once it has been used, its name, what it asks of you.
+func _way(r: Dictionary, found: bool) -> Control:
+	var p := UiKit.panel("Inset")
+	var h := UiKit.hbox(16)
+	p.add_child(h)
+	var tick := Control.new()
+	tick.custom_minimum_size = Vector2(34, 34)
+	tick.size_flags_vertical = SIZE_SHRINK_CENTER
+	tick.draw.connect(func() -> void:
+		tick.draw_arc(Vector2(17, 17), 14, 0, TAU, 40, UiKit.YELLOW if found else UiKit.TRACK, 3.5, true)
+		if found:
+			tick.draw_polyline(PackedVector2Array([Vector2(10, 17), Vector2(15.5, 23), Vector2(25, 11)]), UiKit.YELLOW, 4.5, true))
+	h.add_child(tick)
+	var v := UiKit.vbox(0)
+	h.add_child(UiKit.grow(v, true, false))
+	v.add_child(UiKit.label(r.name, "Strong"))
+	var hint: String = r.hint.trim_suffix(".") + "." if r.hint != "" else ""
+	if r.plain:
+		hint = (hint + " Any colour will do.").strip_edges()
+	if hint != "":
+		v.add_child(UiKit.label(hint, "Small"))
+	return p
 
 
 func _choose(i: int) -> void:
