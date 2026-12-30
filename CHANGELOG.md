@@ -17,6 +17,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Thrown water is clear and breaks into drops. Letting go of a line or rolling out of a drop at the right moment shows in how Ilo moves.
 - Sounds for the new jobs: lamps put out, a flag run up, a crane that rattles before it moves off, letters fluttering over the roofs, rain heard from a dry doorway and a crowd that shuffles aside.
 - Ivy hangs from some eaves, and weeds have taken root where roof tiles broke.
+- If the graphics driver is too old to show the colours right, the title says so and what helps.
 
 ### Changed
 - Errands done within a part of a job stay done when you close the game or go back to the last safe point.

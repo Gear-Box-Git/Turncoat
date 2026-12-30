@@ -162,7 +162,9 @@ class Page extends UiScreen:
 		open_child(s)
 
 	func _notice() -> void:
-		var d := SaveNotice.dialog()
+		var d := CardNotice.dialog(RenderingServer.get_current_rendering_method(), func() -> void: _notice.call_deferred())
+		if d == null:
+			d = SaveNotice.dialog()
 		if d != null and child == null:
 			open_child(d, false)
 
