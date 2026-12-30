@@ -62,7 +62,7 @@ static func data() -> Dictionary:
 				"lines": [["Ilo", "A letter, under the herring. \"Please send more herring.\""]]},
 			{"id": "view", "at": Vector3(-86.6, 1.2, -91.0), "look": "", "reach": 1.4, "text": "Look back from the end of the mole", "moment": true, "found": "The town from outside",
 				"lines": [["Ilo", "From out here the walls between the quarters are about as thick as a thread."]]},
-			{"id": "flag", "at": FLAG + Vector3(0, 1.2, 0), "look": "", "reach": 1.4, "text": "Hoist the storm flag", "stage": "flag", "sound": "sheet_wind",
+			{"id": "flag", "at": FLAG + Vector3(0, 1.2, 0), "look": "", "reach": 1.4, "text": "Hoist the storm flag", "stage": "flag",
 				"lines": [["Ilo", "There. Officially a storm."], ["Ilo", "...I only meant it as a suggestion, wind."]]},
 			_loose("a", 0, Vector3(-64.8, 9.9, -47.5)), _loose("b", 0, Vector3(-65.2, 7.6, -33.0)), _loose("c", 0, Vector3(-37.0, 7.5, -47.0)),
 			_loose("a", 1, Vector3(-66.0, 3.3, -69.0)), _loose("b", 1, Vector3(-61.4, 7.3, -58.3)), _loose("c", 1, Vector3(-37.0, 12.6, -56.0)),
@@ -140,13 +140,21 @@ static func _vane(day: int, where: String) -> Dictionary:
 static func used(r: MissionRunner, id: String) -> void:
 	if id == "flag":
 		_fly_flag(r)
-	elif id == "mail": # now it does blow
-		r.city.weather.change(r.city.weather.look, 6.0, 1.0)
+		Events.mission_event.emit(&"sound", {"name": "sheet_wind", "pos": FLAG})
+	elif id == "mail":
+		_blow(r)
+
+
+## Now it does blow.
+static func _blow(r: MissionRunner) -> void:
+	r.city.weather.change(r.city.weather.look, 6.0, 1.0)
 
 
 static func entered(r: MissionRunner, _id: String) -> void:
 	if r.index > r.stage_index("flag") and not r.flags_node.has("flag"):
 		_fly_flag(r)
+	if r.index > r.stage_index("mail") and r.city.weather.wind < 1.0:
+		_blow(r)
 
 
 static func _fly_flag(r: MissionRunner) -> void:
@@ -172,6 +180,7 @@ static func _shy(r: MissionRunner, dt: float) -> void:
 		t.data = t.data.merged({"stand": THERE[Game.day_index] - Vector3(0, 0.3, 0)}, true)
 		Events.mission_event.emit(&"sound", {"name": "sheet_wind", "pos": t.global_position})
 		r.speak([["Ilo", "No. No, no. Stay."], ["Ilo", ["It's off towards the square, over the last lane before the gate.", "Back over the wide street, on to a flat roof. Of course.", "East. It has gone east, over the street to the gardens."][Game.day_index]]])
+		Events.objective_changed.emit(r.stage().title, "Catch the last letter: %s" % ["the beam over the lane by the harbour gate", "the flat roof south of the wide street", "the far beam over the wide street, towards the gardens"][Game.day_index])
 	if t.enabled:
 		return
 	r.flags_node.air += dt
