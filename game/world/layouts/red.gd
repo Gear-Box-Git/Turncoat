@@ -39,7 +39,7 @@ static func _houses(k: LayoutKit) -> void:
 	k.house("r9", -76, 4, -66, 14, 3, "flat", {"doors": [{"side": O, "at": 0.0, "kind": "b"}, {"side": N, "at": 0.0}]})
 	k.house("r10", -62, 4, -54, 16, 4, "gable_z", {"doors": [{"side": E, "at": 0.0}]})
 	k.house("r11", -92, 20, -82, 32, 3, "flat", {"carpet": true, "doors": [{"side": E, "at": 0.0, "kind": "b"}]})
-	k.house("r12", -64, 20, -54, 31, 5, "flat", {"parapet": 0.8, "win": "b", "doors": [{"side": W, "at": 0.0, "kind": "b"}, {"side": E, "at": 2.0}]})
+	k.house("r12", -64, 20, -54, 31, 5, "flat", {"chimneys": [Vector2(3.9, -4.2)], "parapet": 0.8, "win": "b", "doors": [{"side": W, "at": 0.0, "kind": "b"}, {"side": E, "at": 2.0}]})
 	k.house("r13", -92, 36, -82, 46, 4, "gable_z", {"doors": [{"side": E, "at": 0.0}]})
 	k.house("r14", -78, 36, -66, 46, 3, "gable_x", {"doors": [{"side": N, "at": 0.0, "kind": "b"}, {"side": O, "at": 0.0}]})
 	k.house("r15", -62, 35, -54, 46, 4, "flat", {"doors": [{"side": O, "at": 0.0}]})
@@ -59,7 +59,7 @@ static func _houses(k: LayoutKit) -> void:
 	k.house("r24", -32, 54, -21, 64, 3, "flat", {"carpet": true, "deck": "screed", "doors": [{"side": N, "at": 0.0, "kind": "b"}]})
 	k.house("r25", -17, 54, -4, 66, 4, "gable_x", {"doors": [{"side": N, "at": 0.0}, {"side": E, "at": 0.0}]})
 	k.house("r26", -46, 69, -36, 79, 3, "flat", {"doors": [{"side": W, "at": 0.0}]})
-	k.house("r27", -32, 68, -22, 78, 5, "flat", {"parapet": 0.9, "win": "b", "doors": [{"side": E, "at": 0.0, "kind": "b"}]})
+	k.house("r27", -32, 68, -22, 78, 5, "flat", {"chimneys": [Vector2(3.9, -0.8)], "parapet": 0.9, "win": "b", "doors": [{"side": E, "at": 0.0, "kind": "b"}]})
 	k.house("r28", -18, 70, -4, 80, 3, "gable_x", {"doors": [{"side": E, "at": 0.0}]})
 	k.house("r29", -46, 83, -35, 92, 4, "gable_x", {"doors": [{"side": N, "at": 0.0}]})
 	k.house("r30", -31, 82, -20, 92, 3, "flat", {"doors": [{"side": N, "at": 0.0}]})
@@ -137,7 +137,7 @@ static func _cloth(k: LayoutKit) -> void:
 	k.roof_line("r15", "z", -58.0, [[R], [R]])
 	k.roof_line("r18", "x", 75.0, [[R], [R]])
 	k.roof_line("r20", "z", -71.0, [[R], [R, DAILY]])
-	k.roof_line("r24", "x", 59.0, [[R], [R]])
+	k.roof_line("r24", "x", 61.6, [[R], [R]])
 	k.roof_line("r30", "z", -25.5, [[R], [R]])
 	k.swing("r5", "r15", 38.0, 4.4)
 	k.swing("r5", "r23", -42.0, 4.6)
@@ -181,7 +181,7 @@ static func _street_level(k: LayoutKit) -> void:
 		k.on_roof(e[0], e[1], e[2], e[3], e[4], {"dye": e[5]})
 	for e: Array in [["r1", "crate", 2.2, 3.6, 12], ["r1", "barrel", -2.4, -3.6, 0], ["r5", "crate", -4.2, 4.6, 0], ["r5", "crate", 4.0, -4.6, 25], ["r5", "basket_cloth", 1.0, 1.6, 0], ["r9", "crate", 3.6, -3.6, 0], ["r12", "barrel", 3.6, 4.2, 0],
 			["r12", "crate", -3.6, 4.0, 10], ["r12", "pot_ivy", -3.8, -4.4, 0], ["r15", "crate", -2.6, 4.2, 0], ["r15", "barrel", 2.8, -4.4, 0], ["jail", "crate", 5.6, 4.4, 14], ["jail", "barrel", -5.8, -4.6, 0], ["r17", "crate", 1.6, 3.4, 0],
-			["r18", "crate", -3.6, -3.4, 0], ["r26", "barrel", 3.8, 3.6, 0], ["r27", "crate", -3.6, 3.4, 8], ["r27", "pot_lemon", 3.8, -3.8, 0], ["r30", "crate", 4.2, 3.4, 0], ["r2", "pot_broken", 1.0, 3.6, 0], ["r6", "pot_herb", -2.0, 0.2, 0], ["r14", "pot_broken", 2.0, -2.4, 0]]:
+			["r18", "crate", -3.6, -3.4, 0], ["r26", "barrel", 3.8, 3.6, 0], ["r27", "crate", 3.6, 3.6, 8], ["r27", "pot_lemon", 3.8, -3.8, 0], ["r30", "crate", 4.2, 3.4, 0], ["r2", "pot_broken", 1.0, 3.6, 0], ["r6", "pot_herb", -2.0, 0.2, 0], ["r14", "pot_broken", 2.0, -2.4, 0]]:
 		k.on_roof(e[0], e[1], e[2], e[3], e[4])
 	for e: Array in [["r2", W, 7.6], ["r12", W, 27.5], ["r14", N, -74.2], ["r9", O, -72.2], ["r9", O, -69.8], ["jail", O, -73.4], ["jail", O, -68.6], ["r5", O, -38.4], ["r24", N, -24.4], ["r23", W, 61.8], ["r3", E, 25.8], ["r27", E, 73.4], ["r7", N, -6.6]]:
 		var p := k.on_wall(e[0], e[1], e[2], 2.9)
@@ -249,7 +249,7 @@ static func _people(k: LayoutKit) -> void:
 
 ## Built once, there on every day. Shapes are in red_landmarks.gd.
 static func _landmarks(k: LayoutKit) -> void:
-	for e: Array in [["campanile", "belfry", {}], ["r9", "court_front", {}], ["campanile", "scales", {"at": Vector3(-75.4, 0, 33.8), "yaw": 0.0}],
+	for e: Array in [["campanile", "belfry", {}], ["r12", "recess", {}], ["r17", "knitting", {}], ["r27", "draughts", {}], ["r9", "court_front", {}], ["campanile", "scales", {"at": Vector3(-75.4, 0, 33.8), "yaw": 0.0}],
 			["r2", "gate", {"at": Vector3(-50, 0, 4.9), "w": 8.0, "span": 5.6, "spring": 3.0, "h": 7.4}],
 			["r7", "gate", {"at": Vector3(-4.7, 0, 50), "yaw": 90.0, "w": 8.0, "span": 5.6, "spring": 3.0, "h": 7.4}],
 			["r9", "gate", {"at": Vector3(-78, 0, 4.9), "w": 4.0, "span": 2.9, "spring": 2.3, "h": 5.2, "t": 0.9}],

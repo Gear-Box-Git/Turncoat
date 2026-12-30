@@ -30,6 +30,7 @@ var sight: CrowdSight
 var spawner: CrowdSpawner
 var refill: CrowdRefill
 var view: CrowdView
+var scenes: CrowdScenes
 var mass: CrowdMass
 var voice: CrowdVoice
 var people: Array[Npc] = []
@@ -85,6 +86,7 @@ func _init() -> void:
 	voice = CrowdVoice.new(self)
 	refill = CrowdRefill.new(self)
 	view = CrowdView.new(self)
+	scenes = CrowdScenes.new(self)
 	mass = CrowdMass.new(self)
 	add_child(mass)
 
@@ -108,6 +110,11 @@ func _exit_tree() -> void:
 func prepare() -> void:
 	_space = get_world_3d().direct_space_state
 	_read_player(0.0001)
+
+
+## Inside a house with no rooms.
+func walled(p: Vector3) -> bool:
+	return p.y < 2.0 and Game.city is City and Game.city.walled(p)
 
 
 func space() -> PhysicsDirectSpaceState3D:
@@ -163,6 +170,7 @@ func step(dt: float) -> void:
 	hunt.tick(dt)
 	view.tick()
 	refill.step(dt)
+	scenes.step(dt)
 	mass.step(dt)
 	for b: Bucket in _buckets.duplicate():
 		if b.step(dt):
