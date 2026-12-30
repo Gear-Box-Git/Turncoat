@@ -2,11 +2,12 @@
 """Clean-install test: unpacks a finished download as a player would, on a
 computer that has never had the game, and plays it.
 
-    python3 tools/release/smoke.py <folder with the archives> [--picture] [--keep folder]
+    python3 tools/release/smoke.py <folder with the archives> [--picture] [--window] [--keep folder]
 
 Picks the archive for this computer. Phases: first start and save, second
 start, every packed file opens, the first job played to its end by the bot,
-and with --picture (needs a display) the title and the city drawn.
+with --picture (needs a display) the title and the city drawn, and with
+--window (needs a display) quitting while the title's builder thread works.
 """
 import argparse
 import hashlib
@@ -55,6 +56,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     a.add_argument("folder", type=Path)
     a.add_argument("--picture", action="store_true")
+    a.add_argument("--window", action="store_true")
     a.add_argument("--keep", type=Path, help="where to leave reports, logs and pictures")
     o = a.parse_args()
     folder = o.folder.resolve()
@@ -82,22 +84,21 @@ def main():
                 failed.append("the app's signature is broken: " + r.stderr.strip())
         env = home_env(tmp / "home")
 
-        def as_shipped(when, moments=(1, 10, 20, 40, 60, 120, 300), screen=("--headless",)):
+        def as_shipped(when):
             """With nothing beside it. It is closed at several moments, because
             what is left open depends on when a player quits."""
-            for frames in moments:
-                r = subprocess.run([binary(app), *screen, "--verbose", "--quit-after", str(frames)], cwd=tmp, env=env,
+            for frames in (1, 10, 20, 40, 60, 120, 300):
+                r = subprocess.run([binary(app), "--headless", "--verbose", "--quit-after", str(frames)], cwd=tmp, env=env,
                                    timeout=LIMIT, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                    encoding="utf-8", errors="replace")
                 said = (r.stdout + r.stderr).splitlines()
                 bad = [x.strip() for x in said if "ERROR" in x]
-                waited = " ".join(x.strip() for x in said if "waited " in x and "builder" in x)
                 what = f"as shipped, {when}, closed after {frames} frames"
                 if r.returncode or bad:
                     # --verbose names what was still held when the game closed.
                     left = [x.strip() for x in said if "still in use:" in x or "Leaked instance:" in x]
                     failed.append(f"{what}: exit {r.returncode}\n    " + "\n    ".join(bad[:10] + left[:60]))
-                print(f"{'FAIL' if r.returncode or bad else 'ok  '} {what} {waited}", flush=True)
+                print(f"{'FAIL' if r.returncode or bad else 'ok  '} {what}", flush=True)
 
         as_shipped("new computer")
         shutil.rmtree(tmp / "home")
@@ -109,20 +110,29 @@ def main():
         hook.write_text(f'[autoload]\nSmoke="*{probe.as_posix()}"\n', encoding="utf-8")
         reports = tmp / "reports"
         reports.mkdir()
-        for phase in ["boot", "again", "files", "job"] + (["picture"] if o.picture else []):
+        for phase in ["boot", "again", "files", "job"] + (["picture"] if o.picture else []) + (["quit engine", "quit window", "quit button"] if o.window else []):
+            phase, _, way = phase.partition(" ")
             out = reports / f"{phase}.json"
+            out.unlink(missing_ok=True)
             args = [binary(app)]
-            args += ["--resolution", "960x540", "--audio-driver", "Dummy"] if phase == "picture" else ["--headless"]
+            size = {"picture": "960x540", "quit": "320x180"}.get(phase)
+            args += ["--resolution", size, "--audio-driver", "Dummy", "--verbose"] if size else ["--headless"]
             args += ["--fixed-fps", "60"] if phase in ("job", "picture") else []
             t0 = time.time()
             with open(reports / f"{phase}.log", "wb") as log:
                 try:
-                    code = subprocess.run([*args, "--", f"--phase={phase}", f"--out={out.as_posix()}"], cwd=tmp, env=env,
+                    code = subprocess.run([*args, "--", f"--phase={phase}", f"--way={way}", f"--out={out.as_posix()}"], cwd=tmp, env=env,
                                           timeout=LIMIT, stdin=subprocess.DEVNULL, stdout=log, stderr=log).returncode
                 except subprocess.TimeoutExpired:
                     code = "timed out"
             rep = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {"ok": False, "problems": ["no report"], "facts": {}}
             bad = list(rep["problems"])
+            text = (reports / f"{phase}.log").read_text(encoding="utf-8", errors="replace")
+            if phase == "quit":
+                # What came before is in the report, but for the engine trying
+                # one graphics driver after another, which is no fault.
+                after = text.partition("PROBE LEAVES")[2].splitlines()
+                bad += [x.strip() for x in after if "ERROR" in x or "did not finish" in x][:10]
             if code != 0:
                 bad.append(f"exit {code}")
             f = rep["facts"]
@@ -130,15 +140,13 @@ def main():
                 bad.append(f"not the release build that was asked for: {f}")
             if f and not Path(f["user_dir"]).resolve().is_relative_to(tmp):
                 bad.append(f"not a clean start: used {f['user_dir']}")
-            print(f"{'FAIL' if bad else 'ok  '} {phase} ({time.time() - t0:.0f} s) {json.dumps(f)}", flush=True)
+            print(f"{'FAIL' if bad else 'ok  '} {phase} {way}{' ' if way else ''}({time.time() - t0:.0f} s) {json.dumps(f)}", flush=True)
             if bad:
-                failed.append(f"{phase}: " + "\n    ".join(bad))
-                print((reports / f"{phase}.log").read_text(encoding="utf-8", errors="replace")[-3000:])
+                failed.append(f"{phase} {way}".strip() + ": " + "\n    ".join(bad))
+                print("\n".join(x for x in text.splitlines() if not x.strip().startswith("VK_"))[-4000:])
         # Again as it ships: past the first-run pages now, so it reaches the title.
         hook.unlink()
         as_shipped("played before")
-        if o.picture:  # the title only builds its city on a thread when there is a window
-            as_shipped("in a window", (5, 12, 30, 90), ("--resolution", "320x180", "--audio-driver", "Dummy"))
         if o.keep:
             shutil.copytree(reports, o.keep, dirs_exist_ok=True)
     if failed:

@@ -78,10 +78,11 @@ The foot of every house and garden wall needs no entry: `CityFoot` lays gutters,
 `game/tests/unit/test_city*.gd`. Run `godot --headless --fixed-fps 60 --path game -s res://tests/run.gd -- test_city`.
 
 - Buildings do not overlap; streets form one network and miss every closed building.
+- Every roof in Yellow and Red has two ways on besides dropping to the street: a jump, a beam, a line or something to climb. From a flat roof, a house one floor up looks within reach; where a jump ends under its gable, add a `beam` at the lower rim and a ladder with `base` at the beam's height, both at the same `at`. A raised ladder starts over a beam or a roof, never past its edge. `test_city_run` plays all of this.
 - Every quarter has 3 ways up from the ground, 2 perches, 3 swing lines, and three quarters of its roofs reachable without a line.
 - Line ends touch a building, pole, spar or beam. Markers have a floor and room to stand.
 - A bot running the real player takes every climb, swing and flat-roof jump, and walks each interior.
-- Budget: under 1050 draw calls, shadows included, and 2.5 M primitives from any perch at quality 2, before people. `tools/city/view.gd` with `{"perches": 2}` counts them.
+- Budget: under 1050 draw calls, shadows included, and 2.5 M primitives in view from any perch at quality 2, before people. Shadows come on top of the 2.5 M: the worst perches in Yellow reach 3.8 M with them, which needs watching. `tools/city/view.gd` with `{"perches": 2}` counts them.
 - Hanging cloth is drawn together: whatever differs between sheets is an instance uniform in `cloth.gdshader`. Small pieces cast one merged shadow for each 48 m chunk (`CityBatch`).
 
 ## What the builder gives back

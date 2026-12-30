@@ -20,7 +20,9 @@ permissions:
   contents: read
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  # On main a run is finished even when the next merge is waiting; only the
+  # newest one waiting is kept.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -35,8 +37,13 @@ jobs:
       # The repository uses SHA-256 objects, which actions/checkout@v4 cannot fetch.
       - name: Check out
         run: |
-          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
-          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          for wait in 15 45 0; do # now and then a machine cannot reach GitHub
+            if git fetch -q --depth 1 origin "$GITHUB_REF"; then break; fi
+            if [ "$wait" = 0 ]; then exit 1; fi
+            sleep "$wait"
+          done
           git checkout -q FETCH_HEAD
       - name: Check that this tag may be released
         if: startsWith(github.ref, 'refs/tags/')
@@ -56,7 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          linux='{"os":"ubuntu-24.04","args":"--picture"}'
+          linux='{"os":"ubuntu-24.04","args":"--picture --window"}'
           only=
           if [ -n "$PR" ]; then
             # Into a file first, so that a failed call stops the job.
@@ -65,10 +72,14 @@ jobs:
               only=linux
             fi
           fi
+          # The Macs get no --window, because of GitHub's virtual graphics cards.
+          # Intel: the engine aborts on opening one. Apple silicon: the card is
+          # Apple5, limited to 16 samplers a shader, so the game's shaders do not
+          # compile. Real M-series Macs are Apple7 and up, without that limit.
           if [ "$only" = linux ]; then
             echo "machines=[$linux]" >> "$GITHUB_OUTPUT"
           else
-            echo "machines=[$linux,{\"os\":\"windows-2025\"},{\"os\":\"macos-15\"},{\"os\":\"macos-15-intel\"}]" >> "$GITHUB_OUTPUT"
+            echo "machines=[$linux,{\"os\":\"windows-2025\",\"args\":\"--window\"},{\"os\":\"macos-15\"},{\"os\":\"macos-15-intel\"}]" >> "$GITHUB_OUTPUT"
           fi
           echo "only=$only" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
@@ -120,6 +131,9 @@ jobs:
       - name: Software graphics
         if: runner.os == 'Linux'
         run: sudo apt-get update -qq && sudo apt-get install -qq -y mesa-vulkan-drivers xvfb > /dev/null
+      - name: What this Mac draws with
+        if: runner.os == 'macOS'
+        run: system_profiler SPDisplaysDataType
       - name: Install and play
         run: |
           run=()
@@ -146,8 +160,13 @@ jobs:
     steps:
       - name: Check out
         run: |
-          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
-          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          for wait in 15 45 0; do # now and then a machine cannot reach GitHub
+            if git fetch -q --depth 1 origin "$GITHUB_REF"; then break; fi
+            if [ "$wait" = 0 ]; then exit 1; fi
+            sleep "$wait"
+          done
           git checkout -q FETCH_HEAD
       - uses: actions/download-artifact@v4
         with:

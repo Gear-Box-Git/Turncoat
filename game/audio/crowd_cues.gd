@@ -47,6 +47,10 @@ func here() -> bool:
 	return is_instance_valid(_crowd) and _crowd.is_inside_tree()
 
 
+func city_folk() -> Node:
+	return _crowd if here() else null
+
+
 func advance(dt: float, ear: Vector3, alarm: int) -> void:
 	_clock += dt
 	_still -= dt
@@ -85,20 +89,20 @@ func cheer(at: Vector3, joined := 1) -> void:
 	heat = maxf(heat, joined / 4.0)
 	_still = 0.0
 	var all := joined >= 4 and gathered > 0.0
-	pool.at("crowd_cheer_all" if all else "crowd_cheer", (_middle if all else at) + Vector3.UP * 1.5, 0.0 if all else -4.5 + 1.5 * joined, 1.0, &"Voice", -1, "square" if all else "shout")
+	pool.at("crowd_cheer_all" if all else "crowd_cheer", (_middle if all else at) + Vector3.UP * 1.5, -5.0 if all else -8.5 + 1.5 * joined, 1.0, &"Voice", -1, "square" if all else "shout")
 
 
 ## Somebody is about to read aloud: people stop talking to listen.
 func hush(seconds: float) -> void:
 	if _still <= 0.0 and gathered > 0.25:
-		pool.at("crowd_hush", _middle + Vector3.UP * 1.5, 0.0, 1.0, &"Voice", -1, "square")
+		pool.at("crowd_hush", _middle + Vector3.UP * 1.5, -14.0, 1.0, &"Voice", -1, "square")
 	_still = maxf(_still, seconds)
 
 
 ## The square did not like that, or liked it very much.
 func stir() -> void:
 	if gathered > 0.25 and _still <= 0.0:
-		pool.at("crowd_swell", _middle + Vector3.UP * 1.5, -5.0 + 5.0 * heat, 1.0, &"Voice", -1, "square")
+		pool.at("crowd_swell", _middle + Vector3.UP * 1.5, -30.0 + 8.0 * heat, 1.0, &"Voice", -1, "square")
 
 
 func bucket(b: Node3D) -> void:
