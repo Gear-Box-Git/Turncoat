@@ -432,3 +432,15 @@ static func _lamp(m: CityLandmarks, f: Transform3D) -> void:
 ## Small things on a wall at eye height: see WallTales.
 static func tale(e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
 	WallTales.hang(e, b, m)
+
+
+static func recess(_e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
+	TowerNooks.recess(m, b)
+
+
+static func knitting(_e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
+	TowerNooks.knitting(m, b)
+
+
+static func draughts(_e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
+	TowerNooks.draughts(m, b)

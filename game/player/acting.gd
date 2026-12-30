@@ -25,6 +25,8 @@ const CLIP_MOOD := {
 	&"throw_water": &"angry", &"buried": &"startled", &"bow": &"kind",
 }
 const NATURE := {"oda": &"kind", "mordant": &"cold", "judge": &"haughty", "warden": &"stern"}
+## Faces that give little away at rest must do more to be read from a few metres.
+const STRONG := {"mordant": 1.8, "judge": 1.7, "oda": 1.25}
 const SOME: Array[StringName] = [&"calm", &"kind", &"calm", &"stern", &"pleased", &"calm", &"worried"]
 ## What somebody may be asked to do, and the clips that show it. Longer business
 ## moves from one clip to another, so nobody repeats the same few seconds.
@@ -51,6 +53,7 @@ var _clip: StringName = &""
 var _brow := Vector4.ZERO
 var _mouth := Vector4.ZERO
 var _jaw := 0.0
+var _strong := 1.0
 var _still := false
 var _head := Vector2.ZERO
 var _wait := 0.0
@@ -78,6 +81,7 @@ var _at_right_smile: Vector3
 func _init(sk: Skeleton3D, who: String, n: int) -> void:
 	_sk = sk
 	number = n
+	_strong = STRONG.get(who, 1.0)
 	nature = NATURE.get(who, SOME[n % SOME.size()] if who.begins_with("folk") else &"calm")
 	_b_left_brow = sk.find_bone("LeftBrow")
 	_b_right_brow = sk.find_bone("RightBrow")
@@ -113,14 +117,16 @@ func look(p: Variant) -> void:
 func apply(dt: float, own_lids: bool, lid_rest: float) -> void:
 	var m: Array = MOODS[asked if asked != &"" else CLIP_MOOD.get(_clip, nature)]
 	var k := 1.0 - exp(-11.0 * dt)
+	var brow_to: Vector4 = m[0] * _strong
+	var mouth_to: Vector4 = m[1] * _strong
 	var jaw_was := _jaw
-	if not (_still and _brow.is_equal_approx(m[0]) and _mouth.is_equal_approx(m[1])):
-		_brow = _brow.lerp(m[0], k)
-		_mouth = _mouth.lerp(m[1], k)
-		_still = _brow.distance_to(m[0]) < 0.02 and _mouth.distance_to(m[1]) < 0.02
+	if not (_still and _brow.is_equal_approx(brow_to) and _mouth.is_equal_approx(mouth_to)):
+		_brow = _brow.lerp(brow_to, k)
+		_mouth = _mouth.lerp(mouth_to, k)
+		_still = _brow.distance_to(brow_to) < 0.02 and _mouth.distance_to(mouth_to) < 0.02
 		if _still:
-			_brow = m[0]
-			_mouth = m[1]
+			_brow = brow_to
+			_mouth = mouth_to
 		_set_face()
 	elif not own_lids:
 		_set_face() # modifiers start from the clip each frame

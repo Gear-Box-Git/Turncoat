@@ -126,3 +126,33 @@ func test_cloth_visual_wakes_and_drops() -> void:
 		v._process(1.0 / 60.0)
 	check(v._down, "a cut line lets it fall")
 	c.queue_free()
+
+
+func test_rough_shadows_keep_their_outline() -> void:
+	var n := 0
+	for piece: StringName in [&"stall_far_a", &"stall_far_b", &"stall_far_c", &"stall_far_cloth", &"basket_fruit", &"barrel", &"cart", &"chimney_1", &"ladder"]:
+		var mesh := CityKit.mesh(piece)
+		var rough := CityBatch._bare(mesh)
+		var a := mesh.get_aabb()
+		var b := rough.get_aabb()
+		check((a.position - b.position).abs()[(a.position - b.position).abs().max_axis_index()] < 0.08 and (a.end - b.end).abs()[(a.end - b.end).abs().max_axis_index()] < 0.08,
+			"%s casts %s but is %s" % [piece, b, a])
+		n += CityBatch._triangles(rough)
+	check(n < 6000, "%d triangles for the shadows of nine small things" % n)
+
+
+func test_a_piece_with_levels_casts_a_coarse_one() -> void:
+	var fine := SphereMesh.new()
+	fine.radial_segments = 64
+	fine.rings = 32
+	var coarse := SphereMesh.new()
+	coarse.radial_segments = 12
+	coarse.rings = 6
+	var parts: Array[ArrayMesh] = []
+	for s: SphereMesh in [fine, coarse]:
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s.get_mesh_arrays())
+		parts.append(m)
+	var both := CityKit._fold(parts[0], [parts[1]])
+	check(CityBatch._triangles(both) > CityBatch.SHADE_TRIS)
+	check(CityBatch._triangles(CityBatch._bare(both)) <= CityBatch._triangles(parts[1]), "the fine outline casts")
