@@ -9,11 +9,13 @@ const VOICES_2D := 10
 const REACH := {
 	"sfx/step": [2.2, 22.0], "voice": [5.0, 32.0], "whisper": [3.2, 16.0], "shout": [16.0, 95.0], "sfx/noon_bell": [60.0, 600.0],
 	"sfx/courts_bell": [30.0, 300.0], "sfx/gull": [18.0, 140.0], "sfx/drip": [2.0, 12.0],
-	"feet": [3.4, 26.0], "boots": [3.6, 36.0], "bucket": [8.0, 50.0], "crane": [14.0, 80.0],
+	"feet": [3.4, 26.0], "boots": [3.6, 36.0], "bucket": [8.0, 50.0], "look": [7.0, 40.0], "sfx/gust": [30.0, 120.0], "crane": [14.0, 80.0],
 	"sfx/bee": [1.8, 14.0], "sfx/galley": [3.0, 26.0], "sfx/helmet": [5.0, 40.0], "sfx/sweep": [2.6, 18.0], "sfx/fold": [3.0, 18.0], "sfx/pat": [2.2, 14.0],
 	"call": [9.0, 50.0], "square": [30.0, 120.0], "sfx/square": [24.0, 90.0], "": [6.0, 60.0],
 }
-const LISTEN_LAYER := 1 << 19 ## the reverb area lives on physics layer 20
+## Physics layer of the echo area for each bus with placed sounds. In Godot 4.7.2 a sound inside a
+## reverb area reaches its own bus only if that area names the bus, so every bus has an area.
+const ECHO := {&"Sfx": 1 << 19, &"Voice": 1 << 20, &"Speech": 1 << 21, &"Ambience": 1 << 22}
 
 var _cache: Dictionary = {}
 var _last: Dictionary = {}
@@ -27,7 +29,6 @@ var rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	for i in VOICES_3D:
 		var p := AudioStreamPlayer3D.new()
-		p.area_mask = LISTEN_LAYER
 		p.attenuation_filter_cutoff_hz = 9000.0
 		p.attenuation_filter_db = -14.0
 		p.max_db = 3.0
@@ -90,6 +91,7 @@ func at(sound: String, pos: Vector3, db := 0.0, pitch := 1.0, bus: StringName = 
 	var r: Array = _reach(resolve(sound) if reach == "" else reach)
 	p.stream = s
 	p.bus = bus
+	p.area_mask = ECHO[bus]
 	p.unit_size = r[0]
 	p.max_distance = r[1]
 	p.volume_db = db + rng.randf_range(-1.2, 1.2)
@@ -136,7 +138,7 @@ func loop(id: String, sound: String, level: float, pos: Variant = null, pitch :=
 		var node: Node
 		if pos is Vector3:
 			var p := AudioStreamPlayer3D.new()
-			p.area_mask = LISTEN_LAYER
+			p.area_mask = ECHO[bus]
 			p.unit_size = 5.0
 			p.max_distance = 45.0
 			node = p

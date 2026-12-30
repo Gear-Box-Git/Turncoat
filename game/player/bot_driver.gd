@@ -443,6 +443,9 @@ func _watch(i: PlayerIntent, p: Player, s: Dictionary, _dt: float) -> void:
 	_best = d + 0.3
 	_tries += 1
 	match _tries:
+		1 when p.carrying != &"": ## a jump would drop it
+			_dodge = 0.7
+			_dodge_side = 1.0
 		1: _press(i)
 		2, 3:
 			_dodge = 0.7

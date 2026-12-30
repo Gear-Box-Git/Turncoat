@@ -17,6 +17,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - A clean run over the roofs plucks a rising tune in the music's key, and a stumble stops it. The notes soften the longer you run, and a setting turns them off.
 - Sellers call, brooms sweep, washing is shaken out, bees hum, a galley cooks, and a warden's helmet clanks and rolls. The full square hushes for each letter and answers louder every time.
 - Music and street noise make room for lines, whispers and warnings that matter.
+- Dangers can be told by ear: a stare rings from whoever stares, a warden's first look knocks, a bucket sloshes as it comes up, and a gust is heard rising.
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
 - Walls, setts and flagstones at real scale up close, props that sit on the ground, and haze that parts near roofs from far.
 - Rain that streaks, rings in the puddles and shines; lantern pools at night; warm, dimmer rooms.
@@ -36,6 +37,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - The Purple Room has a carpet, candles, and the four quarters' cloths on its wall. The Chancellor's portrait is a proper old painting, and the square's pillars and painted ring are worn by weather and feet.
 - Market stalls sell fruit you can tell apart up close and cloth that lies in real folds, and no two chalk walls show the same drawings.
 - Timbers sticking out of two walls in the courts now go all the way to the roof, and every low one leads somewhere.
+- Every roof in the market and the courts has at least two ways on, and a house one floor up that looks within reach is.
 - Something to find at the top of the campanile and the noon tower, and a ladder up the noon tower.
 - Walls in the market and the courts tell small stories: chalk games, a coat on a peg, a mended crack, a doorway bricked up long ago, dye run down from a sill.
 - The title plays over the live city, and a short first-run page sets text size, brightness, quality and difficulty.
