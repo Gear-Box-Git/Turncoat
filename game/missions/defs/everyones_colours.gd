@@ -28,7 +28,7 @@ const DOBBS := [
 	[Vector3(0.4, 18.5, 14.9), [[Vector3(20, 18, -10), 8.0], ["tower_west", 5.0]], [Vector3(-8.0, 20.0, 17.2), Vector3(12.0, 3.4, 3.0)], "One at a time on the plank! And no times for you!"],
 ]
 const FRONT := {"id": "front", "guard": "captain", "boxes": [[Vector3(3.6, 1.6, 19.6), Vector3(6.4, 3.4, 6.0)]], "pass": [{"party": "walkers"}, {"blend": true}],
-	"warn": "Nobody stands on the Chancellor's step today!", "patience": 4.5}
+	"warn": "Nobody stands alone on the Chancellor's step!", "patience": 4.5}
 const PRINT := [{"dye": Dye.RED}, {"use": "patch_red"}, {"dye": Dye.YELLOW}, {"use": "patch_yellow"}, {"dye": Dye.ORANGE}, {"use": "patch_orange"}, {"dye": Dye.BLUE}, {"use": "patch_blue"}, {"dye": Dye.GREEN}, {"use": "patch_green"}, {"dye": Dye.PURPLE}, {"use": "patch_purple"}]
 const CLIMB := [{"to": "painters_foot", "days": [0], "skip": "up_there"}, {"until": "dobbs_away", "limit": 40.0, "days": [0], "skip": "up_there"}, {"to": Vector3(-17.4, 9.6, 8.0), "days": [1], "skip": "up_there"}, {"until": "dobbs_away", "limit": 40.0, "days": [1], "skip": "up_there"}]
 const TIE := [{"use": "tie_west"}, {"until": "dobbs_away", "limit": 40.0, "days": [2]}, {"use": "tie_east"}]
@@ -249,7 +249,7 @@ static func entered(r: MissionRunner, id: String) -> void:
 				if r.got.has("read_" + side):
 					r.crowd.mass.recolour(QUARTERS[side], SWAPS[side])
 			var shut: String = r.flags.get("shut", SHUT[Game.day_index])
-			if _unread(r) == [shut]:
+			if r.flags.get("gave_up", false):
 				_heard_all(r) # he gave up already
 			else:
 				_shut(r, shut)
@@ -359,6 +359,7 @@ static func used(r: MissionRunner, id: String) -> void:
 	_heard(r, side)
 	var left := _unread(r).filter(func(q: String) -> bool: return q != side)
 	if left == [r.flags.get("shut", "")]:
+		r.flags["gave_up"] = true
 		_heard_all(r)
 		r.speak([["Captain Stitch", "Oh, go on, then. My mum's from the harbour, you know."]])
 	elif side == r.flags.get("shut", "") and not left.is_empty():
@@ -386,7 +387,7 @@ static func _shut(r: MissionRunner, side: String) -> void:
 		return
 	var at := r.place("step_" + side) * Vector3(1, 0, 1)
 	var away := (at - Vector3(-8, 0, 8)).normalized()
-	r.zones.append(MissionZone.new({"id": "side", "guard": "captain", "boxes": [[at + Vector3(0, 1.6, 0), Vector3(5.0, 3.4, 5.0)]], "pass": [{"blend": true}], "warn": "This side is shut! By order of the balcony!", "patience": 3.0}))
+	r.zones.append(MissionZone.new({"id": "side", "guard": "captain", "boxes": [[at + Vector3(0, 1.6, 0), Vector3(5.0, 3.4, 5.0)]], "pass": [{"blend": true}], "warn": "No standing about on your own! This side is shut!", "patience": 3.0}))
 	_captain_turns(r, [[at + away * 20.0, 9.0], [at, 7.0]])
 	var n := r.cast.person("captain")
 	n.clear_script()

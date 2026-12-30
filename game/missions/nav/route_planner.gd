@@ -337,7 +337,7 @@ func _guess(p: Vector3, aims: Array[Vector3]) -> float:
 func _veil(p: Vector3, q: Vector3, keep: int, l: Array) -> float:
 	var extra := 0.0
 	for k: Vector2i in [Vector2i(roundi(q.x), roundi(q.z)), Vector2i(roundi(p.x), roundi(p.z))]:
-		for c: Cloth in _veils.get(k, []):
+		for c: Variant in _veils.get(k, []):
 			if not is_instance_valid(c) or c.gone or c.dye == keep or (keep <= Dye.NONE and l[2] == "banner" and l[3].cloth == c):
 				continue
 			if l[2] == "drop":

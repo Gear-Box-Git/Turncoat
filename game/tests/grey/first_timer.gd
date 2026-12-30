@@ -79,6 +79,7 @@ var _seen_n := 0
 var _stage_id := ""
 var _off := Vector3.ZERO ## the way off a wall just let go of
 var _off_t := 0.0
+var _hops := 0 ## up from a wall without getting anywhere
 var _loose := 0.0
 var _boxed := 0 ## times in a row there was nowhere to go
 var _deaf := 0 ## waits in earshot without a word heard
@@ -206,11 +207,16 @@ func _let_loose(i: PlayerIntent, p: Player, dt: float) -> void:
 	if _loose > 1.2 and _bot != null:
 		_bot = null
 		_goals = []
+	if p.state == &"ground":
+		_hops = 0
 	if _loose > 1.2:
 		i.dir = -(p.pose_info.get("wall_normal", Vector3.ZERO) as Vector3)
 		i.run = true
-		i.jump = _loose < 1.23 or p.state == &"swing"
-		if _loose > 3.0: # no way up: down, and away from the wall, or it is caught again
+		if _hops < 2:
+			i.jump = _loose < 1.23 or p.state == &"swing"
+			_hops += int(_loose < 1.23)
+		if _hops >= 2 and _loose > 1.6 or _loose > 3.0: # no way up: down, and away from the wall, or it is caught again
+			i.jump = false
 			i.let_go = true
 			_off = -i.dir
 			_off_t = 0.7
