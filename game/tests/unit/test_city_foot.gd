@@ -69,3 +69,28 @@ func test_no_house_wears_its_neighbours_limewash() -> void:
 func test_a_cornice_stays_under_its_tiles() -> void:
 	for p: Vector2 in CityBuilding.CORNICE_TILED:
 		check(p.y < 0.06 - p.x * CityBuilding.PITCH, "cornice comes through the roof at %s" % p)
+
+
+## Only trellis, net and ladder mean "climb", so ivy stays out of reach and away from them.
+func test_ivy_hangs_out_of_reach_and_holes_lie_on_roofs() -> void:
+	var c := _city()
+	var foot := CityFoot.new()
+	CityGrowth.add(c, c.layouts, foot)
+	var ivy := 0
+	var holes := 0
+	for key: Array in foot._weeds:
+		var f: PackedFloat32Array = (foot._weeds[key] as CityBatch.Rows).f
+		for i in range(0, f.size(), 16):
+			var p := Vector3(f[i + 3], f[i + 7], f[i + 11])
+			if String(key[1]).begins_with("ivy"):
+				ivy += 1
+				var end := p.y - f[i + 5] * CityGrowth.LONG
+				check(end > 2.9, "ivy at %s ends %.1f m up" % [p, end])
+				for l: Dictionary in c.layouts:
+					for e: Dictionary in l.climbs:
+						check(Vector2(e.pos.x - p.x, e.pos.z - p.z).length() > 2.1, "ivy beside the climb at %s" % e.pos)
+			else:
+				holes += 1
+				check(p.y > CityBuilding.FH, "a hole in a roof at %s" % p)
+	check(ivy > 15 and holes > 15, "%d ivy, %d holes" % [ivy, holes])
+	c.free()

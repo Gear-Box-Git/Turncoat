@@ -35,6 +35,7 @@ static func add(p_city: City, layouts: Array, p_shell: CityShell) -> void:
 			n._garden_wall(w)
 		for s: Dictionary in l.streets:
 			n._hollows(s)
+	CityGrowth.add(p_city, layouts, n)
 	n._finish()
 
 
@@ -198,12 +199,18 @@ func _sheet(at: Vector3, p: Array, uv: Array, what: Vector2, damp: float) -> voi
 
 
 func _weed(at: Transform3D, rank: bool) -> void:
+	var b := at.basis.scaled_local(Vector3([-1.0, 1.0][rng.randi() % 2], rng.randf_range(0.7, 1.25), 1.0))
+	plant(&"weeds_b" if rank else &"weeds_a", Transform3D(b, at.origin), rng.randf())
+
+
+## One more of a small piece that throws no shadow, drawn with the others of its kind in the same chunk.
+func plant(piece: StringName, at: Transform3D, seed_v: float) -> void:
 	var o := at.origin
-	var key := [Vector2i(floori(o.x / CHUNK), floori(o.z / CHUNK)), &"weeds_b" if rank else &"weeds_a"]
+	var b := at.basis
+	var key := [Vector2i(floori(o.x / CHUNK), floori(o.z / CHUNK)), piece]
 	if not _weeds.has(key):
 		_weeds[key] = CityBatch.Rows.new()
-	var b := at.basis.scaled_local(Vector3([-1.0, 1.0][rng.randi() % 2], rng.randf_range(0.7, 1.25), 1.0))
-	(_weeds[key] as CityBatch.Rows).f.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, 1.0, 1.0, 1.0, rng.randf()])
+	(_weeds[key] as CityBatch.Rows).f.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, 1.0, 1.0, 1.0, seed_v])
 
 
 func _finish() -> void:
@@ -234,7 +241,7 @@ func _finish() -> void:
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "%s_%d_%d" % [key[1], key[0].x, key[0].y]
 		mi.multimesh = mm
-		_hang(mi, 60.0)
+		_hang(mi, 60.0 if String(key[1]).begins_with("weeds") else 90.0)
 
 
 ## `reach` is from the middle of a chunk, whose corners are 34 m off.
