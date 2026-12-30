@@ -5,7 +5,9 @@ extends SceneTree
 ##   "look": "rain", "quality": 2, "frames": 6, "fov": 70, "boost": true, "cut": 4.0, "after": 60}]}
 ## `part`: 0..1 of the way into the look, as when a job brings rain.
 ## `sheets`: "wet" or "dry" hangs all six dyes in a row at `to`.
+## "crowd": true at the top puts the benchmark's townsfolk in the streets.
 ## `people`: [[x, z], ...] stands dummies there for a sheet to fall on.
+## `pieces`: [["jug", [x, y, z]], ...] stands kit pieces there, as a job would.
 ## `cut` cuts every line within that many metres of `to`, then waits `after` frames.
 ## `awning`: "runner" drops somebody three metres on to the awning nearest `to`, "cut" cuts it; then waits `after` frames.
 ## Prints draw calls (seen + shadow) and triangles for each.
@@ -29,6 +31,7 @@ func _run() -> void:
 	root.content_scale_size = root.size
 	await process_frame
 	var settings := root.get_node(^"Settings")
+	await load("res://world/first_shaders.gd").call(&"show", root) # or Godot may freeze: docs/PERFORMANCE.md
 	root.disable_3d = true
 	var city: Node3D = load("res://world/city.gd").call(&"build", {"index": spec.get("day", 0),
 		"wash": spec.get("wash", [1, 2, 3]).map(func(x: float) -> int: return int(x)), "weather": spec.get("weather", "clear"), "job": spec.get("job", "")})
@@ -48,6 +51,8 @@ func _run() -> void:
 			var to: Vector3 = load("res://bench/benchmark.gd").at(p, 0.5, 1)
 			spec.get_or_add("shots", []).append({"name": "q%d_%s" % [spec.bench, String(p[0]).to_snake_case().replace(" ", "_")], "look": p[1],
 				"quality": spec.bench, "at": [at.x, at.y, at.z], "to": [to.x, to.y, to.z], "frames": spec.get("frames", 2)})
+	if spec.get("crowd", false):
+		await _crowd(city)
 	var shown: Array[Node3D] = []
 	for s: Dictionary in spec.get("shots", []):
 		settings.values.patterns_boost = s.get("boost", false)
@@ -78,6 +83,11 @@ func _run() -> void:
 				c.position = _v(s.to) + Vector3((d - 2.5) * 2.1, 1.3, 0)
 				root.add_child(c)
 				shown.append(c)
+		for e: Array in s.get("pieces", []):
+			var n: Node3D = load("res://missions/kit_node.gd").call(&"make", e[0])
+			n.position = _v(e[1])
+			root.add_child(n)
+			shown.append(n)
 		if s.has("cut"):
 			for l in get_nodes_in_group(&"swing_line"):
 				if ((l.a + l.b) * 0.5).distance_to(_v(s.to)) < float(s.cut):
@@ -113,6 +123,17 @@ func _run() -> void:
 		root.disable_3d = true
 	print("memory: textures %d MB; meshes %d MB" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) >> 20, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) >> 20])
 	quit()
+
+
+func _crowd(city: Node3D) -> void:
+	var b: GDScript = load("res://bench/benchmark.gd")
+	var crowd: Node3D = load("res://npc/crowd.gd").new()
+	root.add_child(crowd)
+	crowd.setup(city.streets, city.spots(), city.flows(), 7)
+	crowd.spawner.recycling = false
+	b.populate(crowd, city)
+	for i in 30:
+		await physics_frame
 
 
 ## [draw calls, text] of the last frame.

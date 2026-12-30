@@ -45,12 +45,12 @@ def shutters(m, w, h, angles, slats=17, z=.03):
 
 def sill(m, w, proud=.16):
     s = m.r.uniform(-.006, .006)
-    m.box(-w / 2 - .14, w / 2 + .14, -.1, 0.0 + s, -.2, proud, STONE, bev=.012)
+    m.box(-w / 2 - .14, w / 2 + .14, -.1, 0.0 + s, -.25, proud, STONE, bev=.012)
     m.box(-w / 2 - .09, w / 2 + .09, -.16, -.1, 0, proud * .55, STONE, skip="tk")
 
 
 def glazing(m, w, h, cols, rows, arch=False, curtain=True):
-    z, fw = -.13, .055
+    z, fw = -.19, .055
     m.box(-w / 2, -w / 2 + fw, 0, h, z - .03, z + .03, PAINT, CREAM, skip="kl")
     m.box(w / 2 - fw, w / 2, 0, h, z - .03, z + .03, PAINT, CREAM, skip="kr")
     m.box(-w / 2 + fw, w / 2 - fw, 0, fw * 1.2, z - .03, z + .035, PAINT, CREAM, skip="klr")
@@ -95,7 +95,7 @@ def window(style, state, seed):
             g = .92 + .12 * m.r.random()
             m.quad([(*a, .04), (*d, .04), (*c, .04), (*b, .04)], STONE, (g, g, g))
             m.quad([(*d, .04), (*d, 0), (*c, 0), (*c, .04)], STONE, (g, g, g))
-            m.quad([(*a, -.13), (*a, .04), (*b, .04), (*b, -.13)], STONE)
+            m.quad([(*a, -.19), (*a, .04), (*b, .04), (*b, -.19)], STONE)
         for s in (-1, 1):  # spandrels behind the ring fill the square hole
             k = [p for p in arc if p[0] * s >= -1e-6]
             k = k if s > 0 else k[::-1]
@@ -115,10 +115,10 @@ def window(style, state, seed):
 def window_far(shut):
     """Unit opening (scaled by the builder): glass, bars and two plain leaves."""
     m = M(3)
-    m.quad([(-.5, 0, -.12), (.5, 0, -.12), (.5, 1, -.12), (-.5, 1, -.12)], GLASS, uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
-    m.box(-.035, .035, 0, 1, -.12, -.09, PAINT, CREAM, skip="kbt")
-    m.box(-.5, .5, .48, .52, -.12, -.09, PAINT, CREAM, skip="klr")
-    m.box(-.62, .62, -.09, 0, -.1, .16, STONE, skip="k")
+    m.quad([(-.5, 0, -.18), (.5, 0, -.18), (.5, 1, -.18), (-.5, 1, -.18)], GLASS, uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    m.box(-.035, .035, 0, 1, -.18, -.15, PAINT, CREAM, skip="kbt")
+    m.box(-.5, .5, .48, .52, -.18, -.15, PAINT, CREAM, skip="klr")
+    m.box(-.62, .62, -.09, 0, -.18, .16, STONE, skip="k")
     m.box(-.6, .6, 1, 1.1, -.02, .045, STONE, skip="k")
     if shut:
         for s in (-1, 1):

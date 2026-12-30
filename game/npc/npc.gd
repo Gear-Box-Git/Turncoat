@@ -335,7 +335,7 @@ func _give_room(radius: float) -> void:
 	var ahead := -transform.basis.z
 	var near := radius * radius
 	var others := crowd.positions
-	for i in others.size():
+	for i in crowd.around(p):
 		var d := others[i] - p
 		if d.x * d.x + d.z * d.z < near and i != _slot and absf(d.y) < 1.5:
 			d.y = 0.0

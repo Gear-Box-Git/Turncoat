@@ -52,3 +52,18 @@ func test_the_dome_lamps_follow_the_day() -> void:
 	for l: Light3D in sunny:
 		near(l.light_energy, (l.get_meta(&"power") as Vector2).x, 0.1, "at night")
 	c.free()
+
+
+## Red's lanes lie deep between the houses, the square is open, and so is every roof.
+func test_streets_lie_in_shade() -> void:
+	var c := City.build({"backdrop": false})
+	var img := StreetShade.texture(c.buildings()).get_image()
+	var deep := func(p: Vector3) -> Color:
+		return img.get_pixelv(Vector2i(((Vector2(p.x, p.z) / StreetShade.SPAN + Vector2(0.5, 0.5)) * img.get_width()).floor()))
+	check(deep.call(Vector3(0, 0, 26)).r < 0.06, "the square lies open")
+	check(deep.call(Vector3(-48.8, 0, 40)).r > 0.2, "a lane in Red is shut in, %.2f" % deep.call(Vector3(-48.8, 0, 40)).r)
+	for b: Dictionary in c.buildings():
+		if b.floors == 2:
+			var over: Color = deep.call(b.pos)
+			check(over.r > over.a, "%s: more light above the roofs than in the street" % b.id)
+	c.free()

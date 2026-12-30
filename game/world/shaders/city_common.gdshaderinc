@@ -9,9 +9,15 @@ uniform float wetness = 0.0;
 uniform float rain = 0.0;
 uniform float night = 0.0;
 uniform float boost = 0.0;
+uniform float corners = 0.0; // 1 at those levels: corners are painted dark, as they have no SSAO
 uniform float rings = 1.0; // 0 at the two lower quality levels
 
-const int L_PLASTER = 0, L_BRICK = 1, L_STONE = 2, L_COBBLE = 3, L_CLAY = 4, L_SLATE = 5, L_PAINT = 7, L_BRASS = 10, L_IRON = 11, L_SCREED = 13, L_FLAGS = 14;
+uniform sampler2D t_shade : repeat_disable, filter_linear, hint_default_black; // see street_shade.gd
+uniform float street = 1.0; // 0 indoors
+uniform vec3 sun_way = vec3(0.0, 1.0, 0.0);
+uniform vec3 bounce = vec3(0.0); // what sunlit walls and paving throw back
+
+const int L_PLASTER = 0, L_BRICK = 1, L_STONE = 2, L_COBBLE = 3, L_CLAY = 4, L_SLATE = 5, L_PAINT = 7, L_LINEN = 8, L_BRASS = 10, L_IRON = 11, L_SCREED = 13, L_FLAGS = 14;
 const int L_GLASS = 16, L_LIQUID = 17, L_FRIEZE = 19, L_TILEFAR = 20, L_PANE = 18, L_PLAIN = 21, L_LAMP = 22, L_CLEAN = 24;
 const float LSCALE[16] = float[](0.333, 0.833, 0.5, 0.4167, 1.0, 0.4167, 0.625, 1.0, 2.0, 5.0, 2.0, 2.0, 1.0, 0.333, 0.333, 2.5);
 const vec2 TILE = vec2(0.2, 0.4);
@@ -60,7 +66,10 @@ Surf wall_surf(vec2 uv, vec3 tint, float wear, float seed) {
 	float streak = smoothstep(0.48, 0.85, s) * (0.25 + 0.75 * under * under);
 	p.col *= 1.0 - streak * vec3(0.30, 0.34, 0.38);
 	p.col *= mix(vec3(1.0), vec3(0.66, 0.60, 0.52), low * smoothstep(0.25, 0.7, n.g));
-	p.col *= mix(0.84, 1.1, n.r);
+	p.col *= mix(0.68, 0.92, n.r);
+	float ledge = max(smoothstep(0.55, 0.0, uv.y), smoothstep(0.86, 1.0, under) * 0.5);
+	p.ao *= 1.0 - 0.45 * corners * ledge;
+	p.col *= 1.0 - 0.28 * corners * ledge;
 	p.col = mix(p.col, p.col * vec3(1.05, 0.98, 0.88), n.g);
 	// hairline cracks run out from every bare patch
 	float near = smoothstep(t - 0.16, t - 0.02, m);
@@ -100,7 +109,7 @@ Surf tile_surf(vec2 uv, vec2 cell, vec3 clay, int id, float cover, float detail)
 	h = mix(0.55, h, detail);
 	h2 = mix(0.5, h2, detail);
 	// kiln glaze is duller than dye and never even
-	vec3 g = mix(DYE_COL[id], vec3(dot(DYE_COL[id], vec3(0.3, 0.6, 0.1))), 0.12) * 0.86;
+	vec3 g = mix(DYE_COL[id], vec3(dot(DYE_COL[id], vec3(0.3, 0.6, 0.1))), 0.24) * 0.78;
 	vec3 d = g * mix(0.6, 1.1, h);
 	vec3 pale = mix(g, id == 3 ? vec3(0.28, 0.46, 0.60) : vec3(0.52, 0.42, 0.30), 0.42) * mix(0.78, 1.04, h2);
 	pale = mix(pale, dye_figure(id, 1.0), boost);
@@ -108,7 +117,7 @@ Surf tile_surf(vec2 uv, vec2 cell, vec3 clay, int id, float cover, float detail)
 	float worn = texture(t_noise, uv * 0.9 + cell * 0.13).g * 0.6 + texture(t_noise, uv * 0.13).r * 0.5;
 	float on = step(hash12(cell.yx + 5.0), cover * 1.08) * (1.0 - smoothstep(0.66, 0.82, worn) * 0.55) * float(id > 0);
 	on = mix(cover * float(id > 0), on, detail);
-	o.col = mix(o.col, glaze * dot(o.col / max(clay * 1.1, vec3(0.05)), vec3(0.333)) * 1.15, on * 0.94);
+	o.col = mix(o.col, glaze * dot(o.col / max(clay * 1.1, vec3(0.05)), vec3(0.333)), on * 0.94);
 	o.rough = mix(o.rough, 0.5, on);
 	return o;
 }
@@ -213,6 +222,16 @@ Surf special_surf(int l, vec2 uv, vec2 raw, vec3 tint, float seed, int pat, vec3
 		o.emit = tint * vec3(1.0, 0.62, 0.27) * (night * 5.0 + 0.05);
 	}
 	return o;
+}
+
+// The sky is a narrow strip between tall houses, so little of its light gets down there.
+// The upper walls that look away from the sun face lit ones, and take some warmth from them.
+void street_light(inout Surf o, vec3 p, vec3 n) {
+	vec4 s = texture(t_shade, (p.xz + n.xz * 1.3) / 256.0 + 0.5);
+	float shut = dot(s, clamp(1.0 - abs(vec4(0.0, 1.0, 2.0, 3.0) - max(p.y / 3.2, 0.0)), 0.0, 1.0)) * street;
+	o.ao *= mix(1.0, 0.14, smoothstep(0.12, 0.6, shut));
+	float back = max(0.0, 0.15 - dot(n.xz, normalize(sun_way.xz + 0.0001)));
+	o.emit += o.col * bounce * back * smoothstep(0.5, 7.5, p.y) * smoothstep(0.08, 0.4, shut);
 }
 
 mat3 cotangent(vec3 n, vec3 p, vec2 uv) {
