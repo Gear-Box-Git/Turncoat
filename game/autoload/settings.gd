@@ -17,7 +17,7 @@ const DEFAULTS := {
 	"difficulty": 1, # 0 gentle, 1 standard, 2 sharp
 	"quality": 2, # 0 low .. 3 ultra
 	"fullscreen": false, "vsync": true, "render_scale": 1.0, "hold_60": false, "fov": 70.0, "brightness": 1.0,
-	"vol_master": 0.9, "vol_music": 0.8, "vol_sfx": 0.9, "vol_voice": 1.0,
+	"vol_master": 0.9, "vol_music": 0.8, "vol_sfx": 0.9, "vol_voice": 1.0, "run_notes": true,
 	"subtitles": true, "text_scale": 1.0, "patterns_boost": false,
 	"colour_filter": 0, # 0 off, 1-3 adjust and 4-6 simulate: red-, green-, blue-blind
 	"filter_strength": 1.0,

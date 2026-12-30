@@ -62,6 +62,8 @@ func build() -> void:
 	grid.add_child(_times(big))
 	grid.add_child(_marks())
 	for u: Variant in data.get("unlocked", []):
+		if str(u).begins_with("New job: ") and _onward().begins_with("Next job: "):
+			continue # the button names it
 		var p := PanelContainer.new()
 		p.theme_type_variation = "RowOn"
 		p.add_child(UiKit.label(str(u), "Gold"))

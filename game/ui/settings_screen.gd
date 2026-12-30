@@ -6,7 +6,7 @@ const TABS := ["Game", "Picture", "Sound", "Controls", "Accessibility"]
 const PAGES := [
 	["difficulty", "hold_run", "hold_slide", "look_sens", "invert_y", "vibration", "hud_labels", "route_lines"],
 	["fullscreen", "vsync", "quality", "render_scale", "hold_60", "fov", "brightness", "shake"],
-	["vol_master", "vol_music", "vol_sfx", "vol_voice", "subtitles"],
+	["vol_master", "vol_music", "vol_sfx", "vol_voice", "run_notes", "subtitles"],
 	[], # the controls have rows of their own
 	["text_scale", "subtitles", "patterns_boost", "colour_filter", "filter_strength", "timing_assist", "hold_run", "hold_slide", "shake"],
 ]
@@ -172,6 +172,7 @@ func _row(key: String) -> void:
 		"vol_music": _slide(key, "Music", "", 0.05)
 		"vol_sfx": _slide(key, "Sounds", "Steps, cloth, rain and the city.", 0.05)
 		"vol_voice": _slide(key, "Voices", "What people say, whisper and shout.", 0.05)
+		"run_notes": _toggle(key, "Notes while running", "A clean run plucks a tune. Off leaves only the moves themselves.")
 		"subtitles": _toggle(key, "Subtitles", "Who speaks, what they say, and an arrow when they are out of view.")
 		"text_scale": _slide(key, "Text size", "Makes every word in the game bigger.", 0.1)
 		"patterns_boost": _toggle(key, "Bold patterns", "Every dye has its own pattern. This makes them strong enough to read without the colour.")

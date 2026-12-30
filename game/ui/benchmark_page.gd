@@ -12,6 +12,7 @@ var _first: Button
 
 
 func _init() -> void:
+	scrim = 1.0
 	can_back = false
 
 
