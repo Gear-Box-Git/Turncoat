@@ -22,6 +22,7 @@ func test_practice_yard() -> void:
 
 
 func test_time_trial_keeps_a_ghost() -> void:
+	Save.data.jobs["first_wash"] = {"best": {}, "unseen": false, "routes": [], "done": true} # so there is no looking round first
 	Game.mode = Game.Mode.TIME_TRIAL
 	var p := await begin("first_wash", 0, "hatch")
 	check(p.ghost.best.is_empty(), "no ghost the first time")

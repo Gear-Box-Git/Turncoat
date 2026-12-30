@@ -19,6 +19,11 @@ func busy() -> bool:
 	return _left > 0.0 or not _wait.is_empty()
 
 
+## Whatever was still waiting has been overtaken by events.
+func hush() -> void:
+	_wait.clear()
+
+
 func say(text: String, kind := "info", seconds := 3.0) -> void:
 	if (not _now.is_empty() and _now[0] == text) or _wait.any(func(e: Array) -> bool: return e[0] == text):
 		return

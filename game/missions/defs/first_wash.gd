@@ -72,7 +72,7 @@ static func data() -> Dictionary:
 			{"id": "well", "at": "yellow_well", "note": "The well, and wardens round it", "days": [1, 2]},
 		],
 		"stages": [
-			{"id": "look", "type": "scout", "title": "First wash", "text": "Go over the roofs and look the market house over.", "at": [Vector3(36.0, 7.6, 42.0), Vector3(44.6, 12.8, 34.4), Vector3(66.0, 11.8, 54.0)], "sights": ["pock", "hatch", "porters", "well"], "need": 2, "hint": "A view of the market house",
+			{"id": "look", "type": "scout", "title": "First wash", "text": "Go over the roofs and look the market house over.", "at": [Vector3(38.0, 6.6, 41.0), Vector3(66.0, 11.8, 54.0)], "sights": ["pock", "hatch", "porters", "well"], "need": 2, "hint": "A view of the market house",
 				"nudges": [["Ilo", "South from here, along the ridge. The big hall is the one everybody goes into."], ["Ilo", "Stand still, look closer. The town does the rest."]]},
 			{"id": "pears", "type": "deliver", "thing": "greta", "title": "Somebody's pears", "text": "Carry the pears by the north stall down the market street to Marguerite", "hint": "Marguerite", "say": [["Ilo", "Before all that: somebody has left her pears in the middle of the street."]],
 				"nudges": [["Ilo", "A basket, on the street, all by itself. North end of the market."], ["Ilo", "If I run, I'll drop them. Gently does it."]]},

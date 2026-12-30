@@ -11,7 +11,8 @@ signal stage_begun(index: int)
 signal completed(result: Dictionary)
 
 const FORGIVE := 90.0 ## calm seconds until one seen change is forgotten
-const WASHED_LOW := 26.0 ## out of sight, when any colour will do for them: no change helps, and no hunt goes cold
+const LIE_LOW := 12.0 ## out of sight this long and they are shaken off, whatever the coat
+const HOLD_FAR := 3.4 ## m; the button shows from up to about 3
 const LINE := 4.2 ## seconds for a line of conversation
 
 var play: Play
@@ -71,8 +72,9 @@ func begin(p_play: Play, p_def: Dictionary, p_day: Dictionary) -> void:
 	script_of = MissionDef.script_of(def.id)
 	Game.mission = self
 	cast = MissionCast.new(crowd, city)
-	for e: Dictionary in todays("people"):
-		cast.add(e)
+	var guards := todays("zones").map(func(z: Dictionary) -> String: return z.get("guard", ""))
+	for e: Dictionary in todays("people"): # whoever only has something to say never tells on anybody
+		cast.add(e if e.has("sight") or e.get("model", "") == "warden" or e.id in guards else e.merged({"sight": 0.01}))
 	for e: Dictionary in todays("parties"):
 		cast.add_party(e)
 	for e: Dictionary in todays("zones"):
@@ -288,7 +290,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if _holding != null:
 		_hold -= dt
-		if player.global_position.distance_to(_holding.global_position) > 2.8 or player.is_running():
+		if player.global_position.distance_to(_holding.global_position) > HOLD_FAR or player.is_running():
 			_holding = null
 			signs.say("Hold still for a moment", "info", 1.5)
 		elif _hold <= 0.0:
@@ -326,7 +328,7 @@ func _tick_stage(s: Dictionary, dt: float) -> void:
 					_hue_and_cry(s)
 				return
 			_hidden = 0.0 if _anyone_looking() else _hidden + dt
-			var low := Game.suspicion.level == Suspicion.Level.WASHED and _hidden > WASHED_LOW
+			var low := _hidden > LIE_LOW
 			if _stage_t > 3.0 and (Game.suspicion.level < Suspicion.Level.WANTED or low or (_hidden > 3.0 and not Game.suspicion.matches(player.coat.dye))):
 				crowd.hunt.give_up()
 				Game.suspicion.reset()
@@ -543,6 +545,7 @@ func _on_thrown_out(_pos: Vector3) -> void:
 
 func _on_expired(_dye: int) -> void:
 	if crowd.sealed_grace() > 0.0 or crowd.is_sealed_room(player.global_position):
+		signs.hush()
 		Events.callout.emit(player, "The purple is gone. Five seconds!", "danger", 1.0)
 		_to_go = 5
 

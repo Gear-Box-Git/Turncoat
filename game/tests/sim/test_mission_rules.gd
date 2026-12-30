@@ -23,7 +23,7 @@ func test_sights_are_noted_from_above() -> void:
 	await seconds(1.5)
 	check(p.runner.noted.is_empty(), "not from the street")
 	p.bot.peer = Vector3(0, 20, 0)
-	await _still(p, Vector3(36.0, 7.7, 42.0))
+	await _still(p, Vector3(38.0, 6.7, 41.0))
 	check(p.runner.scout.can_see(p.player.global_position + Vector3.UP * 1.6, hatch), "in view")
 	await seconds(1.5)
 	check(p.runner.noted.is_empty(), "not by looking elsewhere")
@@ -32,7 +32,9 @@ func test_sights_are_noted_from_above() -> void:
 	eq(p.runner.noted.keys(), ["hatch"], "one noted")
 	p.bot.peer = p.runner.place("hall_west")
 	eq(p.runner.stage().id, "look", "one is not enough")
-	p.bot.peer = p.runner.place(p.runner.scout.sight("porters").at) + Vector3.UP * 0.8
+	var seen := p.runner.scout.wanted().filter(func(e: Dictionary) -> bool: return e.id != "hatch" and p.runner.scout.can_see(p.player.global_position + Vector3.UP * 1.6, e))
+	check(not seen.is_empty(), "another in view from here")
+	p.bot.peer = p.runner.place(seen[0].at) + Vector3.UP * 0.8
 	await seconds(1.5)
 	eq(p.runner.stage().id, "pears", "two are")
 	p.bot.close()

@@ -29,6 +29,7 @@ var r: MissionRunner
 var planner: RoutePlanner
 var route := {}
 var plans := 0
+var _held_i := -1 ## the goal that put something in its hands
 var _step_off := 0.0 ## seconds left of walking off something with no way down
 var _nowhere := 0 ## plans in a row without a way
 var gave_up := ""
@@ -96,6 +97,7 @@ func _restart(_pos := Vector3.ZERO) -> void:
 	_gi = 0
 	_need = Dye.NONE
 	_need_i = -1
+	_held_i = -1
 	_after = 0.0
 
 
@@ -172,6 +174,12 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 	if _need != Dye.NONE and _gi > _need_i and p.coat.dye != _need and not _in_the_air(p) and not r.crowd.hunt.catching():
 		_note("lost %s, now %s" % [Dye.label(_need), Dye.label(p.coat.dye)])
 		_gi = _need_i
+		_bot = null
+		_going = false
+	if p.carrying == &"" and _held_i >= 0 and _gi > _held_i and not _in_the_air(p): # left it behind on the way
+		_note("dropped it")
+		_gi = _held_i
+		_held_i = -1
 		_bot = null
 		_going = false
 	if _step_off > 0.0:
@@ -288,6 +296,8 @@ func _hurry(i: PlayerIntent, p: Player) -> void:
 
 
 func _next() -> void:
+	if _goals[_gi].has("use") and r.player.carrying != &"" and r.things.has(_goals[_gi].use) and r.thing(_goals[_gi].use).data.get("again", false):
+		_held_i = _gi
 	_gi += 1
 	_bot = null
 	_going = false
@@ -349,7 +359,7 @@ func _begin(g: Dictionary, p: Player) -> void:
 		return
 	## the coat they are after keeps to the roofs
 	var shy := p.coat.dye == Dye.NONE or Game.suspicion.matches(p.coat.dye)
-	var opt := {"by": g.get("by", "roof" if shy else ""), "pace": g.get("pace", "jog"), "keep": g.get("keep", p.coat.dye), "banned": _banned, "radius": g.get("r", 0.6)}
+	var opt := {"by": g.get("by", "roof" if shy else ""), "pace": g.get("pace", "jog"), "keep": g.get("keep", p.coat.dye), "banned": _banned, "radius": g.get("r", 0.6), "hands_full": p.carrying != &""}
 	if g.has("dye"):
 		_need = g.dye
 		_need_i = _gi

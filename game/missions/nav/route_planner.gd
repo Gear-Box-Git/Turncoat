@@ -8,7 +8,8 @@ extends RefCounted
 ##   plan: {ok, steps, seconds, end: Vector3, cloths: [Cloth]}
 ##
 ## Options: by "street" | "roof" | "" ; keep: Dye the coat should still have on
-## arrival (wet cloth of another colour is walked round); pace; banned: {key:
+## arrival (wet cloth of another colour is walked round); pace; hands_full: no
+## jumping or climbing if there is a way round; banned: {key:
 ## seconds} links that went wrong before.
 
 const LIMIT := 60000
@@ -252,6 +253,7 @@ func search(a: int, goals: Dictionary, opt := {}) -> Dictionary:
 	var keep: int = opt.get("keep", -1)
 	var banned: Dictionary = opt.get("banned", {})
 	var by: String = opt.get("by", "")
+	var hands_full: bool = opt.get("hands_full", false)
 	var aims: Array[Vector3] = []
 	for g: int in goals:
 		if g >= 0:
@@ -292,6 +294,8 @@ func search(a: int, goals: Dictionary, opt := {}) -> Dictionary:
 				c *= 3.0
 			elif by == "street" and q.y > STREET_TOP:
 				c = c * 3.0 + 1.0
+			if hands_full and l.size() > 2 and l[2] != "":
+				c += 40.0 # whatever is carried would be left behind
 			if not banned.is_empty():
 				c += banned.get(Vector2i(id, to), 0.0)
 			if _veils.has(CityNav.cell_of(to)) or _veils.has(CityNav.cell_of(id)):

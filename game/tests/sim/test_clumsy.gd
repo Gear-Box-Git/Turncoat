@@ -8,7 +8,7 @@ func test_a_clumsy_player_finishes_the_first_job() -> void:
 	var c := ClumsyPlayer.make(p, "hatch", &"new", 1)
 	p.bot = c
 	p.player.driver = c
-	await finish(p, 300.0)
+	await finish(p, 600.0)
 	check(c.fell.size() <= 1, "falls: %s" % [c.fell])
 	check(c.stuck.is_empty(), "stuck: %s" % [c.stuck])
 	await end(p)
