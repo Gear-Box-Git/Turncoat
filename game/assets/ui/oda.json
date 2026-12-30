@@ -1,26 +1,65 @@
 {
 	"entries": [
 		{"id": "welcome", "when": {}, "lines": [
-			["Oda", "There you are, Ilo. The coat is dry, the stove is on, and I have work for you."],
-			["Ilo", "What kind of work?"],
-			["Oda", "The kind nobody should notice. In this city people look at the coat, not at the face. Wear their colour and you are one of them."],
-			["Oda", "Wet washing dyes whatever runs through it. Look for the shine and the drips. Dry cloth does nothing."],
-			["Oda", "Take a job from the map, choose a washing day, dip your coat, and go."]]},
+			["Oda", "There you are, Ilo. I have work for you. The kind nobody should notice."],
+			["Oda", "People here look at the coat, not at the face. Wear their colour and you are one of them."],
+			["Oda", "Wet washing dyes whatever runs through it. The door is open. Off you go."]]},
+		{"id": "nest", "when": {"found": "found_gull_nest"}, "lines": [
+			["Oda", "Gulls steal my pegs. I see somebody has been to call on them."]]},
+		{"id": "bees", "when": {"found": "found_bee_roof"}, "lines": [
+			["Oda", "Honey. I will not ask whose roof you were on."],
+			["Ilo", "Nobody was home. Well, several thousand were."]]},
 		{"id": "mixing", "when": {"done_min": 1}, "lines": [
 			["Oda", "Ten seconds. That is how long a coat stays properly wet."],
 			["Oda", "Put a second colour on it in that time and the two run together. Red and blue, for one. You will not find that colour on any line."]]},
 		{"id": "flask", "when": {"tool": "flask"}, "lines": [
-			["Oda", "The little bottle on the shelf is yours now. One splash. Keep it for the moment you need it, not the moment you want it."]]},
+			["Oda", "The little bottle on the shelf is yours now. One splash. Fill it here before you go, and any vat on a roof will fill it again. Keep it for the moment you need it, not the moment you want it."]]},
+		{"id": "job_first_wash", "when": {"next_job": "first_wash"}, "lines": [
+			["Oda", "Pell's front door is for people with baskets. The side lane is for porters. The hatch in the roof is for whoever noticed it."],
+			["Ilo", "Which one do I take?"],
+			["Oda", "Go up first and look. See a white rag tied to it? Then you can climb it. The rest you tell me."]]},
+		{"id": "job_before_noon", "when": {"next_job": "before_noon"}, "lines": [
+			["Oda", "The crier is short-sighted, but he does turn round. If the bell beats you, do not run home. He will be holding the paper, and he puts things down."]]},
+		{"id": "job_swinging_crane", "when": {"next_job": "swinging_crane"}, "lines": [
+			["Oda", "That crate has a round, like a postman. Watch it go by twice before you jump at it."],
+			["Ilo", "And if I miss?"],
+			["Oda", "The harbour is wet. You will come out undyed, and that is all."]]},
+		{"id": "job_high_wind", "when": {"next_job": "high_wind"}, "lines": [
+			["Oda", "A gust pushes you as hard as it pushes a sheet. You hear it coming. Wait, then jump."],
+			["Ilo", "And without the rigging?"],
+			["Oda", "Blue is crew. Yellow and green are trade, if they carry something."]]},
+		{"id": "job_under_glass", "when": {"next_job": "under_glass"}, "lines": [
+			["Oda", "No green hangs wet in the gardens. They would say it is because they never need washing."],
+			["Oda", "Yellow first, then blue on top while it shines. Do it before you get there. Those neighbours look over hedges for a living."]]},
+		{"id": "job_hidden_book", "when": {"next_job": "hidden_book"}, "lines": [
+			["Oda", "I hid it behind the brick the night they moved me out. I thought it would be for a week."],
+			["Ilo", "What is in it?"],
+			["Oda", "Every colour I ever made. And one page about a coat."]]},
+		{"id": "job_running_orange", "when": {"next_job": "running_orange"}, "lines": [
+			["Oda", "Red and yellow, one on the other while it is wet. Then do not stop to admire it."],
+			["Ilo", "And if I would sooner walk?"],
+			["Oda", "Four clerks cross that court together every day. I doubt they have ever counted themselves."]]},
+		{"id": "job_letter_writer", "when": {"next_job": "letter_writer"}, "lines": [
+			["Oda", "The jail was a granary. They put in a door for the people and forgot the hatch for the grain."],
+			["Oda", "When she is out, let them look at you. She only has to walk."]]},
+		{"id": "job_purple_room", "when": {"next_job": "purple_room"}, "lines": [
+			["Oda", "I dyed the first of those robes. Red, then blue. Forty years, and nobody up there has asked how it is done."],
+			["Ilo", "Would you have told them?"],
+			["Oda", "I would have charged them."]]},
+		{"id": "job_everyones_colours", "when": {"next_job": "everyones_colours"}, "lines": [
+			["Oda", "I was younger than you when they sorted the town. One morning there were lines on the street, and my sister lived on the other side of one."],
+			["Ilo", "You never said."],
+			["Oda", "I am saying it now. Go and read them their letters."]]},
 		{"id": "seen", "when": {"done_min": 2}, "lines": [
 			["Oda", "A warden who sees you change knows both coats. Behind a sheet, under an awning, round a chimney: that is where you change."],
 			["Ilo", "And if they see me three times?"],
 			["Oda", "Then no colour helps. They will come with buckets. Leave the quarter and let them dry off."]]},
 		{"id": "hook", "when": {"tool": "hook"}, "lines": [
-			["Oda", "That hook belonged to a rigger. It rides any line, and it does not care how heavy the washing is."]]},
+			["Oda", "That hook belonged to a rigger. It catches a line your hands would miss, a long step further out. Three throws to a job. Do not waste them on lines you can reach."]]},
 		{"id": "purple", "when": {"mix": "purple"}, "lines": [
 			["Oda", "So you made it. Nobody hangs that one out to dry. The people who wear it would rather you did not know how easy it is."]]},
 		{"id": "wax", "when": {"tool": "wax"}, "lines": [
-			["Oda", "Wax for the coat. In the rain you have a minute before it gives. Count."]]},
+			["Oda", "Wax for the coat. While it holds, rain does not touch the dye. You have one minute. Count."]]},
 		{"id": "letters", "when": {"done_min": 5}, "lines": [
 			["Oda", "Every letter you bring back goes to the one it was written to. You should see their faces."],
 			["Ilo", "Do they wear their colours?"],

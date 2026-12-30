@@ -17,9 +17,11 @@ void vertex() {
 	float d = length(to);
 	vec3 way = normalize(fall);
 	vec3 side = normalize(cross(way, to));
-	float w = max(0.0045, d * 0.0011);
-	VERTEX = at + way * (UV.y - 0.5) * mix(0.45, 0.95, COLOR.a) + side * (UV.x - 0.5) * w * 2.0;
-	v_a = step(COLOR.a, rain) * smoothstep(0.7, 2.2, d) * smoothstep(15.0, 8.0, d);
+	// far drops are hairlines; the few that pass close are wide, short and out of focus
+	float close = smoothstep(3.0, 1.0, d);
+	float w = max(0.0034, d * 0.00095) + close * 0.006;
+	VERTEX = at + way * (UV.y - 0.5) * mix(0.28, 0.6, COLOR.a) * (1.0 - 0.4 * close) + side * (UV.x - 0.5) * w * 2.0;
+	v_a = step(COLOR.a, rain) * smoothstep(0.5, 1.2, d) * smoothstep(15.0, 7.0, d) * mix(1.0, 0.28, close);
 	if (v_a <= 0.0) {
 		VERTEX = low - vec3(0.0, 900.0, 0.0);
 	}
@@ -27,5 +29,5 @@ void vertex() {
 
 void fragment() {
 	ALBEDO = tint;
-	ALPHA = v_a * 0.42 * smoothstep(0.0, 0.3, UV.y) * smoothstep(1.0, 0.85, UV.y) * (1.0 - abs(UV.x - 0.5) * 1.4);
+	ALPHA = v_a * 0.6 * smoothstep(0.0, 0.3, UV.y) * smoothstep(1.0, 0.85, UV.y) * (1.0 - abs(UV.x - 0.5) * 1.4);
 }

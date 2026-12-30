@@ -121,7 +121,8 @@ func test_feet_murmur_and_water() -> void:
 	c.advance(STEP, Vector3.ZERO, 0)
 	f.splashed.emit(Vector3.ZERO, true)
 	f.splashed.emit(Vector3.ZERO, false)
-	eq(e.heard.count("land_water"), 1, "a miss lands on the stones")
+	eq(e.heard.count("bucket_land"), 1, "a miss lands on the stones")
+	eq(e.heard.count("bucket_hit"), 1, "and a hit on the coat")
 	f.free()
 	for i in 200:
 		c.advance(STEP, Vector3.ZERO, 0)
@@ -194,3 +195,18 @@ func test_mixer_keeps_up_with_fast_frames() -> void:
 			q.volume_db = -30.0 + sin(i * 0.1)
 		await get_tree().process_frame
 	check(true, "still here")
+
+
+## A playback still held by the mixer when the game ends is reported as a leak.
+func test_nothing_is_left_playing_when_the_game_ends() -> void:
+	var a: Node = load("res://audio/audio_director.gd").new()
+	add_child(a)
+	var p: AudioStreamPlayer = a.pool.flat("murmur_loop")
+	var held: WeakRef = weakref(p.get_stream_playback())
+	check(held.get_ref() != null, "playing")
+	eq(a._wait_for_mixes(2), 2, "the mixer is seen to work")
+	remove_child(a)
+	await get_tree().process_frame # Godot frees what the mixer let go of once a frame
+	await get_tree().process_frame
+	check(held.get_ref() == null, "let go")
+	a.free()

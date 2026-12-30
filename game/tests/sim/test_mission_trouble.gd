@@ -120,8 +120,15 @@ func test_purple_runs_out() -> void:
 	eq(p.player.coat.dye, Dye.NONE, "ran out")
 	await seconds(0.05)
 	near(p.crowd.sealed_grace(), 5.0, 0.2, "grace")
+	var said: Array[String] = []
+	var hear := func(_n: Node3D, text: String, kind: String, _s: float) -> void:
+		if kind == "danger":
+			said.append(text)
+	Events.callout.connect(hear)
 	await seconds(4.5)
 	check(Game.suspicion.notice < 0.1, "not noticed yet")
+	eq(said, ["Four", "Three", "Two", "One"] as Array[String], "counted down")
+	Events.callout.disconnect(hear)
 	await seconds(3.0)
 	check(Game.suspicion.notice > 0.3 or Game.suspicion.level >= Suspicion.Level.WANTED, "noticed after the grace")
 	await end(p)

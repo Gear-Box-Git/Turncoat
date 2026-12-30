@@ -1,17 +1,23 @@
 class_name JobMap
 extends UiScreen
-## The city as Oda paints it: four quarters of little roofs round the dome,
-## a pin for every job, and what is known about the one selected.
+## The city as Oda prints it, from the real plan: a pin where every job is, the
+## ways in to the one selected at their places, and what is known about it.
 
 signal chosen(job_id: String)
 
+const TOWARDS := {SIDE_LEFT: Vector2.LEFT, SIDE_TOP: Vector2.UP, SIDE_RIGHT: Vector2.RIGHT, SIDE_BOTTOM: Vector2.DOWN}
+
 var _pins: Array[Button] = []
 var _board: Control
+var _city: CityMap
+var _over: Control ## tips of the pins, start and ways
+var _marks: Array[Dictionary] = [] ## {spot, rect, letter or "", found} on the board
 var _title: Label
 var _where: Label
 var _swatch: DyeSwatch
 var _blurb: Label
 var _facts: Label
+var _ways: VBoxContainer
 var _selected := 0
 
 
@@ -31,9 +37,15 @@ func build() -> void:
 	_board = Control.new()
 	_board.clip_contents = true
 	_board.custom_minimum_size = Vector2(600, 400)
-	_board.draw.connect(_draw_board)
-	_board.resized.connect(_place)
 	frame.add_child(_board)
+	_city = CityMap.new()
+	_over = Control.new()
+	_over.mouse_filter = MOUSE_FILTER_IGNORE
+	_over.draw.connect(_draw_over)
+	for c: Control in [_city, _over]:
+		_board.add_child(c)
+		c.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_board.resized.connect(_place)
 	var card := UiKit.panel()
 	h.add_child(UiKit.grow(card))
 	var sc := UiKit.scroll()
@@ -48,7 +60,8 @@ func build() -> void:
 	q.add_child(_where)
 	_blurb = UiKit.label("")
 	_facts = UiKit.label("")
-	for c: Control in [_title, q, _blurb, _facts]:
+	_ways = UiKit.vbox(12)
+	for c: Control in [_title, q, _blurb, _ways, _facts]:
 		d.add_child(c)
 	for i in JobBook.all().size():
 		_board.add_child(_pin(i))
@@ -72,30 +85,67 @@ func first() -> Control:
 	return _pins[_selected] if not _pins.is_empty() else null
 
 
-## Jobs of one quarter sit in a loose zigzag inside it.
-static func pin_spot(i: int) -> Vector2:
-	var jobs := JobBook.all()
-	var quarter: int = jobs[i].quarter
-	var nth := 0
-	for k in i:
-		if jobs[k].quarter == quarter:
-			nth += 1
-	var row := nth / 2
-	var at := Vector2(0.11 + 0.20 * (nth % 2) + 0.05 * (row % 2), 0.13 + 0.125 * row)
-	if quarter in [Quarter.YELLOW, Quarter.GREEN]:
-		at.x = 1.0 - at.x
-	if quarter in [Quarter.YELLOW, Quarter.RED]:
-		at.y = 1.0 - at.y
-	return at
-
-
+## Each pin stands over its place, or beside it where another is in the way.
 func _place() -> void:
+	if _city.zoom() < 0.1:
+		return
+	var taken: Array[Rect2] = []
 	for i in _pins.size():
 		var b := _pins[i]
 		b.reset_size()
-		b.size = Vector2.ONE * maxf(b.get_combined_minimum_size().x, b.get_combined_minimum_size().y)
-		b.position = (pin_spot(i) * _board.size - b.size * 0.5).clamp(Vector2.ZERO, _board.size - b.size)
-	_board.queue_redraw()
+		var side_px := maxf(b.get_combined_minimum_size().x, b.get_combined_minimum_size().y)
+		b.size = Vector2.ONE * side_px
+		var want := _spot(i) - Vector2(0, side_px * 0.5 + 12.0)
+		var r := CityMap.clear_near(want, b.size + Vector2.ONE * 6.0, taken, _city.field().grow(-4.0))
+		b.position = r.get_center() - b.size * 0.5
+		taken.append(r)
+	_city.keep_clear = taken
+	_city.redraw()
+	_link()
+	_mark()
+
+
+func _spot(i: int) -> Vector2:
+	return _city.to_board(CityMap.target(JobBook.all()[i].id))
+
+
+## Arrows go to the nearest pin that way, as the eye would.
+func _link() -> void:
+	for b in _pins:
+		for to: int in TOWARDS:
+			var best: Button = null
+			var least := INF
+			for o in _pins:
+				var d := o.get_rect().get_center() - b.get_rect().get_center()
+				var along := d.dot(TOWARDS[to])
+				var across := absf(d.cross(TOWARDS[to]))
+				if o != b and along > 0.0 and across <= along * 1.2 and along + across * 1.6 < least:
+					least = along + across * 1.6
+					best = o
+			b.set_focus_neighbor(to, b.get_path_to(best) if best != null else NodePath())
+
+
+## Lay out the start and the ways in of the selected job round their places.
+func _mark() -> void:
+	_marks.clear()
+	_over.queue_redraw()
+	if not JobBook.is_open(_selected) or _city.zoom() < 0.1:
+		return
+	var job: Dictionary = JobBook.all()[_selected]
+	var found: Array = Save.data.jobs.get(job.id, {}).get("routes", [])
+	var taken := _city.keep_clear.duplicate()
+	taken.append_array(_city.labels)
+	var box := Vector2.ONE * (UiKit.fs(22) * 1.55 + 4.0)
+	for i in job.routes.size():
+		var id: String = job.routes[i].id
+		_add_mark(_city.to_board(CityMap.way(job.id, id)), box, taken, WayBadge.letter_of(i), found.has(id))
+	_add_mark(_city.to_board(CityMap.start(job.id)), box, taken, "", false)
+
+
+func _add_mark(at: Vector2, box: Vector2, taken: Array[Rect2], letter: String, found: bool) -> void:
+	var r := CityMap.clear_near(at, box, taken, _city.field().grow(-4.0))
+	taken.append(r)
+	_marks.append({"spot": at, "rect": r, "letter": letter, "found": found})
 
 
 func _show(i: int) -> void:
@@ -107,21 +157,45 @@ func _show(i: int) -> void:
 	_swatch.set_dye(Quarter.dye(job.quarter))
 	_blurb.text = job.blurb if open else "Not yet. Finish the jobs before it first."
 	var facts: Array[String] = []
+	for c in _ways.get_children():
+		_ways.remove_child(c)
+		c.queue_free()
 	if open:
 		var rec: Dictionary = Save.data.jobs.get(job.id, {})
+		var found: Array = rec.get("routes", [])
+		for k in job.routes.size():
+			_ways.add_child(_way(job.routes[k], found.has(job.routes[k].id), WayBadge.letter_of(k)))
 		if rec.get("done", false):
-			var best := INF
-			for d: String in rec.best:
-				best = minf(best, rec.best[d])
-			facts.append("Done." + (" Best time %s." % UiKit.clock(best) if best < INF else ""))
+			var best := JobBook.best(job.id)
+			facts.append("Done." + (" Best time %s." % UiKit.clock(best) if best > 0.0 else ""))
 			facts.append("Never seen changing: %s." % ("yes" if rec.unseen else "not yet"))
-			facts.append("Ways in found: %d of %d." % [rec.routes.size(), maxi(job.routes.size(), rec.routes.size())])
-			facts.append("Letter: %s." % ("delivered" if Save.data.delivered.has(job.id) else "not delivered"))
-		else:
-			facts.append("%d ways in." % job.routes.size() if not job.routes.is_empty() else "")
+			facts.append("Ways in found: %d of %d." % [found.size(), maxi(job.routes.size(), found.size())])
+			if job.letter >= 0:
+				facts.append("The %s letter: %s." % [Dye.label(Quarter.dye(job.letter)), "delivered" if Save.data.delivered.has(job.id) else "not delivered"])
+		elif job.tool != "" and not Save.data.tools.has(job.tool):
+			facts.append("From Oda, for this: %s." % job.reward.trim_suffix("."))
 	_facts.text = "\n".join(facts)
 	_facts.visible = _facts.text != ""
-	_board.queue_redraw()
+	_mark()
+
+
+## One way in: the letter it has on the map, ticked once it has been used, its
+## name, and what it asks of you.
+func _way(r: Dictionary, found: bool, letter: String) -> Control:
+	var p := UiKit.panel("Inset")
+	p.accessibility_name = "%s, %s" % [r.name, "found" if found else "not found yet"]
+	var h := UiKit.hbox(16)
+	p.add_child(h)
+	h.add_child(WayBadge.make(letter, found))
+	var v := UiKit.vbox(0)
+	h.add_child(UiKit.grow(v, true, false))
+	v.add_child(UiKit.label(r.name, "Strong"))
+	var hint: String = r.hint.trim_suffix(".") + "." if r.hint != "" else ""
+	if r.plain:
+		hint = (hint + " Any colour will do.").strip_edges()
+	if hint != "":
+		v.add_child(UiKit.label(hint, "Small"))
+	return p
 
 
 func _choose(i: int) -> void:
@@ -131,31 +205,42 @@ func _choose(i: int) -> void:
 		_say("no")
 
 
-func _draw_board() -> void:
-	var s := _board.size
-	_board.draw_style_box(UiKit.box(Color("f6e8cb"), 6, Vector2.ZERO), Rect2(Vector2.ZERO, s))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var cols := 5
-	var rows := 5
-	for q in 4:
-		var c := Dye.color(Quarter.dye(q))
-		var right := q in [Quarter.YELLOW, Quarter.GREEN]
-		var low := q in [Quarter.YELLOW, Quarter.RED]
-		var area := Rect2(s.x * (0.55 if right else 0.03), s.y * (0.55 if low else 0.04), s.x * 0.42, s.y * 0.41)
-		for i in cols:
-			for k in rows:
-				var cell := Vector2(area.size.x / cols, area.size.y / rows)
-				var dims := cell * Vector2(rng.randf_range(0.62, 0.84), rng.randf_range(0.55, 0.74))
-				var at := area.position + Vector2(i, k) * cell + Vector2(rng.randf_range(2, 10), rng.randf_range(2, 8))
-				if (at + dims * 0.5).distance_to(s * 0.5) < s.y * 0.2:
-					continue
-				var tint := c.lerp(Color("f6e8cb"), 0.30 + rng.randf() * 0.16)
-				_board.draw_style_box(UiKit.box(Color(0.35, 0.22, 0.1, 0.22), 4, Vector2.ZERO), Rect2(at + Vector2(3, 5), dims))
-				_board.draw_style_box(UiKit.box(tint, 4, Vector2.ZERO), Rect2(at, dims))
-				_board.draw_line(at + Vector2(4, dims.y * 0.5), at + Vector2(dims.x - 4, dims.y * 0.5), tint.darkened(0.14), 2.0)
-	var r := s.y * 0.105
-	_board.draw_circle(s * 0.5 + Vector2(4, 7), r, Color(0.35, 0.22, 0.1, 0.25), true, -1, true)
-	_board.draw_circle(s * 0.5, r, Dye.color(Dye.RED), true, -1, true)
-	_board.draw_circle(s * 0.5 - Vector2(r, r) * 0.25, r * 0.55, Dye.color(Dye.RED).lightened(0.18), true, -1, true)
-	_board.draw_circle(s * 0.5, r * 0.14, UiKit.YELLOW, true, -1, true)
+func _draw_over() -> void:
+	for i in _pins.size():
+		if i != _selected:
+			_tip(_pins[i].get_rect().get_center(), _spot(i), UiKit.CREAM if JobBook.is_open(i) else UiKit.TRACK, UiKit.NAVY if JobBook.is_open(i) else UiKit.TRACK)
+	_tip(_pins[_selected].get_rect().get_center(), _spot(_selected), UiKit.NAVY, UiKit.YELLOW)
+	for m in _marks:
+		var at: Vector2 = m.rect.get_center()
+		if at.distance_to(m.spot) > m.rect.size.x * 0.4:
+			_over.draw_line(at, m.spot, UiKit.CREAM, 7.0, true)
+			_over.draw_line(at, m.spot, UiKit.NAVY_DEEP, 3.5, true)
+			_over.draw_circle(m.spot, 6.5, UiKit.CREAM, true, -1, true)
+			_over.draw_circle(m.spot, 4.5, UiKit.NAVY_DEEP, true, -1, true)
+	for m in _marks:
+		if m.letter != "":
+			WayBadge.mark(_over, m.rect.get_center(), m.letter, m.found)
+		else:
+			_home(m.rect.get_center(), m.rect.size.x * 0.5 - 2.0)
+
+
+## The foot of a pin, from its middle to the place it means.
+func _tip(from: Vector2, to: Vector2, edge: Color, fill: Color) -> void:
+	var side_by := from.direction_to(to).orthogonal()
+	if from.distance_to(to) < 2.0:
+		return
+	var out := from.direction_to(to)
+	for e: Array in [[15.0, edge, 5.0], [10.0, fill, 0.0]]:
+		var pts := PackedVector2Array([from + side_by * e[0], to + out * e[2], from - side_by * e[0]])
+		_over.draw_colored_polygon(pts, e[1])
+		_over.draw_polyline(pts, e[1], 1.5, true)
+
+
+## Where the job starts: a small house.
+func _home(at: Vector2, r: float) -> void:
+	_over.draw_circle(at, r, UiKit.NAVY_DEEP, true, -1, true)
+	_over.draw_circle(at, r - 2.5, UiKit.CREAM, true, -1, true)
+	var k := r * 0.62
+	_over.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -k), at + Vector2(k, -k * 0.05), at + Vector2(k * 0.68, -k * 0.05), at + Vector2(k * 0.68, k * 0.8),
+		at + Vector2(-k * 0.68, k * 0.8), at + Vector2(-k * 0.68, -k * 0.05), at + Vector2(-k, -k * 0.05)]), UiKit.NAVY)
+	_over.draw_rect(Rect2(at + Vector2(-k * 0.18, k * 0.2), Vector2(k * 0.36, k * 0.6)), UiKit.CREAM)

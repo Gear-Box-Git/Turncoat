@@ -10,6 +10,7 @@ const LOW_HEIGHT := 0.85 ## sliding and rolling
 const WALK := 1.6
 const JOG := 4.6
 const SPRINT := 7.4
+const CHAIN_SPEED := 1.0 ## more, at the end of a long run without a stop
 const WALK_STICK := 0.55 ## stick travel under this is a walk
 const CARRY_MAX := 3.0
 const ACCEL := 34.0
@@ -23,8 +24,12 @@ const JUMP_STAND := 4.7 ## 0.85 m
 const JUMP_RUN := 5.5 ## 1.16 m
 const JUMP_STAND_PLANAR := 3.3
 const AIR_STEER := 8.0
+const TURN_GRACE := 0.15 ## a jump still follows a stick that was on its way round
+const TURN_RATE := 90.0
 const COYOTE := 0.13
 const BUFFER := 0.16
+
+const LINE_TAP := 0.25 ## jump held longer than this asks for a line overhead
 
 const STEP := 0.52
 const VAULT := 1.22
@@ -47,5 +52,6 @@ const BANNER_FAST := 8.0
 const BANNER_SLOW := 2.2
 const CLIMB := 2.3
 const CLIMB_FAST := 3.4
+const CLIMB_ASIDE := 0.45 ## a trellis or ladder is taken from this far to its side
 const SHIMMY := 1.3
 const SHIMMY_FAST := 2.2

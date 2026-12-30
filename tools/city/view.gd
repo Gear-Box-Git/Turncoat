@@ -7,7 +7,9 @@ extends SceneTree
 ## `sheets`: "wet" or "dry" hangs all six dyes in a row at `to`.
 ## `people`: [[x, z], ...] stands dummies there for a sheet to fall on.
 ## `cut` cuts every line within that many metres of `to`, then waits `after` frames.
+## `awning`: "runner" drops somebody three metres on to the awning nearest `to`, "cut" cuts it; then waits `after` frames.
 ## Prints draw calls (seen + shadow) and triangles for each.
+## With "bench": quality, stills and counts at the middle of each part of the benchmark.
 ## With "perches": quality instead of "shots", only counts, four ways from every perch, worst first.
 
 
@@ -40,6 +42,12 @@ func _run() -> void:
 		await physics_frame
 	if spec.has("perches"):
 		await _perches(city, cam, settings, int(spec.perches))
+	if spec.has("bench"):
+		for p: Array in load("res://bench/benchmark.gd").PARTS:
+			var at: Vector3 = load("res://bench/benchmark.gd").at(p, 0.5, 0)
+			var to: Vector3 = load("res://bench/benchmark.gd").at(p, 0.5, 1)
+			spec.get_or_add("shots", []).append({"name": "q%d_%s" % [spec.bench, String(p[0]).to_snake_case().replace(" ", "_")], "look": p[1],
+				"quality": spec.bench, "at": [at.x, at.y, at.z], "to": [to.x, to.y, to.z], "frames": spec.get("frames", 2)})
 	var shown: Array[Node3D] = []
 	for s: Dictionary in spec.get("shots", []):
 		settings.values.patterns_boost = s.get("boost", false)
@@ -76,6 +84,23 @@ func _run() -> void:
 					l.cut()
 			for i in int(s.get("after", 60)):
 				await physics_frame
+		if s.has("awning"):
+			var near: Node3D = null
+			for a: Node3D in get_nodes_in_group(&"awning"):
+				if near == null or a.global_position.distance_to(_v(s.to)) < near.global_position.distance_to(_v(s.to)):
+					near = a
+			if s.awning == "cut":
+				near.call(&"cut")
+			else:
+				var who: Node3D = load("res://player/player.gd").new()
+				who.position = near.call(&"centre") + Vector3.UP * 3.0
+				root.add_child(who)
+				shown.append(who)
+				cam.make_current()
+			for i in int(s.get("after", 60)):
+				await physics_frame
+			for w in shown:
+				print("runner is %.2f m over the canvas" % (w.position.y - near.call(&"centre").y))
 		root.disable_3d = false
 		for i in int(s.get("frames", 3)):
 			await process_frame
@@ -86,6 +111,7 @@ func _run() -> void:
 			c.free()
 		shown.clear()
 		root.disable_3d = true
+	print("memory: textures %d MB; meshes %d MB" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) >> 20, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) >> 20])
 	quit()
 
 

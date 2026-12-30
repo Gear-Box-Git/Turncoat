@@ -20,7 +20,7 @@ func _init(quarter: int) -> void:
 	dye = Quarter.dye(quarter)
 	d = {"quarter": quarter, "buildings": [], "beams": [], "lines": [], "banners": [], "awnings": [], "stalls": [],
 		"climbs": [], "spars": [], "props": [], "grounds": [], "walls": [], "interiors": [], "streets": [], "spots": [], "flows": [],
-		"markers": {}, "perches": [], "variants": {}}
+		"markers": {}, "perches": [], "variants": {}, "life": [], "secrets": []}
 
 
 ## A building over the rectangle x0,z0 .. x1,z1.
@@ -157,6 +157,18 @@ func beam(a: String, b: String, at: float, opt := {}) -> void:
 	else:
 		p = Vector3(at, y, rb.end.y - over); r = Vector3(at, y, ra.position.y + over)
 	d.beams.append({"a": p, "b": r, "links": [a, b]})
+
+
+## From a low roof up to the next one: something to climb on b's wall, above the end of
+## a beam from a (or above a's own roof where the two touch).
+func way_up(a: String, b: String, at: float, kind := "net", w := 1.6, opt := {}) -> void:
+	var ra := rect(a)
+	var rb := rect(b)
+	var side := W if ra.end.x <= rb.position.x + 0.01 else E if rb.end.x <= ra.position.x + 0.01 else N if ra.end.y <= rb.position.y + 0.01 else S
+	var y: float = opt.get("y", rim(a) + 0.24)
+	if opt.get("beam", true):
+		beam(a, b, at, {"y": y, "over": 0.35})
+	climb(b, side, at, kind, w, {"base": y - 0.1, "green": opt.get("green", "")})
 
 
 ## A line to swing across a street on: it runs along the street, strung between two

@@ -10,6 +10,11 @@ const PLACES := {"red": "court", "blue": "harbour", "green": "garden"}
 const SHUT := ["green", "red", "blue"] ## the side the captain shuts first, by day
 const FRIENDS := {"greta": ["step_yellow", Vector3(7.8, 0, 16.6)], "cook": ["step_red", Vector3(-20.0, 0, 16.0)], "joss": ["step_blue", Vector3(-11.6, 0, -11.4)], "fern": ["step_green", Vector3(3.4, 0, -10.4)]}
 
+const STEPS := ["step_yellow", "step_red", "step_blue", "step_green", "mordant_end"]
+const MIDDLE := Vector3(-4, 0, 6)
+const PEOPLE := 120 ## who only stand and listen, besides those who can see
+const SWAPS := {"yellow": Dye.BLUE, "red": Dye.GREEN, "blue": Dye.ORANGE, "green": Dye.YELLOW} ## what a quarter puts on once it has heard its letter
+
 
 static func data() -> Dictionary:
 	return {
@@ -29,7 +34,7 @@ static func data() -> Dictionary:
 			{"id": "mordant", "model": "mordant", "name": "Mordant", "at": "dome_balcony_door", "face": Vector3(8, 0, 24), "wears": Dye.PURPLE},
 			{"id": "captain", "model": "warden", "name": "Captain Stitch", "at": Vector3(6.6, 0, 21.4), "days": [0, 2], "turns": [["step_yellow", 8.0], [Vector3(20, 0, 26), 9.0]]},
 			{"id": "captain", "model": "warden", "name": "Captain Stitch", "at": Vector3(1.4, 0, 22.0), "days": [1], "turns": [[Vector3(-8, 0, 30), 8.0], ["step_yellow", 6.0], [Vector3(6, 0, 34), 5.0]]},
-			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(-3.6, 0, 26.4), "face": "mordant_end", "wears": Dye.NONE, "sight": 0.0},
+			{"id": "oda", "model": "oda", "name": "Oda", "mood": "pleased", "at": Vector3(-3.6, 0, 26.4), "face": "mordant_end", "wears": Dye.NONE, "sight": 0.0},
 		] + _friends(),
 		"parties": [
 			{"id": "walkers", "name": "Local", "count": 4, "wears": Dye.YELLOW, "wait": 12.0, "path": [Vector3(25.8, 0, 34.4), Vector3(25.6, 0, 30.6), Vector3(18.0, 0, 26.0), Vector3(10.0, 0, 22.6), Vector3(4.4, 0, 21.0)]},
@@ -112,7 +117,11 @@ static func _friends() -> Array:
 ## The square is full before the first word is read: a knot of people from each
 ## quarter by its own step, and the curious in front of the dome.
 static func setup(r: MissionRunner) -> void:
-	for step: String in ["step_yellow", "step_red", "step_blue", "step_green", "mordant_end"]:
+	r.crowd.mass.keep_clear = STEPS.map(func(step: String) -> Array: return [r.place(step), 2.2]) \
+			+ (r.def.parties[0].path as Array).map(func(p: Vector3) -> Array: return [p, 1.6])
+	r.crowd.gather(MIDDLE, 27.0, PEOPLE, QUARTERS.values())
+	r.crowd.part_for_player = true
+	for step: String in STEPS:
 		_gather(r, r.place(step) * Vector3(1, 0, 1), 9.0, 13, [QUARTERS[step.trim_prefix("step_")]] if step != "mordant_end" else [], true)
 
 
@@ -144,9 +153,6 @@ static func _gather(r: MissionRunner, centre: Vector3, radius: float, count: int
 		else:
 			n.goto(p)
 		n.face(centre).hold_script()
-	if r.crowd.has_method(&"gather") and not (there and r.crowd.get(&"part_for_player")): # bystanders between the knots, more with each letter
-		r.crowd.set(&"part_for_player", true)
-		r.crowd.call(&"gather", Vector3(-4, 0, 6), 27.0, 60 if there else 80 + 15 * r.got.size(), QUARTERS.values())
 	return out
 
 
@@ -177,6 +183,7 @@ static func entered(r: MissionRunner, id: String) -> void:
 				if w.look != null:
 					w.look.helmet_off()
 			var m := r.cast.person("mordant")
+			m.look.mood(&"worried")
 			m.place(r.place("mordant_end") + Vector3(0.6, 0, -2.2))
 			r.cast.face(m, "mordant_end", true)
 			r.speak([["Captain Stitch", "Hats off, lads. It's a warm day."], ["Mordant", "Arrest them! Arrest... which ones?"]])
@@ -247,6 +254,7 @@ static func _friends_come(r: MissionRunner) -> void:
 ## longer if one of them was asked by name.
 static func _heard(r: MissionRunner, side: String) -> void:
 	Events.mission_event.emit(&"letter_delivered", {"quarter": QUARTERS[side]})
+	r.crowd.mass.recolour(QUARTERS[side], SWAPS[side]) # the square changes coats, too, from Ilo outward
 	var friend := FRIENDS.keys().any(func(id: String) -> bool: return FRIENDS[id][0] == "step_" + side and r.got.has(id))
 	r.crowd.immune_until = r.crowd.now + CLOSES + (LONGER if friend else 0.0)
 	r.signs.say("Friends hold the crowd together" if friend else "The crowd closes behind you", "gold", 3.0)

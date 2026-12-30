@@ -12,7 +12,8 @@ const SOLID := {
 	"fish_crate": [Vector3(0.86, 0.22, 0.56), &"wood"], "pot_herb": [Vector3(0.45, 0.42, 0.45), &"stone"], "pot_ivy": [Vector3(0.45, 0.42, 0.45), &"stone"],
 	"pot_lemon": [Vector3(0.45, 0.42, 0.45), &"stone"], "stall": [Vector3(2.5, 0.92, 1.2), &"wood"], "sack": [Vector3(0.5, 0.55, 0.5), &"cloth"],
 	"table_round": [Vector3(3.6, 0.9, 3.6), &"wood"], "shelf": [Vector3(1.85, 2.1, 0.42), &"wood"], "cot": [Vector3(0.9, 0.52, 1.9), &"cloth"],
-	"chair": [Vector3(0.42, 0.48, 0.42), &"wood"], "floor_lamp": [Vector3(0.2, 1.8, 0.2), &"metal"], "smokestack": [Vector3(2.8, 24.0, 2.8), &"stone"],
+	"chair": [Vector3(0.42, 0.48, 0.42), &"wood"], "floor_lamp": [Vector3(0.2, 1.8, 0.2), &"metal"], "scaffold": [Vector3(3.6, 0.95, 0.74), &"wood"],
+	"gosling": [Vector3(0.46, 0.9, 0.5), &"grass"], "moss_goose": [Vector3(0.9, 1.7, 1.0), &"grass"], "smokestack": [Vector3(2.8, 24.0, 2.8), &"stone"],
 }
 const HEDGES := ["hedge"]
 
@@ -39,7 +40,7 @@ func put(p: Dictionary) -> void:
 	var kind: String = p.kind
 	var at: Vector3 = p.pos
 	var bs := turned(p.get("yaw", 0.0))
-	var col: Color = Color.WHITE if not p.has("dye") else Dye.color(p.dye)
+	var col: Color = p.get("tint", Color.WHITE) if not p.has("dye") else Dye.color(p.dye)
 	match kind:
 		"pole":
 			batch.put(&"pole", Transform3D(Basis.from_scale(Vector3(1, p.h, 1)), at), paint(col))
@@ -97,6 +98,8 @@ func put(p: Dictionary) -> void:
 	if SOLID.has(kind):
 		var e: Array = SOLID[kind]
 		solids.box(Transform3D(bs, at + Vector3(0, e[0].y * 0.5 * k, 0)), e[0] * k, e[1])
+		if not p.has("tilt"):
+			batch.ground(Transform3D(bs, at), Vector2(e[0].x, e[0].z) * 0.5 * k)
 	if kind == "tree_oak":
 		solids.box(Transform3D(bs, at + Vector3(0, 3.3 * k, 0)), Vector3(1.6, 0.3, 1.6) * k, &"wood")
 
@@ -105,7 +108,9 @@ func stall(s: Dictionary) -> void:
 	var kind: String = s.kind
 	var bs := turned(s.yaw)
 	batch.put(StringName("stall_" + kind), Transform3D(bs, s.pos), paint(Dye.color(s.dye)))
+	batch.put(StringName("stall_far_" + kind), Transform3D(bs, s.pos), paint(Dye.color(s.dye)))
 	solids.box(Transform3D(bs, s.pos + Vector3(0, 0.46, 0)), Vector3(2.5, 0.92, 1.2), &"wood")
+	batch.ground(Transform3D(bs, s.pos), Vector2(1.25, 0.6))
 	if s.awning:
 		for x: float in [-1.3, 1.3]:
 			batch.put(&"pole", Transform3D(bs.scaled(Vector3(0.7, 2.75, 0.7)), s.pos + bs * Vector3(x, 0, -0.62)), paint(Color.WHITE))

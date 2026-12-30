@@ -12,6 +12,7 @@ var flask_dye: int = Dye.YELLOW ## what the flask is filled with on setting out
 var player: Node3D ## Player
 var city: Node3D ## City
 var mission: Node ## MissionRunner
+var tools: Node ## MissionTools, while a job or the yard is running
 var suspicion := Suspicion.new()
 var quarter := Quarter.YELLOW ## where the player stands
 var raining := false
@@ -30,3 +31,11 @@ func tune(key: String) -> float:
 func goto_scene(path: String) -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred(path)
+
+
+## Godot 4.7.2 never closes if low-priority work, such as pipelines being compiled,
+## is still queued when it shuts its threads down: a thread that has looked and gone
+## back to sleep is not asked again (WorkerThreadPool::exit_languages_threads). The
+## queue keeps its order, so once a task of our own has run, nothing older waits.
+func _exit_tree() -> void:
+	WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(OS.delay_msec.bind(0), false, "Last before closing"))

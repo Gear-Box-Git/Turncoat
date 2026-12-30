@@ -3,10 +3,20 @@ extends UiScreen
 ## Every setting, in five tabs. Changes apply at once and are saved on leaving.
 
 const TABS := ["Game", "Picture", "Sound", "Controls", "Accessibility"]
+const PAGES := [
+	["difficulty", "hold_run", "hold_slide", "look_sens", "invert_y", "vibration", "hud_labels", "route_lines"],
+	["fullscreen", "vsync", "quality", "render_scale", "hold_60", "fov", "brightness", "shake"],
+	["vol_master", "vol_music", "vol_sfx", "vol_voice", "run_notes", "subtitles"],
+	[], # the controls have rows of their own
+	["text_scale", "subtitles", "patterns_boost", "colour_filter", "filter_strength", "timing_assist", "hold_run", "hold_slide", "shake"],
+]
 const FILTERS := [[0, "Off"], [1, "Adjust: red-weak"], [2, "Adjust: green-weak"], [3, "Adjust: blue-weak"],
 	[4, "Preview: red-blind"], [5, "Preview: green-blind"], [6, "Preview: blue-blind"]]
 const HOLD := [[true, "Hold"], [false, "Toggle"]]
 
+const BENCH := "res://bench/benchmark.gd"
+
+var from_title := false ## nothing is running that measuring would throw away
 var tab := 0
 var _tabs: Array[Button] = []
 var _scroll: UiScroll
@@ -67,7 +77,7 @@ func first() -> Control:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if child == null and is_visible_in_tree():
+	if awake():
 		var d := 0
 		if e is InputEventKey and e.pressed and not e.echo:
 			d = -1 if e.physical_keycode == KEY_Q else (1 if e.physical_keycode == KEY_E else 0)
@@ -96,12 +106,15 @@ func show_tab(i: int) -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_scroll.scroll_vertical = 0
-	match i:
-		0: _game()
-		1: _picture()
-		2: _sound()
-		3: _controls()
-		4: _access()
+	if i == 3:
+		_controls()
+	for key: String in PAGES[i]:
+		if Settings.DEFAULTS.has(key):
+			_row(key)
+	if i == 1 and from_title and ResourceLoader.exists(BENCH):
+		var b := UiKit.button("Measure this computer", _measure)
+		b.focus_entered.connect(_about.bind(b.text, "A minute and a half through the busiest places of the city, then the numbers and the quality that suits this computer."))
+		_list.add_child(b)
 	_list.add_child(UiKit.button("Put this page back to normal", _reset_tab))
 	_about(TABS[i], ["How the game plays.", "Window and picture quality.", "How loud each thing is.",
 		"Pick a box, then press the new key or button. A clash is always asked about, never made silently.",
@@ -134,53 +147,50 @@ func _slide(key: String, t: String, h: String, step: float, unit := "%") -> void
 	_add(key, OptionRow.slider(t, h, r[0], r[1], step, unit, Settings.get_v(key)))
 
 
-func _game() -> void:
-	_choice("difficulty", "Difficulty", "Gentle: cloth stays wet longer and wardens are slower. Standard: as designed. Sharp: quicker eyes, shorter dye.",
-		[[0, "Gentle"], [1, "Standard"], [2, "Sharp"]])
-	_choice("hold_run", "Run", "Hold the run button, or press once to start and again to stop.", HOLD)
-	_choice("hold_slide", "Slide", "Hold the slide button, or press once to start and again to stop.", HOLD)
-	_slide("look_sens", "Look speed", "How fast the view turns.", 0.1)
-	_toggle("invert_y", "Turn up and down around", "Pushing up looks down.")
-	_toggle("vibration", "Vibration", "The controller shakes on landings and when somebody shouts.")
-	_toggle("hud_labels", "Labels in the world", "The small signs with a line to what they mean. Warnings always show.")
-	_toggle("route_lines", "Show the ways in", "Stand still on a high roof and dotted lines show each way into the job.")
+## One row by its settings key. Every row is written down once, here.
+func _row(key: String) -> void:
+	match key:
+		"difficulty": _choice(key, "Difficulty", "Gentle: cloth stays wet longer and wardens are slower. Standard: as designed. Sharp: quicker eyes, shorter dye.",
+				[[0, "Gentle"], [1, "Standard"], [2, "Sharp"]])
+		"hold_run": _choice(key, "Run", "Hold the run button, or press once to start and again to stop.", HOLD)
+		"hold_slide": _choice(key, "Slide", "Hold the slide button, or press once to start and again to stop.", HOLD)
+		"look_sens": _slide(key, "Look speed", "How fast the view turns.", 0.1)
+		"invert_y": _toggle(key, "Turn up and down around", "Pushing up looks down.")
+		"vibration": _toggle(key, "Vibration", "The controller shakes on landings and when somebody shouts.")
+		"hud_labels": _toggle(key, "Labels in the world", "The small signs with a line to what they mean. Warnings always show.")
+		"route_lines": _toggle(key, "Show the ways in", "Stand still on a high roof and dotted lines show each way into the job.")
+		"fullscreen": _toggle(key, "Full screen", "Use the whole screen.")
+		"vsync": _toggle(key, "Wait for the screen", "Stops the picture tearing. Off can feel a little quicker.")
+		"quality": _choice(key, "Quality", "Shadows and smooth edges. Lower it if the game stutters.",
+				[[0, "Low"], [1, "Medium"], [2, "High"], [3, "Very high"]])
+		"render_scale": _slide(key, "Sharpness", "Draws the city smaller and stretches it. The text stays sharp.", 0.05)
+		"hold_60": _toggle(key, "Keep it at 60", "Lowers the sharpness for a moment when the picture falls behind 60 frames a second.")
+		"fov": _slide(key, "Width of view", "How much you see to the sides.", 5.0, "°")
+		"brightness": _slide(key, "Brightness", "Set it so that you can still tell the dark coats apart in the shade.", 0.05)
+		"shake": _slide(key, "Camera shake", "0% keeps the camera still on landings.", 0.1)
+		"vol_master": _slide(key, "All sound", "Music, sounds and voices together.", 0.05)
+		"vol_music": _slide(key, "Music", "", 0.05)
+		"vol_sfx": _slide(key, "Sounds", "Steps, cloth, rain and the city.", 0.05)
+		"vol_voice": _slide(key, "Voices", "What people say, whisper and shout.", 0.05)
+		"run_notes": _toggle(key, "Notes while running", "A clean run plucks a tune. Off leaves only the moves themselves.")
+		"subtitles": _toggle(key, "Subtitles", "Who speaks, what they say, and an arrow when they are out of view.")
+		"text_scale": _slide(key, "Text size", "Makes every word in the game bigger.", 0.1)
+		"patterns_boost": _toggle(key, "Bold patterns", "Every dye has its own pattern. This makes them strong enough to read without the colour.")
+		"colour_filter": _choice(key, "Colour filter", "Adjust shifts colours you may mix up further apart. Preview shows roughly what somebody with that sight sees.", FILTERS)
+		"filter_strength": _slide(key, "Filter strength", "How much the filter changes the picture.", 0.1)
+		"timing_assist": _choice(key, "Timing help", "More time to press for jumps, catches and wet-on-wet mixes.",
+				[[0, "Off"], [1, "Some"], [2, "Plenty"]])
+		"pad_glyphs": _choice(key, "Button names", "Which controller the prompts are drawn for.",
+				[[0, "Automatic"], [1, "Xbox"], [2, "PlayStation"]])
 
 
-func _picture() -> void:
-	_toggle("fullscreen", "Full screen", "Use the whole screen.")
-	_toggle("vsync", "Wait for the screen", "Stops the picture tearing. Off can feel a little quicker.")
-	_choice("quality", "Quality", "Shadows and smooth edges. Lower it if the game stutters.",
-		[[0, "Low"], [1, "Medium"], [2, "High"], [3, "Very high"]])
-	_slide("render_scale", "Sharpness", "Draws the city smaller and stretches it. The text stays sharp.", 0.05)
-	_slide("fov", "Width of view", "How much you see to the sides.", 5.0, "°")
-	_slide("brightness", "Brightness", "Set it so that you can still tell the dark coats apart in the shade.", 0.05)
-	_slide("shake", "Camera shake", "0% keeps the camera still on landings.", 0.1)
-
-
-func _sound() -> void:
-	_slide("vol_master", "Everything", "All sound.", 0.05)
-	_slide("vol_music", "Music", "", 0.05)
-	_slide("vol_sfx", "Sounds", "Steps, cloth, rain and the city.", 0.05)
-	_slide("vol_voice", "Voices", "What people say, whisper and shout.", 0.05)
-	_toggle("subtitles", "Subtitles", "Who speaks, what they say, and an arrow when they are out of view.")
-
-
-func _access() -> void:
-	_slide("text_scale", "Text size", "Makes every word in the game bigger.", 0.1)
-	_toggle("subtitles", "Subtitles", "Who speaks, what they say, and an arrow when they are out of view.")
-	_toggle("patterns_boost", "Bold patterns", "Every dye has its own pattern. This makes them strong enough to read without the colour.")
-	_choice("colour_filter", "Colour filter", "Adjust shifts colours you may mix up further apart. Preview shows roughly what somebody with that sight sees.", FILTERS)
-	_slide("filter_strength", "Filter strength", "How much the filter changes the picture.", 0.1)
-	_choice("timing_assist", "Timing help", "More time to press for jumps, catches and wet-on-wet mixes.",
-		[[0, "Off"], [1, "Some"], [2, "Plenty"]])
-	_choice("hold_run", "Run", "Hold the run button, or press once to start and again to stop.", HOLD)
-	_choice("hold_slide", "Slide", "Hold the slide button, or press once to start and again to stop.", HOLD)
-	_slide("shake", "Camera shake", "0% keeps the camera still on landings.", 0.1)
+func _measure() -> void:
+	Settings.save_file()
+	(load(BENCH) as GDScript).call(&"start", "res://ui/title.tscn")
 
 
 func _controls() -> void:
-	_choice("pad_glyphs", "Button names", "Which controller the prompts are drawn for.",
-		[[0, "Automatic"], [1, "Xbox"], [2, "PlayStation"]])
+	_row("pad_glyphs")
 	var group := ""
 	for r: Array in Bindings.LIST:
 		if r[4] != group:

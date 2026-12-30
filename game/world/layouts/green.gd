@@ -20,10 +20,20 @@ static func data() -> Dictionary:
 	_gardens(k)
 	_glass(k)
 	_goose(k)
+	_wild(k)
 	_overhead(k)
 	_cloth(k)
 	_street_level(k)
 	_people(k)
+	_bee_roof(k)
+	RoofLife.fill(k, [
+		[["pot_lemon", 0.1, 0.1, 0], ["pot_herb", -0.7, 0.25, 0], ["basket_lemon", 0.2, -0.75, 20]],
+		[["chair", 0.0, 0.0, 215], ["pot_ivy", -0.85, 0.2, 0], ["basket", 0.15, -0.85, 0]],
+		[["planter", -0.5, 0.45, 0], ["sack", 0.35, -0.6, 15]],
+		[["crate", 0.0, 0.0, -6], ["pot_herb", 0.0, 0.0, 0, 0.8], ["pot_ivy", -0.9, 0.2, 0]],
+	], 43)
+	_flowers(k)
+	StreetLife.green(k)
 	_day(k, 0, _watering_day)
 	_day(k, 1, _pruning_day)
 	_day(k, 2, _feast_day)
@@ -151,8 +161,7 @@ static func _gardens(k: LayoutKit) -> void:
 static func _glass(k: LayoutKit) -> void:
 	_box(k, Vector3(74, -0.02, -65), Vector3(1.7, 0.1, 25.6), CityShell.FLAGS, "e8e0cc", &"stone")
 	for z: float in [-53.95, -76.05]:
-		_box(k, Vector3(74, 5.5, z), Vector3(0.08, 1.1, 0.08), CityShell.IRON, "50606c", &"metal")
-		_box(k, Vector3(74, 5.75, z), Vector3(0.9, 0.26, 0.04), CityShell.BRASS, "e8c060", &"metal", 30.0)
+		k.prop("vane_goose", 74, z, 4.98)
 	for i in 5:
 		k.prop(["pot_ivy", "pot_herb"][i % 2], 71.6, -75.2 + i * 4.4)
 		k.prop(["pot_herb", "pot_ivy"][i % 2], 76.4, -75.2 + i * 4.4)
@@ -191,6 +200,39 @@ static func _goose(k: LayoutKit) -> void:
 		_box(k, at + Vector3(2.2, 3.66, z), Vector3(0.12, 0.12, 0.08), CityShell.BRASS, "f0d080", &"metal")
 
 
+## What grows where nobody mows: tall grass along the walls, clover in the open,
+## fallen leaves under the trees.
+static func _wild(k: LayoutKit) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 23
+	for w: Dictionary in k.d.walls:
+		var a: Vector3 = w.a
+		var b: Vector3 = w.b
+		var way := (b - a).normalized()
+		for side: float in [-1.0, 1.0]:
+			var out := way.cross(Vector3.UP) * side
+			var yaw := rad_to_deg(atan2(out.x, out.z))
+			var t := r.randf_range(0.4, 1.2)
+			while t < a.distance_to(b) - 0.4:
+				var p := a + way * t + out * 0.36
+				if _on_grass(k, p + out * 0.4):
+					k.prop("tall_grass", p.x, p.z, 0.0, yaw, {"scale": r.randf_range(0.7, 1.15)})
+				t += r.randf_range(0.8, 1.9)
+	for e: Array in [[36.5, -26.6], [33.0, -21.0], [44.0, -21.0], [86.0, -28.6], [69.0, -30.0], [88.6, -21.6], [7.0, -71.0], [13.5, -78.0], [28.0, -73.8], [22.0, -66.4], [12.0, -66.6], [69.6, -57.0], [79.4, -66.0], [78.6, -77.0]]:
+		for i in 3:
+			k.prop("clover", e[0] + r.randf_range(-1.1, 1.1), e[1] + r.randf_range(-1.1, 1.1), 0.0, r.randf() * 360.0, {"scale": r.randf_range(0.8, 1.3)})
+	for p: Dictionary in k.d.props.duplicate():
+		if p.kind in ["tree_oak", "tree_olive"]:
+			k.prop("litter", p.pos.x + 0.4, p.pos.z - 0.3, 0.0, r.randf() * 360.0, {"scale": 1.3 if p.kind == "tree_oak" else 0.9})
+
+
+static func _on_grass(k: LayoutKit, p: Vector3) -> bool:
+	for g: Dictionary in k.d.grounds:
+		if g.layer == "grass" and (g.rect as Rect2).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
+
+
 static func _overhead(k: LayoutKit) -> void:
 	for e: Array in [["g1", W, -12.6], ["g2", N, 38.4], ["g4", E, -33.6], ["g3", W, -42.0], ["g5", W, -12.4], ["g6", E, -13.4], ["g8", E, -28.4], ["g9", O, 62.6], ["g10", O, 82.4], ["g11", O, 5.4], ["g12", W, -40.4], ["g13", E, -59.4],
 			["g15", E, -59.4], ["g16", O, 36.4], ["g18", O, 21.4], ["g20", E, -51.6], ["g21", O, 83.2], ["g22", O, 54.4], ["g24", O, 63.4], ["g25", O, 77.4], ["g17", E, -90.4]]:
@@ -204,8 +246,16 @@ static func _overhead(k: LayoutKit) -> void:
 	k.beam("g9", "g20", 58.0, {"y": 7.2, "over": 0.35})
 	k.beam("g15", "g20", -55.0, {"y": 7.2, "over": 0.35})
 	k.beam("g16", "g22", -71.0, {"y": 7.2, "over": 0.35})
-	k.beam("g19", "g24", -87.0, {"y": 9.95, "over": 0.35})
+	k.beam("g19", "g24", -83.2, {"y": 9.95, "over": 0.35})
 	k.beam("g10", "g21", 87.0, {"y": 6.9, "over": 0.35})
+	# a trellis or a ladder at the far end of a beam, so that no low roof is a dead end
+	k.way_up("g10", "g21", 87.0, "trellis", 1.6, {"beam": false, "y": 6.9, "green": "ivy_a"})
+	k.way_up("g24", "g19", -83.2, "trellis", 1.6, {"beam": false, "y": 9.95, "green": "vine_a"})
+	k.way_up("g11", "g12", -33.0, "trellis", 1.6, {"green": "vine_a"})
+	k.way_up("g13", "g14", -52.4, "trellis", 1.6, {"green": "ivy_a"})
+	k.way_up("g18", "g19", -89.4, "ladder", 0.8)
+	k.way_up("g25", "g24", -84.6, "trellis", 1.6, {"green": "vine_a"})
+	k.way_up("g7", "g6", -4.9, "ladder", 0.8)
 	for e: Array in [["g8", W, -20.0, 6.6], ["g2", E, -6.0, 6.6], ["g14", O, 28.0, 6.6], ["g16", E, -76.0, 6.6], ["g24", W, -90.0, 6.6], ["g20", W, -52.0, 3.6]]:
 		k.stub(e[0], e[1], e[2], e[3])
 
@@ -279,6 +329,30 @@ static func _street_level(k: LayoutKit) -> void:
 		k.on_roof("g19", e[0], e[1], e[2])
 
 
+## A small thing no job points to: a beekeeper's roof with one hive for each quarter.
+static func _bee_roof(k: LayoutKit) -> void:
+	var dyes := [Dye.YELLOW, Dye.RED, Dye.BLUE, Dye.GREEN]
+	for i in 4:
+		k.on_roof("g21", "hive", -3.0 + i * 1.5, -5.0, 0.0, {"dye": dyes[i]})
+		k.d.life.append({"kind": "bee", "at": Vector3(84.0 + i * 1.5, 10.4, -60.5), "n": 7, "wide": 0.8})
+	for e: Array in [["planter", 3.9, -2.2, 90], ["planter", 3.9, 0.4, 90], ["pot_lemon", 3.9, -4.4, 0], ["bench", -3.9, -1.6, 90], ["basket", -3.8, 0.0, 0]]:
+		k.on_roof("g21", e[0], e[1], e[2], e[3])
+	k.d.secrets.append("bee_roof")
+	k.marker("bee_roof", Vector3(86.0, 9.6, -57.0), PI)
+	k.d.perches.append(Vector3(86.0, 9.6, -57.0))
+
+
+## Bees and butterflies over whatever is in flower.
+static func _flowers(k: LayoutKit) -> void:
+	var n := 0
+	for p: Dictionary in k.d.props:
+		if p.kind in ["planter", "lavender", "clover", "tree_lemon", "pot_lemon"]:
+			n += 1
+			if p.kind != "planter" and n % 3 != 0:
+				continue
+			k.d.life.append({"kind": "butterfly" if n % 2 == 0 else "bee", "at": p.pos + Vector3(0, 0.75, 0), "n": 2, "wide": 1.1})
+
+
 static func _people(k: LayoutKit) -> void:
 	k.street([Vector2(49.5, 0), Vector2(49.5, -94)], 5.5)
 	k.street([Vector2(0, -46.4), Vector2(72, -46.4), Vector2(94, -46.4)], 5.0)
@@ -302,7 +376,7 @@ static func _people(k: LayoutKit) -> void:
 	k.street([Vector2(0, -81.6), Vector2(18, -81.4), Vector2(33.4, -80.4), Vector2(49.5, -80)], 2.0)
 	k.street([Vector2(18, -81.4), Vector2(18, -94)], 2.4)
 	k.street([Vector2(33.2, -80.4), Vector2(33, -94)], 2.4)
-	k.street([Vector2(49.5, -63), Vector2(65.4, -63), Vector2(65.4, -46.4)], 2.0)
+	k.street([Vector2(49.5, -63), Vector2(65.0, -63), Vector2(65.0, -52), Vector2(65.4, -46.4)], 1.7)
 	k.street([Vector2(49.5, -79.8), Vector2(65.4, -80.6), Vector2(65.4, -63)], 2.0)
 	k.street([Vector2(74, -46.4), Vector2(74, -81.4)], 1.8)
 	k.street([Vector2(65.4, -70.5), Vector2(69, -70.5), Vector2(69, -78), Vector2(74, -78)], 1.6)

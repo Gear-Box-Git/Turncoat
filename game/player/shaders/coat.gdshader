@@ -22,10 +22,37 @@ instance uniform float soak : hint_range(0.0, 1.0), instance_index(5) = 0.0;
 instance uniform float wetness : hint_range(0.0, 1.0), instance_index(0) = 0.0;
 instance uniform float fade_seed : instance_index(6) = 0.0;
 
+// Who this is among those who share the model; see CharacterVisual.vary().
+instance uniform vec4 look_skin : instance_index(13) = vec4(1.0, 1.0, 1.0, 255.0); // a: bits of what is worn
+instance uniform vec4 look_hair : instance_index(14) = vec4(1.0); // a: 1 plain cloth, up to 2 the sign of the dye woven all over
+instance uniform vec4 look_cloth : instance_index(15) = vec4(1.0, 1.0, 1.0, 0.0); // undyed things; a: apron takes the dye
+
 varying float hem_h;
+varying flat vec4 tint; // a: apron that takes the dye
 
 void vertex() {
 	hem_h = COLOR.r;
+	tint = vec4(look_cloth.rgb, 0.0);
+	if (COLOR.a > 0.95) {
+		int option = int(COLOR.b * 255.0 + 0.5);
+		if (option > 0 && option < 8 && (int(look_skin.a) >> option & 1) == 0) {
+			VERTEX = vec3(0.0); // not worn: no triangle has any area
+		}
+		if (option > 0 && option < 5) {
+			// hat and shawl: white, brown or grey, whatever the rest is
+			float pick = fract(dot(look_cloth.rgb, vec3(3.7, 1.9, 5.3)));
+			tint.rgb = pick < 0.4 ? vec3(1.42, 1.38, 1.30) : (pick < 0.75 ? vec3(0.80, 0.56, 0.38) : vec3(0.60, 0.61, 0.64));
+		}
+		int kind = int(COLOR.g * 255.0 + 0.5);
+		if (far_model && kind == 1) {
+			tint.rgb = look_skin.rgb;
+		} else if (far_model && kind == 2) {
+			tint.rgb = look_hair.rgb;
+		}
+		tint.a = option == 5 ? look_cloth.a : 0.0;
+	} else if (COLOR.g > 0.6) {
+		tint.a = look_cloth.a;
+	}
 	if (!far_model) {
 		drape(VERTEX, NORMAL, COLOR);
 	}
@@ -34,7 +61,8 @@ void vertex() {
 void fragment() {
 	vec4 a = texture(albedo_tex, UV);
 	vec3 orm = texture(orm_tex, UV).rgb;
-	float takes = smoothstep(0.15, 0.4, a.a);
+	float takes = max(smoothstep(0.15, 0.4, a.a), tint.a);
+	a.rgb *= mix(mix(tint.rgb, vec3(1.0), max(takes, orm.b)), vec3(1.45), tint.a);
 	vec3 col = a.rgb;
 	float rough = orm.g;
 	float wet = 0.0;
@@ -68,8 +96,9 @@ void fragment() {
 		mark = max(mark, dye_aa(abs(d - 0.0085) - 0.0016));
 		mark = max(mark, dye_aa(abs(d - 0.0615) - 0.0016));
 		mark *= band * (id == 0 ? 0.0 : 1.0);
-		float big = id == 0 ? 0.0 : dye_pattern(id, m / 0.13) * patterns_boost * (1.0 - band);
-		float faint = id == 0 ? 0.0 : dye_pattern(id, m / 0.075) * 0.022 * (1.0 - patterns_boost) * (1.0 - band);
+		float all_over = max(patterns_boost, look_hair.a - 1.0);
+		float big = id == 0 ? 0.0 : dye_pattern(id, m / 0.13) * all_over * (1.0 - band);
+		float faint = id == 0 ? 0.0 : dye_pattern(id, m / 0.075) * 0.022 * (1.0 - all_over) * (1.0 - band);
 		dye = mix(dye, dye_thread(dye), clamp(mark * 0.9 + big * 0.8 + faint, 0.0, 1.0));
 		col = mix(col, a.rgb * dye, takes);
 		// Dries from the shoulders down; the tails stay dark and shining longest.

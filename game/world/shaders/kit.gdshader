@@ -3,18 +3,33 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // Kit pieces in MultiMeshes. INSTANCE_CUSTOM = linear paint colour, seed.
 // COLOR.a says how much of the paint a face takes; UV2.x is the layer.
 #include "city_common.gdshaderinc"
+#include "shore.gdshaderinc"
+#include "window.gdshaderinc"
 
 uniform int pattern_id = 0;
+uniform float rock = 0.0; // boats: how far they roll, in radians
 varying vec3 wpos;
 varying vec3 wnorm;
 varying flat int layer;
 varying flat vec4 inst;
+varying vec3 room; // height in a round room, and 1 where a wall looks inwards
 
 void vertex() {
+	if (rock > 0.0) {
+		vec3 o = MODEL_MATRIX[3].xyz;
+		float at = TIME + o.x * 1.7 + o.z * 0.9;
+		float r = sin(at * 1.05) * rock, q = sin(at * 0.71 + 1.3) * rock * 0.45;
+		mat3 m = mat3(vec3(cos(r), sin(r), 0.0), vec3(-sin(r), cos(r), 0.0), vec3(0.0, 0.0, 1.0)) * mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, cos(q), sin(q)), vec3(0.0, -sin(q), cos(q)));
+		VERTEX = m * VERTEX + vec3(0.0, sin(at * 0.83) * 0.035, 0.0);
+		NORMAL = m * NORMAL;
+	}
 	layer = int(UV2.x + 0.5);
 	inst = INSTANCE_CUSTOM;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = MODEL_NORMAL_MATRIX * NORMAL;
+	float out_r = length(VERTEX.xz);
+	room = vec3(VERTEX.y, float(out_r > 6.0 && out_r < 8.4 && dot(VERTEX.xz, NORMAL.xz) < -0.5 * out_r
+		|| NORMAL.y < -0.9 && VERTEX.y > 9.0 && VERTEX.y < 9.5 && out_r < 8.4), 0.0);
 }
 
 void fragment() {
@@ -22,7 +37,19 @@ void fragment() {
 	vec3 tint = COLOR.rgb * mix(vec3(1.0), inst.rgb, COLOR.a);
 	Surf o;
 	vec2 off = vec2(inst.a * 3.7, inst.a * 1.9);
-	if (layer == L_PLASTER) {
+	if (layer == L_PLASTER && room.y > 0.99) {
+		// limewashed hall: no weather in here, a painted band at door height, soot under the gallery
+		o = layer_surf(L_PLASTER, uv, tint * 0.95);
+		o.col *= mix(0.86, 1.06, texture(t_noise, uv / 6.0 + 0.3).r);
+		float dado = smoothstep(1.16, 1.14, room.x);
+		o.col = mix(o.col, o.col * vec3(0.62, 0.30, 0.27), dado);
+		o.col = mix(o.col, vec3(0.60, 0.42, 0.16) * mix(0.8, 1.0, o.col.r), smoothstep(0.035, 0.03, abs(room.x - 1.17)));
+		float band = smoothstep(0.24, 0.235, abs(room.x - 7.6));
+		float worn = smoothstep(0.5, 0.75, texture(t_noise, uv / 2.1).g);
+		vec3 paint = mix(DYE_COL[1] * 0.8, vec3(0.80, 0.70, 0.52), dye_pattern(1, vec2(uv.x, room.x - 7.6) * 1.9));
+		o.col = mix(o.col, paint, band * (1.0 - 0.6 * worn));
+		o.col *= mix(1.0, 0.42, smoothstep(5.8, 9.3, room.x)) * mix(0.7, 1.0, smoothstep(0.0, 0.5, room.x));
+	} else if (layer == L_PLASTER) {
 		o = wall_surf(uv, tint, 0.42, inst.a);
 	} else if (layer < 16) {
 		o = layer_surf(layer, uv + off, tint);
@@ -43,6 +70,19 @@ void fragment() {
 		o.rough = 0.3;
 	} else {
 		o = special_surf(layer, uv, uv, tint, inst.a, 1, wpos);
+		if (layer == L_GLASS && min(COLOR.r, min(COLOR.g, COLOR.b)) > 0.99) { // a window, not a bottle or a lantern
+			window_surf(o, vec2(UV.x, 1.0 - UV.y), normalize(wpos - CAMERA_POSITION_WORLD), normalize(wnorm), inst.a, wpos, -VERTEX.z);
+		}
+	}
+	if (rock == 0.0) {
+		tide(o, wpos);
+	}
+	if (layer == L_CLEAN && room.y > 0.99) { // the Purple Room darkens towards its ceiling and skirting
+		o.col *= mix(1.0, 0.5, smoothstep(12.2, 15.2, room.x)) * mix(0.75, 1.0, smoothstep(9.6, 11.2, room.x));
+	}
+	if (layer == L_LAMP && room.y > 0.99) { // the drum's windows from inside: the sky, not lamplight
+		o.col *= 0.2;
+		o.emit = mix(vec3(1.45, 1.4, 1.25), vec3(0.03, 0.05, 0.11), night);
 	}
 	if (wetness > 0.0) {
 		wet_surf(o, wpos, normalize(wnorm).y);

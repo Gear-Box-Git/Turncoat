@@ -3,7 +3,7 @@ extends TestCase
 ## is cut short, and every control can be reached by arrow keys alone.
 
 const SIZES := [Vector2i(1920, 1080), Vector2i(2520, 1080), Vector2i(1920, 1200)]
-const SCALES := [1.0, 1.3, 1.6]
+const SCALES := [1.0, 1.3, 1.6, 2.0]
 
 var _keep: Dictionary
 var _view: SubViewport
@@ -48,11 +48,20 @@ func _screens() -> Dictionary:
 			r.data = {"day": "Wednesday", "time": 3725.4, "best_before": 3800.0, "improved": {"best": true, "unseen": true, "route": true},
 				"unseen": true, "route": "Through the glasshouse and over the long wall", "delivered": true, "unlocked": [long, long]}
 			return r,
+		"benchmark": func() -> Control:
+			var b := BenchmarkPage.new()
+			b.data = _bench()
+			return b,
 		"map": func() -> Control: return JobMap.new(),
 		"credits": func() -> Control: return Credits.new(),
 		"controller lost": func() -> Control: return ControllerLost.new(),
 		"timetable": func() -> Control: return Timetable.new(),
 		"vats": func() -> Control: return VatPick.new(),
+		"flask": func() -> Control: return VatPick.for_flask(),
+		"shelf": func() -> Control: return ToolShelf.new(),
+		"first run 1": func() -> Control: return _first_run(0),
+		"first run 2": func() -> Control: return _first_run(1),
+		"first run 3": func() -> Control: return _first_run(2),
 		"talk": func() -> Control:
 			var t := Talk.new()
 			t.lines = [["Oda", long + ". " + long + ". " + long + "."]]
@@ -61,6 +70,46 @@ func _screens() -> Dictionary:
 		"dialog": func() -> Control: return UiDialog.make(long, long, [[long, Callable()], ["No", Callable()]]),
 		"bind": func() -> Control: return BindDialog.new("jump", 1),
 	}
+
+
+static func _bench() -> Dictionary:
+	var parts: Array = []
+	for n: String in ["Market", "Over the roofs", "Harbour", "Rain", "Lanterns at night", "The Red Dome"]:
+		parts.append({"name": n, "fps_avg": 143.2, "fps_low": 58.7, "worst_ms": 31.0})
+	return {"fps_avg": 120.4, "fps_low": 55.2, "worst_ms": 40.0, "parts": parts, "gpu": "A graphics card with quite a long name, 16 GB", "cpu": "A processor with 16 cores",
+		"width": 2560, "height": 1440, "scale": 1.0, "load_s": 6.4, "suggest_quality": 1, "suggest_scale": 0.8, "saved_to": "benchmark.txt",
+		"suggest_text": "Medium with sharpness at 80% should come closest to 60 frames a second."}
+
+
+func test_benchmark_page_takes_over_what_suits() -> void:
+	var was := [Settings.get_v("quality"), Settings.get_v("render_scale")]
+	var path := Settings.path
+	Settings.path = "user://test_bench_settings.cfg"
+	Settings.set_v("quality", 2)
+	var b: BenchmarkPage = await _open(func() -> Control:
+		var x := BenchmarkPage.new()
+		x.data = _bench()
+		return x, SIZES[0])
+	eq(b._first.text, "Use this quality", "offered first")
+	Settings.set_v("quality", 1)
+	Settings.set_v("render_scale", 0.8)
+	check(b._fits(), "nothing to offer once it is set")
+	await _close()
+	BenchReport._latest = {} # another test may have left some
+	b = await _open(func() -> Control: return BenchmarkPage.new(), SIZES[0])
+	eq(b._first.text, "To the title", "without numbers there is only the way out")
+	await _close()
+	DirAccess.remove_absolute(Settings.path)
+	Settings.path = path
+	Settings.set_v("quality", was[0])
+	Settings.set_v("render_scale", was[1])
+
+
+func _first_run(step: int) -> FirstRun:
+	var f := FirstRun.new()
+	f.auto = false
+	f.step = step
+	return f
 
 
 func _open(make: Callable, size: Vector2i) -> Control:
@@ -93,6 +142,10 @@ func test_nothing_overflows() -> void:
 						for i in 3:
 							await get_tree().process_frame
 						_inside(c, Rect2(Vector2.ZERO, size), "settings %d %s x%.1f" % [t, size, scale])
+				if c is Timetable:
+					var at := _view.gui_get_focus_owner().get_global_rect()
+					for s: UiScroll in c.find_children("*", "UiScroll", true, false):
+						check(s.get_global_rect().grow(1.5).encloses(at), "%s %s x%.1f: the selected day is cut off, %s in %s" % [k, size, scale, at, s.get_global_rect()])
 				await _close()
 
 
@@ -111,6 +164,8 @@ func _inside(c: Control, room: Rect2, where: String) -> void:
 		check(room.grow(1.5).encloses(r), "%s: %s %s leaves %s" % [where, _name(c), r, room])
 		var m := c.get_combined_minimum_size()
 		check(c.size.x + 1.0 >= m.x and c.size.y + 1.0 >= m.y, "%s: %s is squeezed, %s < %s" % [where, _name(c), c.size, m])
+	if c is UiScroll and c.overflows():
+		check(c.size.y >= 300.0, "%s: only %d high to read in" % [where, c.size.y])
 	if c is Label and c.text != "":
 		check(c.get_visible_line_count() >= c.get_line_count(), "%s: %s is cut short" % [where, _name(c)])
 	for k in c.get_children():
@@ -125,7 +180,7 @@ func _name(c: Control) -> String:
 
 func test_arrow_keys_reach_everything() -> void:
 	var all := _screens()
-	for scale: float in [1.0, 1.6]:
+	for scale: float in [1.0, 2.0]:
 		Settings.set_v("text_scale", scale)
 		for k: String in all:
 			if k in ["boot", "bind"]:
@@ -247,14 +302,34 @@ func test_credits_match_the_repository() -> void:
 
 
 func test_job_data_is_tidied() -> void:
-	eq(JobBook.fallback().size(), 10, "ten built-in jobs")
 	var j: Dictionary = JobBook.tidy([{"id": "a", "quarter": "red", "days": [{"wet": ["red", 3, "mauve"], "patrols": 2}, 5]}, {"title": "no id"}, 7])[0]
 	eq(j.quarter, Quarter.RED, "quarter by name")
 	eq(j.days.size(), 3, "always three days")
 	eq(j.days[0].wet, [Dye.RED, Dye.BLUE], "dyes by name or number")
 	eq(j.days[0].patrols, "2 patrols", "patrols")
 	eq(JobBook.wet_words([1, 2, 3]), "Red, yellow and blue hang wet", "words")
-	check(JobBook.all().size() > 0, "the real list loads")
+	eq(JobBook.all().size(), 10, "all ten jobs")
+	for job: Dictionary in JobBook.all():
+		check(job.blurb != "" and job.routes.size() >= 3, "%s has its words and ways" % job.id)
+		check(job.routes.any(func(r: Dictionary) -> bool: return r.plain), "%s has a way for any colour" % job.id)
+		for r: Dictionary in job.routes:
+			check(r.name != "" and r.hint != "", "%s: way %s is told" % [job.id, r.id])
+		check(Talk.entries().any(func(e: Dictionary) -> bool: return e.when.get("next_job", "") == job.id), "Oda knows about %s" % job.id)
+	for t: String in Save.TOOLS:
+		check(not JobBook.giver(t).is_empty(), t + " is earned somewhere")
+
+
+func test_map_tells_the_truth_about_letters() -> void:
+	Save.data.unlocked = 10
+	Save.data.jobs.high_wind = {"best": {"Half a gale": 90.0, "Fresh breeze": 70.5}, "unseen": false, "routes": ["masts"], "done": true}
+	var m: JobMap = await _open(func() -> Control: return JobMap.new(), SIZES[0])
+	m._show(JobBook.index_of("first_wash"))
+	check(not m._facts.text.contains("etter"), "no letter in the first job")
+	m._show(JobBook.index_of("high_wind"))
+	check(m._facts.text.contains("The blue letter: not delivered"), "letter named")
+	check(m._facts.text.contains("1:10.5"), "best of all days")
+	eq(m._ways.get_child_count(), 3, "ways listed")
+	await _close()
 
 
 func test_talk_moves_on() -> void:

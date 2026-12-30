@@ -24,7 +24,7 @@ func build() -> void:
 	var mid := CenterContainer.new()
 	body.add_child(mid)
 	var card := UiKit.panel()
-	card.custom_minimum_size.x = 860
+	card.custom_minimum_size.x = minf(860.0 * UiKit.scale(), 1560.0)
 	mid.add_child(card)
 	var v := UiKit.vbox(20)
 	card.add_child(v)

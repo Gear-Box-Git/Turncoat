@@ -5,8 +5,13 @@ extends RefCounted
 
 const COLD := 26.0 ## seconds without a sighting before they give up
 const UNKNOWN := 120.0 ## older than this, no hunt was ever really on
+const ALOFT := 55.0 ## seconds of looking up at a roof nobody manages to climb
+const STREAK := 90.0 ## catches this close together: nobody is caught at one corner for ever,
+const CONTENT := 20.0 ## for each after the first its warden looks no further for so many seconds more
+const POINTING := 40.0 ## seconds townsfolk alone can keep a hunt warm
 const DRIP_LIFE := 45.0
 const DRIP_JUMP := 9.0
+const WALL := 1.1 ## drips higher than this aren't followed from the street
 const MAX_CLIMBERS := 2
 
 class Drip:
@@ -29,7 +34,11 @@ var roof_node := -1
 var drips: Array[Drip] = []
 
 var dousing := false
+var _firm_at := -999.0 ## last sighting by a warden, or a change of coat that was seen
 var _roles_in := 0.0
+var _aloft := 0.0
+var _in_a_row := 0
+var _caught_at := -999.0
 var _phase: int = Phase.NONE
 var _phase_t := 0.0
 var _catcher: Warden
@@ -51,8 +60,13 @@ func dye() -> int:
 	return crowd.player_dye if s.level == Suspicion.Level.WASHED else -1
 
 
-## Someone who knows what to look for has the coat in view.
-func sighting() -> void:
+## Someone who knows what to look for has the coat in view. Townsfolk only point:
+## when no warden has come to see for himself in all that time, it blows over.
+func sighting(pointed := false) -> void:
+	if not pointed:
+		_firm_at = crowd.now
+	elif crowd.now - _firm_at > POINTING:
+		return
 	last_pos = crowd.player_pos
 	last_vel = crowd.player_vel
 	last_at = crowd.now
@@ -78,7 +92,7 @@ func add_drip(pos: Vector3, colour: int, at: float) -> void:
 	d.pos = pos
 	d.dye = colour
 	d.at = at
-	d.high = crowd.height_above_street(pos) > Crowd.HIGH
+	d.high = crowd.height_above_street(pos) > WALL ## half way up a ladder is no place to walk to
 	drips.append(d)
 	if drips.size() > 160:
 		drips.pop_front()
@@ -157,7 +171,8 @@ func tick(dt: float) -> void:
 		if age() > UNKNOWN:
 			_take_up()
 		var cold := COLD / Game.tune("reaction")
-		if age() > cold and (looked_there or age() > cold * 1.8):
+		_aloft = _aloft + dt if high and not crowd.wardens.any(func(w: Warden) -> bool: return w.on_roof) else 0.0
+		if (age() > cold and (looked_there or age() > cold * 1.8)) or _aloft > ALOFT / Game.tune("reaction"):
 			give_up()
 
 
@@ -174,6 +189,7 @@ func _take_up() -> void:
 
 
 func give_up() -> void:
+	_aloft = 0.0
 	var near := crowd.nearest_warden(last_pos)
 	if near:
 		crowd.bark(near, &"w_giveup", "talk", dye())
@@ -221,6 +237,11 @@ func _give_roles() -> void:
 
 func catching() -> bool:
 	return _phase != Phase.NONE
+
+
+## Who has hold of the coat, or null.
+func catcher() -> Warden:
+	return _catcher if catching() else null
 
 
 func try_catch(w: Warden) -> void:
@@ -277,6 +298,10 @@ func douse_player() -> void:
 ## Out at the edge of the quarter, dripping, with everything forgotten.
 func release_player() -> void:
 	crowd.immune_until = crowd.now + 4.0
+	_in_a_row = _in_a_row + 1 if crowd.now - _caught_at < STREAK else 1
+	_caught_at = crowd.now
+	if is_instance_valid(_catcher):
+		_catcher.content_until = crowd.now + CONTENT * mini(_in_a_row - 1, 3)
 	Game.suspicion.reset()
 	crowd.net.forget_all()
 	last_at = -999.0

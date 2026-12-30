@@ -65,7 +65,7 @@ func test_every_quarter_can_be_climbed_and_crossed() -> void:
 	for n in range(1, _all.size()):
 		var l := _all[n]
 		var name: String = City.LAYOUTS[n]
-		var up := (l.climbs as Array).filter(func(c: Dictionary) -> bool: return c.pos.y < 0.5)
+		var up := (l.climbs as Array).filter(func(c: Dictionary) -> bool: return c.pos.y < 0.5 and c.has("building"))
 		check(up.size() >= 3, "%s: %d ways up" % [name, up.size()])
 		check(l.perches.size() >= 2, "%s: %d perches" % [name, l.perches.size()])
 		check(l.lines.size() >= 5, "%s: %d lines" % [name, l.lines.size()])

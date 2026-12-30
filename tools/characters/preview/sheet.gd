@@ -1,6 +1,6 @@
 extends SceneTree
 ## Contact sheet: each row a clip, frames spread over its length.
-##   godot --path game -s <this> -- out.png who clip[,clip...] frames side|front|q [--raw] [--dye=1]
+##   godot --path game -s <this> -- out.png who clip[,clip...] frames side|front|q [--raw] [--look=1]
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -14,6 +14,9 @@ func _run() -> void:
 	var v := CharacterVisual.create(a[1])
 	world.add_child(v)
 	v.set_dye(1, 1)
+	for s in a:
+		if s.begins_with("--look="): # which of the townspeople who share the model
+			v.vary(int(s.get_slice("=", 1)))
 	if "--raw" in a:
 		for m in v.skeleton.find_children("*", "SkeletonModifier3D", true, false):
 			m.set("active", false)

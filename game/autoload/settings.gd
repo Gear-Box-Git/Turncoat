@@ -5,17 +5,19 @@ extends Node
 ## input map, and which device the player last touched.
 
 signal changed(key: String)
+signal save_failed(reason: String)
 signal device_changed(device: int)
 
 enum Device { KEYBOARD, XBOX, PLAYSTATION }
 
 const PATH := "user://settings.cfg"
 const VERSION := 2
+const MAX_BRACKETS := 1000
 const DEFAULTS := {
 	"difficulty": 1, # 0 gentle, 1 standard, 2 sharp
 	"quality": 2, # 0 low .. 3 ultra
-	"fullscreen": false, "vsync": true, "render_scale": 1.0, "fov": 70.0, "brightness": 1.0,
-	"vol_master": 0.9, "vol_music": 0.8, "vol_sfx": 0.9, "vol_voice": 1.0,
+	"fullscreen": false, "vsync": true, "render_scale": 1.0, "hold_60": false, "fov": 70.0, "brightness": 1.0,
+	"vol_master": 0.9, "vol_music": 0.8, "vol_sfx": 0.9, "vol_voice": 1.0, "run_notes": true,
 	"subtitles": true, "text_scale": 1.0, "patterns_boost": false,
 	"colour_filter": 0, # 0 off, 1-3 adjust and 4-6 simulate: red-, green-, blue-blind
 	"filter_strength": 1.0,
@@ -24,12 +26,14 @@ const DEFAULTS := {
 	"invert_y": false, "look_sens": 1.0, "vibration": true, "hud_labels": true, "route_lines": false,
 	"pad_glyphs": 0, # 0 automatic, 1 Xbox, 2 PlayStation
 	"save_slot": 0,
+	"set_up": false, # the first-run page has been seen
 	"bindings": {},
 }
+const KEEP := ["save_slot", "set_up"] ## not choices, so never put back
 const RANGES := {
 	"difficulty": [0, 2], "quality": [0, 3], "render_scale": [0.5, 1.0], "fov": [55.0, 100.0],
 	"brightness": [0.6, 1.5], "vol_master": [0.0, 1.0], "vol_music": [0.0, 1.0],
-	"vol_sfx": [0.0, 1.0], "vol_voice": [0.0, 1.0], "text_scale": [1.0, 1.6],
+	"vol_sfx": [0.0, 1.0], "vol_voice": [0.0, 1.0], "text_scale": [1.0, 2.0],
 	"colour_filter": [0, 6], "filter_strength": [0.0, 1.0], "shake": [0.0, 1.0],
 	"timing_assist": [0, 2], "look_sens": [0.2, 3.0], "pad_glyphs": [0, 2], "save_slot": [0, 2],
 }
@@ -107,20 +111,27 @@ func save_file() -> bool:
 	c.set_value("meta", "version", VERSION)
 	for k: String in values:
 		c.set_value("settings", k, values[k])
-	return SafeFile.write(path, c.encode_to_text(), func(t: String) -> bool:
-		return ConfigFile.new().parse(t) == OK)
+	if SafeFile.write(path, c.encode_to_text(), func(t: String) -> bool: return _parse(t) != null):
+		return true
+	save_failed.emit("Your settings could not be saved. Check that the disk is not full or locked.")
+	return false
 
 
 func reset_all(keys: Array = []) -> void:
 	for k: String in (DEFAULTS.keys() if keys.is_empty() else keys):
-		if k != "save_slot":
+		if not k in KEEP:
 			set_v(k, DEFAULTS[k])
 
 
-## ConfigFile text can hold object constructors, so refuse files that try.
 func _read(p: String) -> ConfigFile:
-	var t := SafeFile.read(p)
-	if t == "" or t.contains("Object(") or t.contains("Resource("):
+	return _parse(SafeFile.read(p))
+
+
+## ConfigFile text can hold object constructors, so refuse files that try. The
+## engine also crashes on brackets nested many thousand deep.
+static func _parse(t: String) -> ConfigFile:
+	if t == "" or t.contains("Object(") or t.contains("Resource(") \
+			or t.count("[") + t.count("{") + t.count("(") > MAX_BRACKETS:
 		return null
 	var c := ConfigFile.new()
 	return c if c.parse(t) == OK and c.has_section("settings") else null
@@ -200,9 +211,4 @@ func _apply_display() -> void:
 	if want != have and (want == DisplayServer.WINDOW_MODE_FULLSCREEN or have == DisplayServer.WINDOW_MODE_FULLSCREEN):
 		DisplayServer.window_set_mode(want)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if get_v("vsync") else DisplayServer.VSYNC_DISABLED)
-	var q := int(get_v("quality"))
-	var vp := get_viewport()
-	vp.scaling_3d_scale = float(get_v("render_scale"))
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
-	vp.mesh_lod_threshold = [4.0, 2.0, 1.0, 1.0][q]
-	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 8192][q], true)
+	Quality.apply(get_viewport(), int(get_v("quality")), float(get_v("render_scale")))

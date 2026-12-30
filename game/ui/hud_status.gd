@@ -1,11 +1,10 @@
 class_name HudStatus
 extends VBoxContainer
-## Top right: who the wardens want, and the coat meter. The meter shows one
+## Top right: who the wardens want, the coat meter, and the tools. The meter shows one
 ## thing at a time: the coat turning, how long it stays wet, or the dye left.
 
 const TURN_TIME := 1.1
 const FULL := 0.985
-const LOW := 0.15
 
 enum Show { COAT, WET, LEFT }
 
@@ -21,6 +20,7 @@ var _to := 0
 var _turn := 1.0
 var _time := 0.0
 var _notice := 0.0
+var tools: HudTools
 var _box_navy := UiKit.box(UiKit.NAVY, 14, Vector2(24, 12))
 var _box_red := UiKit.box(UiKit.RED, 14, Vector2(24, 12))
 
@@ -48,6 +48,8 @@ func _init() -> void:
 	_bar = DyeSwatch.new(0, Vector2(276, 30))
 	_bar.ragged = 3.0
 	c.add_child(_bar)
+	tools = HudTools.new()
+	add_child(tools)
 
 
 func _panel() -> PanelContainer:
@@ -81,6 +83,13 @@ static func read(c: CoatState) -> Array:
 	if c.fraction() > FULL:
 		return [Show.COAT, "Coat", 1.0]
 	return [Show.LEFT, "Dye left", c.fraction()]
+
+
+## Blinks while the ear is being warned: about to set, or nearly gone.
+static func ending(c: CoatState) -> bool:
+	if c == null or c.dye == Dye.NONE:
+		return false
+	return c.wet_left <= CoatCues.DRYING if c.is_wet() else c.fraction() < CoatCues.LOW
 
 
 static func wanted_words(s: Suspicion) -> String:
@@ -128,7 +137,7 @@ func _update_coat(dt: float) -> void:
 	_name.text = r[1]
 	_bar.fill = r[2]
 	_bar.wet = 1.0 if r[0] == Show.WET else 0.0
-	var low: bool = r[0] == Show.LEFT and r[2] < LOW
+	var low := ending(c)
 	_coat.modulate = Color.WHITE
 	_name.modulate = Color.WHITE.lerp(UiKit.YELLOW, 0.5 + 0.5 * sin(_time * 7.0)) if low else Color.WHITE
 	_bar.set_dye(c.dye if c != null else Dye.NONE)

@@ -30,9 +30,12 @@ var sight_range := 18.0
 var sight_cos := 0.42 ## half angle 65 degrees
 var sees := false ## the player, at the last check
 var seen_at := -99.0
+var extra := false ## fills the street, over the number the job was balanced for: carries no rumour, raises no suspicion
+var busy := false ## minds their own affairs: notices only what is close
+var shown_at := -99.0 ## when the player could last have seen this person
 var attention: float: ## 0..1, how hard this person is staring; the HUD draws it
 	get:
-		if not sees or crowd == null:
+		if not sees or extra or crowd == null:
 			return 0.0
 		if crowd.is_hunted_by(self):
 			return 1.0
@@ -55,6 +58,7 @@ var scripted: NpcScript
 var _think_in := 0.0
 var _think_dt := 0.0
 var _nudge := Vector3.ZERO
+var _strayed := false ## pushed off the line to the next corner; only then can a wall be in the way
 var _blocked := false
 var _ground := NAN
 var _skirt := Vector3.ZERO ## side chosen to get round something
@@ -130,6 +134,7 @@ func place(at: Vector3) -> void:
 	_ground = NAN
 	transform = Transform3D(Basis(Vector3.UP, yaw), at)
 	reset_physics_interpolation()
+	crowd.net.move(id, at) ## or they would hear what is said where they were
 
 
 func walk_to(target: Vector3, roofs := false, avoid := -1) -> void:
@@ -137,8 +142,26 @@ func walk_to(target: Vector3, roofs := false, avoid := -1) -> void:
 	path = graph.points(path_nodes, lane)
 	path.append(target)
 	path_nodes.append(-1)
+	if not roofs:
+		_round_corners(target)
 	leg = 0
 	_mark = Vector3.INF
+
+
+## Where a house stands into the lane, along the middle of the street instead;
+## and off the street at either end, by way of the street.
+func _round_corners(target: Vector3) -> void:
+	for i in range(1, path.size() - 1):
+		if not crowd.is_clear(path[i - 1], path[i]):
+			path[i - 1] = graph.pos[path_nodes[i - 1]]
+			path[i] = graph.pos[path_nodes[i]]
+	if not crowd.is_clear(path[0], position):
+		path.insert(0, graph.nearest_on(position).pos)
+		path_nodes.insert(0, -1)
+	var before := path[path.size() - 2] if path.size() > 1 else position
+	if not crowd.is_clear(before, target):
+		path.insert(path.size() - 1, graph.nearest_on(target).pos)
+		path_nodes.insert(path_nodes.size() - 1, -1)
 
 
 func stop() -> void:
@@ -174,10 +197,11 @@ func move(dt: float) -> void:
 		var flat := Vector3(to.x, 0.0, to.z)
 		var d := flat.length()
 		var reach := 0.25 if leg == path.size() - 1 else (1.8 if _blocked else 0.6)
-		if d < reach and absf(to.y) < 1.2:
+		if d < reach and absf(to.y) < 1.2 and (d < 0.2 or _may_turn()):
 			if path_nodes[leg] >= 0:
 				on_roof = graph.roof[path_nodes[leg]] == 1
 			leg += 1
+			_strayed = d > 0.7
 			moving = walking()
 			if not moving:
 				arrived()
@@ -197,21 +221,28 @@ func move(dt: float) -> void:
 				y += to.y * minf(1.0, step.length() / maxf(d, 0.001))
 			else:
 				y = lerpf(y, _ground, minf(1.0, dt * 12.0))
-			p = Vector3(p.x + step.x, y, p.z + step.z)
+			p = _outside(p, Vector3(p.x + step.x, y, p.z + step.z))
 			_turn(velocity, dt)
 			transform = Transform3D(Basis(Vector3.UP, yaw), p)
+			look.turns_to(gaze, dt)
 			_animate(velocity.length())
 			return
 	velocity = Vector3.ZERO
+	var follow := look.turns_to(gaze, dt) ## eyes and head first
 	if _nudge.length_squared() > 0.01:
-		p += _nudge * dt
+		p = _outside(p, p + _nudge * dt)
 		transform = Transform3D(Basis(Vector3.UP, yaw), p)
-	elif gaze != Vector3.INF:
+	elif follow:
 		var before := yaw
 		_turn(gaze - p, dt)
 		if absf(before - yaw) > 0.0005:
 			transform = Transform3D(Basis(Vector3.UP, yaw), p)
 	_animate(0.0)
+
+
+## Corners are cut only where the next point is in plain sight.
+func _may_turn() -> bool:
+	return on_roof or stuck_tries > 0 or leg + 1 >= path.size() or crowd.is_clear(position, path[leg + 1])
 
 
 func arrived() -> void:
@@ -272,8 +303,9 @@ func _sense(dt: float) -> void:
 		_give_room(1.1)
 	if lod == Lod.NEAR and leg_kind() != StreetGraph.Kind.CLIMB:
 		_probe()
-	else:
+	elif not is_nan(_ground):
 		_ground = NAN
+		_back_on_course() ## from here on walls are not looked for
 	_mark_t += dt
 	if _mark == Vector3.INF:
 		_mark = position
@@ -282,12 +314,20 @@ func _sense(dt: float) -> void:
 		if position.distance_to(_mark) < 0.3:
 			stuck_for += _mark_t
 			stuck_tries += 1
-			crowd.unstick(self)
+			crowd.refill.unstick(self)
 		else:
 			stuck_tries = 0
 			stuck_for = 0.0
+			_back_on_course()
 		_mark = position
 		_mark_t = 0.0
+
+
+## Making room can lead a long way along a wall. With a house in between, the
+## next corner is no longer straight ahead, so the way is found anew from here.
+func _back_on_course() -> void:
+	if walking() and not on_roof and leg_kind() == StreetGraph.Kind.STREET and not crowd.is_clear(position, path[leg]):
+		walk_to(destination(), on_roof)
 
 
 func _give_room(radius: float) -> void:
@@ -306,6 +346,7 @@ func _give_room(radius: float) -> void:
 			elif ahead.dot(d) > 0.0:
 				## everybody passes on the same side
 				_nudge += ahead.cross(Vector3.UP) * (1.0 - l / radius) * 0.9
+	_nudge += crowd.mass.push(p, ahead, radius)
 	if crowd.player:
 		var d := crowd.player_pos - p
 		if absf(d.y) < 1.5:
@@ -350,7 +391,7 @@ func _probe() -> void:
 		along = -along
 	## pick the freer way round once and stick to it, or a flat front holds people for ever
 	if _skirt_left <= 0.0:
-		if absf(along.dot(to / dist)) < 0.5:
+		if absf(along.dot(to / dist)) < 0.25: # else one end is clearly nearer
 			var l := crowd.ray(chest, chest + along * 3.0, MASK_SOLID)
 			var r := crowd.ray(chest, chest - along * 3.0, MASK_SOLID)
 			var dl: float = 3.0 if l.is_empty() else l.position.distance_to(chest)
@@ -361,7 +402,27 @@ func _probe() -> void:
 	elif along.dot(_skirt) < 0.0:
 		along = -along
 	_skirt_left = 2.0
+	## in an inside corner the way along one wall leads into the other
+	var corner := crowd.ray(chest, chest + along * 0.5, MASK_SOLID)
+	if not corner.is_empty():
+		_skirt = -along
+		along = -along
+		n = (n + corner.normal * Vector3(1, 0, 1)).normalized()
 	_nudge = (n * 0.4 + along * 1.2).limit_length(1.2)
+
+
+## No step goes through a house wall, whatever pushes and however far off the
+## player is: along the wall instead, which runs along x or z.
+func _outside(was: Vector3, to: Vector3) -> Vector3:
+	if _nudge != Vector3.ZERO:
+		_strayed = true
+	if not _strayed or on_roof or not crowd.walled(to) or crowd.walled(was):
+		return to
+	var along_x := Vector3(to.x, to.y, was.z)
+	if not crowd.walled(along_x):
+		return along_x
+	var along_z := Vector3(was.x, to.y, to.z)
+	return was if crowd.walled(along_z) else along_z
 
 
 func distance_to_player() -> float:

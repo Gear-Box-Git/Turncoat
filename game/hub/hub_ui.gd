@@ -31,7 +31,8 @@ func build() -> void:
 	_lines.draw.connect(_draw_lines)
 	all.add_child(_lines)
 	for r: Array in Laundry.STATIONS:
-		all.add_child(_sign(r[0], r[1], r[3]))
+		if useful(r[0]):
+			all.add_child(_sign(r[0], r[1], r[3]))
 	_place = HudPlace.new()
 	all.add_child(_place)
 	_place.objective("The laundry", "Home, between jobs")
@@ -49,6 +50,19 @@ func build() -> void:
 	all.add_child(_prompts)
 	refresh()
 	_link()
+
+
+## Before the first job there is one day, one coat and nothing on the shelves.
+static func newcomer() -> bool:
+	return Save.count_done(Save.data) == 0
+
+
+static func useful(id: String) -> bool:
+	match id:
+		"mixes": return not Save.data.mixes.is_empty()
+		"tools": return not Save.data.tools.is_empty()
+		"days", "vats": return not newcomer()
+	return true
 
 
 func _sign(id: String, text: String, prefer: int) -> Button:
@@ -100,7 +114,7 @@ func _update_prompts() -> void:
 		if r[0] == selected:
 			words = r[2]
 	var a := [["ui_accept", words]]
-	if selected != "vats":
+	if selected != "vats" and useful("vats"):
 		a.append(["interact", "Dye your coat"])
 	a.append(["pause", "More"])
 	_prompts.set_actions(a)
@@ -148,12 +162,12 @@ func _draw_lines() -> void:
 
 
 func _unhandled_input(e: InputEvent) -> void:
-	if child != null or not is_visible_in_tree():
+	if not awake():
 		return
 	if e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_menu()
-	elif e.is_action_pressed("interact"):
+	elif e.is_action_pressed("interact") and useful("vats"):
 		get_viewport().set_input_as_handled()
 		_vats()
 
@@ -161,7 +175,8 @@ func _unhandled_input(e: InputEvent) -> void:
 func use(id: String) -> void:
 	match id:
 		"map": _map()
-		"days", "go": _days()
+		"days": _days()
+		"go": _set_out()
 		"vats": _vats()
 		"oda": _talk()
 		"mixes": _mixes()
@@ -186,8 +201,17 @@ func _map() -> void:
 		hub.choose_job(id)
 		refresh()
 		m.closed.emit()
-		_days.call_deferred())
+		_set_out.call_deferred())
 	open_child(m)
+
+
+## The first time there is nothing to weigh up yet, so the door is a door.
+func _set_out() -> void:
+	if newcomer():
+		Game.day_index = 0
+		hub.set_out(Game.Mode.STORY)
+	else:
+		_days()
 
 
 func _days() -> void:
@@ -195,6 +219,10 @@ func _days() -> void:
 	t.day_changed.connect(func() -> void:
 		hub.room.refresh()
 		refresh())
+	t.dyed.connect(func(d: int) -> void:
+		hub.dye_coat(d)
+		refresh())
+	t.filled.connect(func(d: int) -> void: hub.fill_flask(d))
 	t.set_out.connect(func(mode: int) -> void:
 		t.closed.emit()
 		hub.set_out(mode))
@@ -211,7 +239,10 @@ func _vats() -> void:
 
 
 func _talk() -> void:
-	open_child(Talk.next())
+	var meeting: bool = not Save.data.heard.has("welcome")
+	var t := open_child(Talk.next())
+	if meeting:
+		t.closed.connect(func() -> void: _last_focus = button("go"))
 
 
 func _mixes() -> void:
@@ -227,12 +258,16 @@ func _mixes() -> void:
 
 
 func _tools() -> void:
-	var list: Array = []
-	for r: Array in [["flask", "Dye flask", "tool_flask", "One splash of a colour you carry with you."],
-			["hook", "Line hook", "tool_hook", "Rides a washing line, wet or dry, without your hands."],
-			["wax", "Rain wax", "tool_wax", "Rain does not touch the dye for one minute."]]:
-		if r[0] in Save.data.tools:
-			list.append([[], r[1], r[3], r[2]])
-		else:
-			list.append([[], "An empty place on the shelf", "Oda keeps something here for later."])
-	open_child(InfoList.make("The tools shelf", list))
+	var t := ToolShelf.new()
+	t.fill_wanted.connect(func() -> void:
+		t.closed.emit()
+		_fill.call_deferred())
+	open_child(t)
+
+
+func _fill() -> void:
+	var v := VatPick.for_flask()
+	v.picked.connect(func(d: int) -> void:
+		hub.fill_flask(d)
+		v.closed.emit())
+	open_child(v)

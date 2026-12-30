@@ -3,12 +3,12 @@ extends Npc
 ## Someone who lives here: always busy with something, always ready to look up.
 
 enum Act { STROLL, SHOP, GROUP, SWEEP, SIT, CARRY }
-enum React { NONE, GLANCE, STARE, WHISPER, ASIDE, LOOK_UP, POINT }
+enum React { NONE, GLANCE, STARE, WHISPER, ASIDE, LOOK_UP, POINT, GASP }
 
 const ACT_FOR := {&"stall": Act.SHOP, &"group": Act.GROUP, &"sweep": Act.SWEEP, &"sit": Act.SIT}
 const GESTURE := {Act.SHOP: &"browse", Act.GROUP: &"talk", Act.SWEEP: &"sweep", Act.SIT: &"sit"}
-const REACT_GESTURE := {React.STARE: &"stare", React.WHISPER: &"whisper", React.LOOK_UP: &"look_up", React.POINT: &"point"}
-const REACT_TIME := {React.GLANCE: 1.0, React.STARE: 2.4, React.WHISPER: 1.8, React.ASIDE: 0.8, React.LOOK_UP: 2.2, React.POINT: 1.8}
+const REACT_GESTURE := {React.STARE: &"stare", React.WHISPER: &"whisper", React.LOOK_UP: &"look_up", React.POINT: &"point", React.GASP: &"gasp"}
+const REACT_TIME := {React.GLANCE: 1.0, React.STARE: 2.4, React.WHISPER: 1.8, React.ASIDE: 0.8, React.LOOK_UP: 2.2, React.POINT: 1.8, React.GASP: 1.3}
 
 var act: int = Act.STROLL
 var spot: CrowdSpot
@@ -20,6 +20,49 @@ var _calm_until: Dictionary = {} ## reaction -> time it may happen again
 var _dodge := Vector3.ZERO
 var _whisper_to: Npc
 var _settled := false
+
+
+func settle_in(in_quarter: int) -> void:
+	quarter = in_quarter
+	wears = Quarter.dye(in_quarter)
+	sight_range = 26.0 if in_quarter == Quarter.GREEN else 18.0
+	sight_cos = 0.26 if in_quarter == Quarter.GREEN else 0.42
+
+
+## Moved out of sight and dressed again: from here on somebody new, who has
+## heard nothing and seen nothing.
+func become(in_quarter: int) -> void:
+	var before := wears
+	leave_spot()
+	settle_in(in_quarter)
+	if before != wears and look:
+		dress(look, before, wears)
+	reacting = React.NONE
+	react_left = 0.0
+	_calm_until.clear()
+	_whisper_to = null
+	act = Act.STROLL
+	dwell = 0.0
+	halt = 0.0
+	stuck_tries = 0
+	stuck_for = 0.0
+	on_roof = false
+	sees = false
+	seen_at = -99.0
+	lane = rng.randf_range(0.15, 0.85)
+	look.carry(false)
+	if has_meta(&"eyes"):
+		remove_meta(&"eyes") ## a job noted how far the last one saw
+	crowd.net.remove(id)
+	if not extra:
+		crowd.net.add(id, position)
+
+
+static func dress(look_of: NpcLook, from: int, to: int) -> void:
+	if look_of.has_method(&"set_dye"):
+		look_of.call(&"set_dye", maxi(from, 0), maxi(to, 0), 1.0)
+	elif look_of.get(&"actor") != null:
+		(look_of.get(&"actor") as Node3D).call(&"set_dye", maxi(from, 0), maxi(to, 0), 1.0)
 
 
 func is_nosy() -> bool:
@@ -40,8 +83,7 @@ func think(dt: float) -> void:
 	dwell -= dt
 	if dwell > 0.0:
 		if reacting == React.NONE and spot:
-			gaze = spot.looks_at(slot)
-			gesture = GESTURE.get(act, &"")
+			_business()
 		return
 	## a talking circle never falls below three, so there is always one to join
 	if spot and spot.kind == &"group" and spot.who.size() <= 3 and spot.quarter == quarter:
@@ -64,7 +106,11 @@ func next_thing() -> void:
 	dwell = rng.randf_range(0.5, 4.0)
 	var n := crowd.spawner.stroll_target(self)
 	if n >= 0:
-		walk_to(graph.pos[n] + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
+		stroll_to(n)
+
+
+func stroll_to(node: int) -> void:
+	walk_to(graph.pos[node] + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
 
 
 func take_spot(s: CrowdSpot, at_once := false) -> void:
@@ -97,8 +143,22 @@ func leave_spot() -> void:
 
 func _settle() -> void:
 	_settled = true
+	_business()
+
+
+func _business() -> void:
 	gaze = spot.looks_at(slot)
 	gesture = GESTURE.get(act, &"")
+	if selling():
+		gaze = position * 2.0 - gaze
+		gesture = &"call"
+	elif act == Act.SWEEP and int(absf(spot.pos.x + spot.pos.z)) % 2: ## some doorsteps have washing to fold
+		gesture = &"fold"
+
+
+## The first at a stall keeps it: back to the goods, calling to the street.
+func selling() -> bool:
+	return act == Act.SHOP and slot == 0 and spot.size > 1
 
 
 ## --- reactions -------------------------------------------------------------
@@ -137,13 +197,17 @@ func _react(dt: float) -> void:
 			gaze = crowd.player_pos
 		if react_left <= 0.0:
 			reacting = React.NONE
-			gesture = GESTURE.get(act, &"") if _settled else &""
+			gesture = &""
+			if _settled:
+				_business()
 	if lod != Lod.NEAR or crowd.player == null:
 		return
 	var to := crowd.player_pos - position
 	if crowd.player_running and absf(to.y) < 1.5 and to.length() < 5.0:
 		_step_aside(to)
 	if not sees:
+		if busy and crowd.conspic > 0.0:
+			_look_up_briefly(to)
 		return
 	if crowd.is_hunted_by(self):
 		react(React.POINT, &"point", crowd.player_dye, "shout")
@@ -156,6 +220,18 @@ func _react(dt: float) -> void:
 			react(React.GLANCE, &"glance" if rng.randf() < 0.25 else &"")
 	elif to.length() < 3.5 and crowd.player_dye == Dye.PURPLE:
 		react(React.GLANCE, &"judge" if rng.randf() < 0.4 else &"")
+
+
+## Busy people do notice a stranger; they only make nothing of it.
+func _look_up_briefly(to: Vector3) -> void:
+	if reacting != React.NONE or to.length() > 12.0 or crowd.now < float(_calm_until.get(React.GLANCE, -1.0)):
+		return
+	var flat := to * Vector3(1, 0, 1)
+	if (-transform.basis.z).dot(flat) < sight_cos * flat.length():
+		return
+	if crowd.ray(position + Vector3.UP * EYE, crowd.player_pos + Vector3.UP * 1.5, MASK_SOLID).is_empty():
+		gaze = crowd.player_pos
+		react(React.GLANCE)
 
 
 func _step_aside(to: Vector3) -> void:

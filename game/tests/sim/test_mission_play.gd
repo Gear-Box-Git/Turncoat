@@ -106,3 +106,22 @@ func test_give_up() -> void:
 	eq(Save.data.checkpoint, {}, "nothing to come back to")
 	check(not JobBook.is_done("first_wash"), "not done")
 	await end(p)
+
+
+## Nobody waits at a meeting without knowing why it has gone quiet.
+func test_a_hunted_coat_hears_nothing_and_is_told_why() -> void:
+	var p := await begin("under_glass", 0, "")
+	var said: Array[String] = []
+	var hear := func(_at: Node3D, text: String, _kind: String, _s: float) -> void: said.append(text)
+	Events.callout.connect(hear)
+	p.runner.enter(p.runner.stage_index("listen"))
+	p.player.warp(Transform3D(Basis(), p.runner.target()))
+	Game.suspicion.raise(Dye.RED)
+	p.runner._listen(p.runner.stage(), 5.0)
+	eq(p.runner.heard, 0, "nothing heard while hunted")
+	check(said.any(func(t: String) -> bool: return t.begins_with("They stop talking")), "and the reason is given")
+	Game.suspicion.hunt_lost()
+	p.runner._listen(p.runner.stage(), 5.0)
+	eq(p.runner.heard, 1, "heard once it is over")
+	Events.callout.disconnect(hear)
+	await end(p)

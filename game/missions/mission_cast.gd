@@ -8,7 +8,7 @@ extends RefCounted
 ##          act (animation while standing), hidden}
 ## parties: {id, name, count, wears, path [Vector3 or marker, ...], wait (s at
 ##          the ends), pace, model, load (their hands are full, true),
-##          held (waits for the job), once (does not come back)}
+##          mood, held (waits for the job), once (does not come back)}
 
 const BESIDE := 2.6
 
@@ -90,7 +90,11 @@ func add(d: Dictionary) -> Npc:
 		n.place(at)
 	if d.has("act"):
 		n.gesture = StringName(d.act)
-	if d.has("sight"):
+	if d.has("mood"):
+		n.look.mood(StringName(d.mood)) ## see Acting.MOODS
+	if d.get("model", "") == "oda":
+		n.sight_range = 0.01 # she is on your side: she never saw a thing
+	elif d.has("sight"):
 		n.sight_range = d.sight
 	if d.has("turns"):
 		_turn[d.id] = [0, 0.0]
@@ -149,6 +153,8 @@ func add_party(d: Dictionary) -> Party:
 		p.folk.append(n)
 		if d.get("load", true) and n.look != null:
 			n.look.carry(true)
+		if d.has("mood") and n.look != null:
+			n.look.mood(StringName(d.mood))
 	p.pace = d.get("pace", 1.35)
 	p.held = d.get("held", false)
 	p.once = d.get("once", false)

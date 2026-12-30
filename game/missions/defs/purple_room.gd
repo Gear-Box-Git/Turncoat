@@ -114,7 +114,7 @@ static func data() -> Dictionary:
 
 ## Looks at the letter for a while, then at the portrait for a while.
 static func _judge(i: int, who: String, days: Array, letter: float, portrait: float) -> Dictionary:
-	return {"id": "judge%d" % i, "model": "judge", "name": who, "at": "purple_guest_%d" % i, "wears": P, "days": days, "sight": 9.0,
+	return {"id": "judge%d" % i, "model": "judge", "name": who, "at": "purple_guest_%d" % i, "wears": P, "mood": ["stern", "pleased", "drowsy"][i], "days": days, "sight": 9.0,
 		"turns": [["purple_letter", letter], [Vector3(-20, 9.6, [3, 0, 4][i]), portrait]]}
 
 

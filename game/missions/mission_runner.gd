@@ -50,8 +50,10 @@ var _stage_t := 0.0
 var _hold := 0.0
 var _holding: MissionThing
 var _line_t := 0.0
+var _hushed_until := 0.0 ## when to say again why nothing is heard
 var _calm := 0.0
 var _hidden := 0.0
+var _to_go := 0 ## seconds last counted out loud, once the purple is gone
 var _speech: Array = []
 var _speech_t := 0.0
 var _in_hand: Node3D
@@ -278,6 +280,7 @@ func _physics_process(dt: float) -> void:
 		_in_hand.queue_free()
 		_in_hand = null
 	_forgive(dt)
+	_count_down()
 	_say_next(dt)
 	if script_of != null and script_of.has_method(&"tick"):
 		script_of.call(&"tick", self, dt)
@@ -394,10 +397,13 @@ func _anyone_looking() -> bool:
 
 ## Lines are heard one at a time, close by, and only while nobody minds you.
 func _listen(s: Dictionary, dt: float) -> void:
-	var on := _near(target(), s.r, s.get("dy", 6.0)) and Game.suspicion.level < Suspicion.Level.WANTED
-	if on and Game.suspicion.notice > 0.7:
-		on = false
-	if not on:
+	if not _near(target(), s.r, s.get("dy", 6.0)):
+		return
+	var hunted: bool = Game.suspicion.level >= Suspicion.Level.WANTED
+	if hunted or Game.suspicion.notice > 0.7:
+		if time >= _hushed_until:
+			_hushed_until = time + 6.0
+			Events.callout.emit(play.ear if play.ear != null else player, "They stop talking: lose the wardens first" if hunted else "They stop talking: people are staring", "danger", 3.0)
 		return
 	_line_t -= dt
 	if _line_t > 0.0:
@@ -537,7 +543,20 @@ func _on_thrown_out(_pos: Vector3) -> void:
 
 func _on_expired(_dye: int) -> void:
 	if crowd.sealed_grace() > 0.0 or crowd.is_sealed_room(player.global_position):
-		signs.say("The purple is gone. Five seconds!", "danger", 5.0)
+		signs.say("The purple is gone. Five seconds!", "danger", 1.0)
+		_to_go = 5
+
+
+## Each number is a new sign, and each new sign is heard.
+func _count_down() -> void:
+	if _to_go == 0:
+		return
+	var left := ceili(crowd.sealed_grace())
+	if left == 0 or not crowd.player_sealed or player.coat.dye == Dye.PURPLE:
+		_to_go = 0
+	elif left < _to_go:
+		_to_go = left
+		Events.callout.emit(player, ["", "One", "Two", "Three", "Four"][left], "danger", 1.2)
 
 
 func _on_coat(_from: int, to: int, mixed: bool, _pos: Vector3) -> void:

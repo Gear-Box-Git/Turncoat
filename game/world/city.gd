@@ -185,6 +185,14 @@ func occupied(p: Vector3, grow := 0.0) -> bool:
 	return false
 
 
+## True inside a house without rooms to walk into.
+func walled(p: Vector3) -> bool:
+	for b: Dictionary in _grid.get(Vector2i(floori(p.x / 4.0), floori(p.z / 4.0)), []):
+		if p.y < b.floors * CityBuilding.FH and int(b.get("hollow", 0)) == 0 and absf(p.x - b.pos.x) < b.size.x * 0.5 and absf(p.z - b.pos.z) < b.size.y * 0.5:
+			return true
+	return false
+
+
 ## True under the roof of a room one can walk into.
 func indoors(p: Vector3) -> bool:
 	for d in _domes:
@@ -217,6 +225,12 @@ func light_at(p: Vector3) -> float:
 				continue
 		sum += night * pow(1.0 - pow(d / LANTERN_RANGE, 2.0), 1.5)
 	return minf(sum, 1.0)
+
+
+## Behind the loading cloth: see CityWarmUp.
+func warm_up() -> void:
+	if is_inside_tree() and DisplayServer.get_name() != "headless":
+		await CityWarmUp.run(self)
 
 
 ## Draw calls, primitives and objects of the last frame, for the current view.
@@ -343,6 +357,40 @@ func _climb_look(e: Dictionary, batch: CityBatch) -> void:
 		for i in n:
 			var s := 0.85 + 0.25 * randf()
 			batch.put(StringName(e.green), Transform3D(bs * Basis.from_scale(Vector3(s, sc.y, 1.0)), e.pos + bs * Vector3(randf_range(-0.2, 0.2), i * e.size.y / n, 0.02)), Color(1, 1, 1, randf()))
+	# a strip of undyed cloth tied at the side: this can be climbed
+	var edge: float = e.size.x * 0.5 - (0.13 if e.kind == "ladder" else 0.04)
+	var ups: Array[float] = [minf(2.5, e.size.y * 0.6), e.size.y - 0.35]
+	if e.size.y > 7.0:
+		ups.append(e.size.y * 0.5)
+	if e.size.y < 3.5: # no room for two
+		ups.remove_at(0)
+	for y: float in ups:
+		_rag(Transform3D(bs, e.pos + bs * Vector3(edge, y, 0.0)))
+
+
+## A knot and two tails of white cloth with a dark stripe woven in, like a tea towel, so it
+## stands out from pale walls by day and dark ones by night. Part of the shell: no draw call.
+func _rag(xf: Transform3D) -> void:
+	shell.aim(xf.origin)
+	var white := Color(1.0, 0.99, 0.95)
+	shell.ink(CityShell.LINEN, white)
+	shell.box(xf, Vector3(-0.12, -0.09, -0.16), Vector3(0.12, 0.1, 0.13), true)
+	for t: Array in [[-0.05, -0.26, 1.15, 0.12], [0.08, 0.3, 0.9, 0.17]]: # x at the knot, x at the hem, length, depth
+		var cuts: Array[float] = [0.0, 0.3, 0.58, 0.7, 0.82, 0.9, 1.0]
+		for k in cuts.size() - 1:
+			shell.ink(CityShell.LINEN, Color("1d2740") if k in [2, 4] else white)
+			var a := _rag_edge(xf, t, cuts[k])
+			var b := _rag_edge(xf, t, cuts[k + 1])
+			var v := Vector2(0, (cuts[k + 1] - cuts[k]) * float(t[2]))
+			var u := Vector2(0.3, 0)
+			shell.quad(b[0], b[1], a[1], a[0], v, v + u, u, Vector2.ZERO)
+			shell.quad(b[1], b[0], a[0], a[1], v + u, v, Vector2.ZERO, u)
+
+
+static func _rag_edge(xf: Transform3D, t: Array, u: float) -> Array[Vector3]:
+	var mid := Vector3(lerpf(t[0], t[1], u), -0.04 - u * float(t[2]), float(t[3]) + 0.08 * sin(u * 4.0))
+	var half := Vector3(0.1 + 0.07 * u, 0.04 * u, 0.03 * u)
+	return [xf * (mid - half), xf * (mid + half)]
 
 
 func _hang(e: Dictionary) -> void:
@@ -381,28 +429,76 @@ func _lanterns(batch: CityBatch) -> void:
 				_lantern_at.append(at)
 
 
-## Lamps in rooms; Weather gives the ones at head height shadows where the quality allows.
+## Lamps in rooms; Weather gives the low ones shadows where the quality allows.
 func _rooms() -> void:
 	for l in layouts:
 		for e: Dictionary in l.interiors:
 			if e.kind == "dome":
 				_domes.append(e.pos)
 	for c in get_children():
-		if c is OmniLight3D and not c.is_in_group(&"city_lantern"):
+		if c is OmniLight3D and not c.is_in_group(&"city_lantern") and c.position.y < 7.0:
 			c.add_to_group(&"city_room_lamp")
 
 
+## The Red Dome. The hall is lit from the crown of its ceiling, so the stair throws its shadow
+## down the wall; upstairs an eye in the ceiling lights the table. The
+## sun itself comes in at the windows: CityBatch leaves their glass out of the shadow.
 func _dome_lights(at: Vector3) -> void:
-	for p: Vector3 in [Vector3(4.2, 12.6, 4.2), Vector3(-4.2, 12.6, 4.2), Vector3(4.2, 12.6, -4.2), Vector3(-3.6, 12.6, -3.0), Vector3(0, 6.5, 0)]:
+	var warm := Color(1.0, 0.85, 0.66)
+	for p: Vector3 in [Vector3(4.2, 12.2, 4.2), Vector3(-4.2, 12.2, 4.2), Vector3(4.2, 12.2, -4.2), Vector3(-3.6, 12.2, -3.0)]:
 		var l := OmniLight3D.new()
 		l.position = at + p
-		l.omni_range = 9.5
-		l.light_color = Color(1.0, 0.85, 0.66)
-		l.light_energy = 1.5
-		l.distance_fade_enabled = true
-		l.distance_fade_begin = 34.0
-		l.distance_fade_length = 8.0
-		add_child(l)
+		l.omni_range = 8.0
+		l.light_color = warm
+		l.light_energy = 0.45
+		_fade(l)
+	var crown := _spot(at + Vector3(0, 9.1, 0), Vector3.DOWN, 78.0, 13.0, warm, Vector2(14.0, 7.5))
+	crown.spot_attenuation = 0.8
+	crown.add_to_group(&"city_room_lamp")
+	_spot(at + Vector3(0, CityDome.H2 - 0.1, 0), Vector3.DOWN, 48.0, 9.0, Color(0.92, 0.95, 1.0), Vector2(1.5, 18.0))
+	var glow := OmniLight3D.new() # what the sunlit floor throws back at the walls
+	glow.position = at + Vector3(-3.4, 0.9, -2.8)
+	glow.omni_range = 9.0
+	glow.light_color = Color(1.0, 0.86, 0.68)
+	glow.set_meta(&"power", Vector2(0.0, 1.6))
+	glow.add_to_group(&"city_day_lamp")
+	_fade(glow)
+	for e: Array in [[CityDome.H2 - 0.05, 1.25, 0.0], [9.26, 0.8, 1.0]]:
+		var disc := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = e[1]
+		c.bottom_radius = e[1]
+		c.height = 0.03
+		c.radial_segments = 32
+		c.rings = 0
+		disc.mesh = c
+		disc.position = at + Vector3(0, e[0], 0)
+		disc.material_override = CityMaterials.get_mat(&"eye")
+		disc.set_instance_shader_parameter(&"lamp", e[2])
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		disc.visibility_range_end = 40.0
+		add_child(disc)
+
+
+## power: at night, and on a clear day.
+func _spot(at: Vector3, way: Vector3, angle: float, reach: float, col: Color, power: Vector2) -> SpotLight3D:
+	var l := SpotLight3D.new()
+	l.transform = Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.BACK), at)
+	l.spot_angle = angle
+	l.spot_range = reach
+	l.light_color = col
+	l.light_energy = power.x
+	l.set_meta(&"power", power)
+	l.add_to_group(&"city_day_lamp")
+	_fade(l)
+	return l
+
+
+func _fade(l: Light3D) -> void:
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 34.0
+	l.distance_fade_length = 8.0
+	add_child(l)
 
 
 ## One occluder per building block, a little inside the walls.

@@ -1,40 +1,17 @@
 class_name JobBook
 extends RefCounted
-## Job data for the screens. Reads MissionDef when it is there, tidies what it
-## gets, and otherwise uses the built-in list below.
+## The jobs as the screens need them: MissionDef's data, tidied and in words.
 
-const SOURCE := "res://missions/mission_def.gd"
 const DAY_NAMES := ["Monday", "Tuesday", "Wednesday"]
-## id, title, quarter, blurb
-const FALLBACK := [
-	["first_wash", "First wash", 0, "Carry a basket across the market and learn what wet cloth does to a coat."],
-	["fruit_seller", "The fruit seller's note", 0, "A letter waits under the oranges. The stall is watched."],
-	["red_stairs", "The red stairs", 1, "Climb to the judge's balcony while the court is sitting."],
-	["harbour_bell", "The harbour bell", 2, "Ring it once, from the top of the crane, and be gone."],
-	["glasshouse", "The glasshouse", 3, "The neighbours see everything. Find the one path they do not."],
-	["two_coats", "Two coats", 2, "Follow the courier through two quarters without being the same person twice."],
-	["wet_paint", "Wet paint", 1, "The wardens are looking for orange. Give them orange, somewhere else."],
-	["long_line", "The long line", 3, "One washing line runs from the gardens to the square. Get across before it is taken in."],
-	["purple_room", "The Purple Room", 1, "Steal the sealed letter from the top floor of the Red Dome. Purple only."],
-	["every_letter", "Every letter", 0, "Bring the last letters home and see who comes to the square."],
-]
+const WINDS := [[0.3, "still air"], [0.5, "a breeze"], [0.75, "windy"], [INF, "half a gale"]]
 
 static var _cache: Array = []
 
 
 static func all() -> Array:
 	if _cache.is_empty():
-		var raw: Variant = null
-		if ResourceLoader.exists(SOURCE):
-			var s: Variant = load(SOURCE)
-			if s is GDScript and s.can_instantiate():
-				raw = s.call("all")
-		_cache = tidy(raw) if raw is Array and not raw.is_empty() else fallback()
+		_cache = tidy(MissionDef.all())
 	return _cache
-
-
-static func forget() -> void:
-	_cache = []
 
 
 static func index_of(id: String) -> int:
@@ -60,25 +37,11 @@ static func next_id() -> String:
 
 
 static func is_open(i: int) -> bool:
-	return i < int(Save.data.unlocked)
+	return i >= 0 and i < int(Save.data.unlocked)
 
 
 static func is_done(id: String) -> bool:
 	return Save.data.jobs.has(id) and Save.data.jobs[id].done
-
-
-static func fallback() -> Array:
-	var out: Array = []
-	for i in FALLBACK.size():
-		var r: Array = FALLBACK[i]
-		var wet := [[Dye.YELLOW, Dye.BLUE], [Dye.RED, Dye.BLUE], [Dye.RED, Dye.YELLOW]]
-		out.append({"id": r[0], "title": r[1], "quarter": r[2], "blurb": r[3],
-			"days": [{"name": "Monday", "wet": wet[i % 3], "weather": "Clear", "patrols": "Few wardens"},
-				{"name": "Tuesday", "wet": wet[(i + 1) % 3], "weather": "Windy", "patrols": "Wardens on the roofs"},
-				{"name": "Wednesday", "wet": wet[(i + 2) % 3], "weather": "Rain later", "patrols": "Double patrols"}],
-			"routes": [{"id": "street", "name": "Along the street"}, {"id": "roof", "name": "Over the roofs"},
-				{"id": "plain", "name": "Without a colour"}]})
-	return tidy(out)
 
 
 static func tidy(raw: Array) -> Array:
@@ -90,16 +53,19 @@ static func tidy(raw: Array) -> Array:
 		for d: Variant in j.get("days", []):
 			if d is Dictionary:
 				days.append({"name": str(d.get("name", DAY_NAMES[mini(days.size(), 2)])), "wet": dyes(d.get("wet")),
-					"weather": UiKit.cap(str(d.get("weather", "Clear"))), "patrols": _patrols(d.get("patrols", "The usual wardens"))})
+					"weather": UiKit.cap(str(d.get("weather", "Clear"))), "patrols": _patrols(d.get("patrols", "The usual wardens")),
+					"wind": wind_words(float(d.get("wind", 0.4)))})
 		while days.size() < 3:
-			days.append({"name": DAY_NAMES[days.size()], "wet": [], "weather": "Clear", "patrols": "The usual wardens"})
+			days.append({"name": DAY_NAMES[days.size()], "wet": [], "weather": "Clear", "patrols": "The usual wardens", "wind": "a breeze"})
 		var routes: Array = []
 		for r: Variant in j.get("routes", []):
 			if r is Dictionary:
-				routes.append({"id": str(r.get("id", "")), "name": str(r.get("name", r.get("id", "")))})
+				routes.append({"id": str(r.get("id", "")), "name": str(r.get("name", r.get("id", ""))),
+					"plain": bool(r.get("plain", false)), "hint": str(r.get("hint", ""))})
 		var q: Variant = j.get("quarter", 0)
 		out.append({"id": str(j.id), "title": str(j.get("title", j.id)), "quarter": quarter(q),
-			"blurb": str(j.get("blurb", "")), "days": days, "routes": routes})
+			"blurb": str(j.get("blurb", "")), "days": days, "routes": routes,
+			"letter": int(j.get("letter", -1)), "tool": str(j.get("tool", "")), "reward": str(j.get("reward", ""))})
 	return out
 
 
@@ -138,3 +104,26 @@ static func wet_words(wet: Array) -> String:
 		var tail: String = names.pop_back()
 		return UiKit.cap("%s and %s hang wet" % [", ".join(names), tail])
 	return UiKit.cap("%s hangs wet" % names[0])
+
+
+static func wind_words(w: float) -> String:
+	for r: Array in WINDS:
+		if w < r[0]:
+			return r[1]
+	return ""
+
+
+## The job after which Oda lends a tool; empty if none does.
+static func giver(tool_id: String) -> Dictionary:
+	for j: Dictionary in all():
+		if j.tool == tool_id:
+			return j
+	return {}
+
+
+## Best time over all days, or 0.
+static func best(id: String) -> float:
+	var out := INF
+	for t: float in Save.data.jobs.get(id, {}).get("best", {}).values():
+		out = minf(out, t)
+	return out if out < INF else 0.0

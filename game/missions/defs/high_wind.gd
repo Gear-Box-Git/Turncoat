@@ -198,7 +198,7 @@ static func tick(r: MissionRunner, dt: float) -> void:
 		return # only out by the water
 	var left := until_gust(r)
 	if left < WARN and left + dt >= WARN:
-		Events.mission_event.emit(&"sound", {"name": "sheet_wind", "pos": r.player.global_position + Vector3(-6, 3, 0)})
+		Events.mission_event.emit(&"sound", {"name": "gust", "pos": r.player.global_position + Vector3(-6, 3, 0)})
 		if r.player.global_position.y > 3.0 or not r.player.is_on_floor():
 			r.signs.say("Gust coming", "danger", 1.4)
 	if left < 0.0 and r.player.state in [&"air", &"swing"]:

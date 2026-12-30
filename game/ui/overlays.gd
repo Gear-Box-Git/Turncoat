@@ -47,7 +47,8 @@ func _ready() -> void:
 		if k in ["colour_filter", "filter_strength", "brightness"]:
 			_apply_filter())
 	Input.joy_connection_changed.connect(_joy)
-	Save.save_failed.connect(func(why: String) -> void: notice(why, "danger", 6.0))
+	for s: Node in [Save, Settings]:
+		s.connect(&"save_failed", func(why: String) -> void: notice(why, "danger", 6.0))
 
 
 func _apply_filter() -> void:
@@ -102,6 +103,7 @@ func controller_lost() -> void:
 	_lost = preload("res://ui/controller_lost.tscn").instantiate()
 	_lost.closed.connect(_resume)
 	_top.add_child(_lost)
+	_lost.set_modal(_lost)
 
 
 ## The game stays paused behind the pause menu if one is wanted; here it only
@@ -109,6 +111,8 @@ func controller_lost() -> void:
 func _resume() -> void:
 	if _lost == null:
 		return
+	_lost.set_modal(null)
+	_top.remove_child(_lost)
 	_lost.queue_free()
 	_lost = null
 	get_tree().paused = _was_paused

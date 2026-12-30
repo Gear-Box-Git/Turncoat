@@ -49,7 +49,7 @@ var _after := 0.0 ## the goals are done, the stage is not
 var _stuck := 0.0
 var _dangle := 0.0
 var _hop := false
-var _hot := 0.0 ## seconds spent waiting in the coat they are after
+var _in_their_coat := 0.0 ## seconds spent waiting in the coat they are after
 
 
 func _init(p_play: Play, route_id: String) -> void:
@@ -84,7 +84,7 @@ func _note(s: String) -> void:
 
 
 func _restart(_pos := Vector3.ZERO) -> void:
-	_hot = 0.0
+	_in_their_coat = 0.0
 	_hop = false
 	peer = Vector3.INF
 	_bot = null
@@ -194,17 +194,17 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 	elif g.has("tail"):
 		_tail(g, i, p)
 	elif g.has("scan"):
-		_scan(float(g.scan), dt)
+		_look_about(float(g.scan), dt)
 	elif g.has("wait"):
 		_wait += dt
 		if _wait >= float(g.wait):
 			_next()
 	elif g.has("until") and not g.has("steps"):
 		_limit -= dt
-		_hot = _hot + dt if Game.suspicion.matches(p.coat.dye) else 0.0
+		_in_their_coat = _in_their_coat + dt if Game.suspicion.matches(p.coat.dye) else 0.0
 		if _ask(g.until) and not Game.suspicion.matches(p.coat.dye):
 			_next()
-		elif _hot > 10.0: # nobody waits with a warden underneath
+		elif _in_their_coat > 10.0: # nobody waits with a warden underneath
 			_note("too hot here")
 			_restart()
 			if not _goals[0].has("hot"):
@@ -253,7 +253,7 @@ func _tail(g: Dictionary, i: PlayerIntent, p: Player) -> void:
 	i.look = i.dir.normalized()
 
 
-func _scan(each: float, dt: float) -> void:
+func _look_about(each: float, dt: float) -> void:
 	var left := r.scout.wanted().filter(func(e: Dictionary) -> bool: return not r.noted.has(e.id))
 	var k := floori(_wait / each)
 	_wait += dt
