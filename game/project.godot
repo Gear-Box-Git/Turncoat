@@ -5,7 +5,7 @@ config_version=5
 
 config/name="Turncoat"
 config/icon="res://assets/ui/icon.svg"
-config/version="0.1.0"
+config/version="0.2.0-alpha.1"
 config/description="A parkour spy adventure where your coat takes the colour of any wet cloth you run through."
 run/main_scene="res://ui/boot.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
