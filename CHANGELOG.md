@@ -8,6 +8,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - The coat: wet cloth dyes it, two primaries mix, and dye drains with pace and rain.
 - Parkour movement: vaults, climbs, wall runs, line swings, banner slides, awnings and rolls.
 - Coats and skirts lie over the legs, hands and feet hold on to what they climb, dye wicks up from the hem, and Ilo's coat darkens in rain.
+- Greatcoats part round the stride and stream behind a run, and townspeople differ in height, build, skin, hair, hats, shawls and aprons.
 - The city of Selvedge: four connected quarters, each with its own colour and pattern.
 - Townsfolk and wardens who spread a description from person to person.
 - Ten jobs, each with three washing days and several ways in.
