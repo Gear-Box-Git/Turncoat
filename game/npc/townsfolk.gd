@@ -37,6 +37,7 @@ func become(in_quarter: int) -> void:
 	settle_in(in_quarter)
 	if before != wears and look:
 		dress(look, before, wears)
+		look.settle(in_quarter)
 	reacting = React.NONE
 	react_left = 0.0
 	_calm_until.clear()

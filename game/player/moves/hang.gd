@@ -5,6 +5,7 @@ var _l: MoveProbe.Ledge
 var _t := 0.0
 var _push := 0.0
 var _slide := 0.0 ## sideways speed
+const CLIMB_REACH := 1.1 ## from the body to the edge of a trellis beside it
 
 
 func enter(d: Dictionary) -> void:
@@ -48,7 +49,7 @@ func tick(dt: float) -> void:
 	if into > 0.45 and into > absf(lat):
 		_push += dt
 		if (p.intent.run and _t > 0.06) or _push > 0.2:
-			if pull_up(_l) or (p.intent.run and _leap_up()):
+			if pull_up(_l) or (p.intent.run and _leap_up()) or (_push > 0.25 and _over_to_climb()):
 				return
 	else:
 		_push = 0.0
@@ -132,7 +133,7 @@ func _jump(d: Vector3, into: float, lat: float) -> void:
 		p.velocity = _l.side() * signf(lat) * 4.4 + _l.normal * 0.35 + UP * 4.3
 		p.jumped.emit(&"hang")
 		p.go(&"air", {"jump": &"hang", "wall": -_l.normal})
-	elif pull_up(_l) or _leap_up():
+	elif pull_up(_l) or _leap_up() or _over_to_climb():
 		return
 	elif into > 0.3:
 		return # no way up here: pushing at the wall never throws him off it
@@ -147,6 +148,34 @@ func _leap_up() -> bool:
 	if up == null:
 		return false
 	p.go(&"wallrun", {"normal": _l.normal, "limit": up.edge.y - T.HANG + 0.1, "above": _l.edge.y + 0.1})
+	return true
+
+
+## Nothing to pull up on to, but a trellis or ladder within reach on this wall.
+func _over_to_climb() -> bool:
+	var best: ClimbSurface = null
+	var best_x := 0.0
+	var gap := CLIMB_REACH
+	for c: ClimbSurface in p.near(&"climb"):
+		var q := c.local(p.global_position)
+		var off := maxf(0.0, absf(q.x) - c.size.x * 0.5)
+		if c.normal().dot(_l.normal) < 0.9 or off > gap or q.y < -0.4 or q.y > c.size.y - 1.0 or q.z < -0.1 or q.z > 0.75:
+			continue
+		var x := clampf(q.x, -maxf(0.0, c.size.x * 0.5 - 0.25), maxf(0.0, c.size.x * 0.5 - 0.25))
+		var to := c.global_transform * Vector3(x, maxf(q.y, 0.0), T.WALL_GAP + 0.04)
+		if p.probe.clear(p.global_position + UP * 1.2, to + UP * 1.2) and p.probe.fits(to, 1.6, 0.2):
+			best = c
+			best_x = x
+			gap = off
+	if best == null:
+		return false
+	var from := p.global_position
+	var at := best.global_transform * Vector3(best_x, maxf(best.local(from).y, 0.0), T.WALL_GAP + 0.04)
+	p.use_jump()
+	p.go(&"path", {"state": &"hang", "time": 0.2 + from.distance_to(at) * 0.3, "face": -_l.normal,
+		"path": func(u: float) -> Vector3: return from.lerp(at, smoothstep(0.0, 1.0, u)),
+		"exit": func() -> void: p.go(&"climb", {"surface": best}),
+		"hands": [at + UP * T.HANG - _l.normal * T.WALL_GAP + best.side() * 0.15, at + UP * T.HANG - _l.normal * T.WALL_GAP - best.side() * 0.15]})
 	return true
 
 

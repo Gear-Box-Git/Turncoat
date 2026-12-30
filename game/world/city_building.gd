@@ -16,6 +16,8 @@ const NEXT_DOOR := 7.0 ## metres within which two houses are neighbours
 const STYLES := {"a": Vector2(1.0, 1.4), "b": Vector2(0.95, 1.8), "c": Vector2(1.1, 1.75)}
 const COURSE := [Vector2(0, -0.2), Vector2(0.09, -0.14), Vector2(0.2, -0.08), Vector2(0.2, 0.0), Vector2(0, 0.02)]
 const CORNICE := [Vector2(0, -0.36), Vector2(0.07, -0.32), Vector2(0.07, -0.28), Vector2(0.2, -0.23), Vector2(0.24, -0.18), Vector2(0.38, -0.14), Vector2(0.38, 0.0), Vector2(0, 0.0)]
+## The same under tiles: its top falls with the roof, or it would come up through the lowest course.
+const CORNICE_TILED := [Vector2(0, -0.36), Vector2(0.07, -0.32), Vector2(0.07, -0.28), Vector2(0.2, -0.25), Vector2(0.24, -0.21), Vector2(0.36, -0.19), Vector2(0.36, -0.15), Vector2(0, 0.02)]
 
 var shell: CityShell
 var batch: CityBatch
@@ -74,7 +76,9 @@ func make(b: Dictionary) -> void:
 			_facade(side)
 		if detail:
 			_body()
+	shell.fine = true
 	_bands()
+	shell.fine = false
 	if b.roof == "flat":
 		_flat_roof()
 	else:
@@ -122,6 +126,9 @@ func _facade(side: int) -> void:
 	var step := len / n
 	var doors: Array = (d.get("doors", []) as Array).filter(func(e: Dictionary) -> bool: return e.side == side)
 	var gable: bool = d.roof == ("gable_x" if side % 2 == 1 else "gable_z")
+	if int(d.get("hollow", 0)) == 0: # one plain wall stands in for all this in shadows from far off
+		shell.fine = true
+		shell.cast(f * Vector3(-len * 0.5, -0.3, 0), f * Vector3(len * 0.5, -0.3, 0), f * Vector3(len * 0.5, h, 0), f * Vector3(-len * 0.5, h, 0))
 	for fl in int(d.floors):
 		var y0 := fl * FH
 		# Short windows under the painted band, whatever the floors below have.
@@ -154,6 +161,7 @@ func _facade(side: int) -> void:
 		_wall_strip(f, len, y0 - (0.3 if fl == 0 else 0.0), y0 + FH, holes, clampf(wear + (0.17 if fl == int(d.floors) - 1 else 0.05), 0.0, 0.9) if detail else wear)
 		if fl < int(d.get("hollow", 0)):
 			_inner_strip(f, len, y0, y0 + FH, holes)
+	shell.fine = false
 	if gable:
 		var rise := len * 0.5 * PITCH
 		shell.ink(CityShell.PLASTER, wall_tint, wear)
@@ -299,7 +307,7 @@ func _bands() -> void:
 					solids.box(xf * Transform3D(Basis(), Vector3(s * hw, fl * FH - 0.06, 0)), Vector3(0.4, 0.14, hd * 2 + 0.4), &"stone")
 				continue
 			solids.box(xf * Transform3D(Basis(), Vector3(0, fl * FH - 0.06, 0)), Vector3(hw * 2 + 0.4, 0.14, hd * 2 + 0.4), &"stone")
-	shell.moulding(xf, hw, hd, h, CORNICE)
+	shell.moulding(xf, hw, hd, h, CORNICE if d.roof == "flat" else CORNICE_TILED)
 	if detail:
 		solids.box(xf * Transform3D(Basis(), Vector3(0, h - 0.08, 0)), Vector3(hw * 2 + 0.76, 0.16, hd * 2 + 0.76), &"stone")
 	# Painted band under the cornice carries the quarter's colour and pattern.
@@ -330,7 +338,9 @@ func _flat_roof() -> void:
 			solids.box(f * Transform3D(Basis(), Vector3(0, h + ph * 0.5, -t * 0.5)), Vector3(l * 2, ph, t), &"stone")
 	# coping
 	shell.ink(CityShell.STONE, Color(0.9, 0.87, 0.81))
+	shell.fine = true
 	shell.moulding(xf, hw, hd, h + ph, [Vector2(0, -0.12), Vector2(0.06, -0.1), Vector2(0.06, 0.0), Vector2(-t - 0.05, 0.0), Vector2(-t - 0.05, -0.1), Vector2(-t, -0.12)])
+	shell.fine = false
 
 
 func _gable_roof(along_x: bool) -> void:
