@@ -25,7 +25,7 @@ func test_cast_loads_within_budget() -> void:
 			for i in m.mesh.get_surface_count():
 				n += (m.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			tris[String(m.name)] = n
-		var top := 36500 if who == "ilo" else (7300 if who.begins_with("folk") else 12300)
+		var top := 36500 if who == "ilo" else (8900 if who.begins_with("folk") else 12300)
 		check(tris.LOD0 <= top, "%s LOD0 has %d triangles" % [who, tris.LOD0])
 		check(tris.LOD1 < tris.LOD0 / 2, who + " LOD1 is lighter")
 		check(tris.LOD2 < 1500, "%s LOD2 has %d triangles" % [who, tris.LOD2])
@@ -203,6 +203,8 @@ func test_falling_cloth_knows_its_side() -> void:
 				continue
 			var fall := 0
 			for i in m.mesh.get_surface_count():
+				if m.mesh.surface_get_material(i).resource_name != "cloth":
+					continue
 				var a := m.mesh.surface_get_arrays(i)
 				var pts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 				var cols: PackedColorArray = a[Mesh.ARRAY_COLOR]
@@ -218,6 +220,31 @@ func test_falling_cloth_knows_its_side() -> void:
 			if v.info.chains:
 				check(fall > 100, "%s %s has %d points of falling cloth" % [who, m.name, fall])
 		v.free()
+
+
+func test_no_twins_in_the_street() -> void:
+	# The crowd takes the models in turn, so people of one model stand close together.
+	for who: String in ["folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]:
+		var seen := {}
+		var last := {}
+		for n in 14:
+			var v := _made(who, true)
+			v.vary(n)
+			var m := v._meshes[0]
+			var look := {"height": snappedf(v._model.scale.y, 0.01)}
+			for k: StringName in [&"look_skin", &"look_hair", &"look_cloth"]:
+				look[k] = m.get_instance_shader_parameter(k)
+			var id := str(look)
+			check(not seen.has(id), "%s %d looks like %s" % [who, n, seen.get(id)])
+			seen[id] = n
+			var same := 0
+			for k: Variant in last:
+				same += int(last[k] == look[k])
+			check(same <= 1, "%s %d shares %d of 4 with the one before" % [who, n, same])
+			last = look
+			# What is not worn is folded away in the shader, not a surface of its own.
+			eq(m.mesh.get_surface_count(), 4 if m.name == &"LOD0" else m.mesh.get_surface_count(), who + " draws")
+			v.free()
 
 
 func test_legs_reach_the_cloth_shader() -> void:

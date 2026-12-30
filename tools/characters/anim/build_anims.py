@@ -20,7 +20,7 @@ RAW = os.environ.get("ANIM_RAW", os.path.join(tempfile.gettempdir(), "turncoat_a
 
 
 def export(name, c):
-    M.drape(c)
+    M.drape(c, stride=c.loop and c.speed > 0 and name != "slide")
     rec = {"length": c.seconds, "loop": c.loop, "speed": round(c.speed, 3), "source": c.source, "frames": c.T, "bones": [], "hips": [], "path": []}
     if c.events:
         rec["phase_right"] = round(c.events.get("Right", 0) / c.T, 3)

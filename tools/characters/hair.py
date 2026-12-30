@@ -395,6 +395,43 @@ def flat_cap(fig):
     return [m, peak]
 
 
+def brimmed_hat(fig, brim=0.075, tall=0.030, droop=0.016, seed=1):
+    """A round crown and a brim: straw for the sun, felt for the rain. Returns hat and band."""
+    y0 = fig.eye[1] + 0.047 * fig.scale
+    rx, rz, zc = head_ring(fig, y0 + 0.012, 0.010)
+    H = fig.crown - y0
+    edge = 1 + brim / rx
+    prof = [(0.03, H + tall - 0.004), (0.45, H + tall), (0.80, H + tall - 0.006), (0.96, H + tall - 0.022), (1.02, H * 0.45), (1.05, 0.008),
+            (1.05 + (edge - 1.05) * 0.5, -droop * 0.25), (edge, -droop), (edge, -droop - 0.004), (1.05 + (edge - 1.05) * 0.5, -droop * 0.25 - 0.004), (0.99, 0.0), (0.95, 0.02)]
+    m = T.lathe(prof, 40, HEAD, rx, rz)
+    out = smoothstep(rx * 1.05, rx * edge, np.hypot(m.v[:, 0], m.v[:, 2] * rx / rz))
+    ang = np.arctan2(m.v[:, 0], -m.v[:, 2])
+    m.v[:, 1] += out * (0.006 * np.sin(2 * ang + seed) + 0.003 * np.sin(5 * ang + 2 * seed) + 0.010 * np.sin(ang) ** 2)
+    band = T.lathe([(1.045, 0.036), (1.065, 0.034), (1.075, 0.010), (1.055, 0.006)], 40, HEAD, rx, rz)
+    for q in (m, band):
+        q.v = q.v @ rig.rx(-4).T + [0, y0, zc]
+    return m, band
+
+
+def knit_cap(fig):
+    """Docker's cap: a close knitted crown with a rolled edge."""
+    y0 = fig.eye[1] + 0.040 * fig.scale
+    rx, rz, zc = head_ring(fig, y0 + 0.012, 0.007)
+    H = fig.crown - y0
+    prof = [(0.03, H + 0.026), (0.30, H + 0.024), (0.58, H + 0.012), (0.82, H * 0.80), (0.97, H * 0.55), (1.02, 0.046), (1.07, 0.040), (1.09, 0.020), (1.07, 0.002), (1.0, 0.0), (0.96, 0.02)]
+    m = T.lathe(prof, 40, HEAD, rx, rz)
+    m.v = m.v @ rig.rx(6).T + [0, y0, zc]
+    return m
+
+
+def under_hat(fig, m):
+    """Mark hair by what hides it: alpha 0.9 any headgear, 0.8 a headscarf only."""
+    y = fig.eye[1] + 0.055 * fig.scale
+    top, low = clip(m, m.v[:, 1] - y), clip(m, y - m.v[:, 1])
+    top.c[:, 3], low.c[:, 3] = 0.9, 0.8
+    return join([top, low])
+
+
 def judge_cap(fig):
     """Stiff four-cornered cap and its band."""
     y0 = fig.eye[1] + 0.047 * fig.scale

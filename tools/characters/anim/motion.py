@@ -179,9 +179,11 @@ def curl(c, s, amount, spread=0.0, thumb=None):
 
 
 # --- cloth -----------------------------------------------------------------------
-def drape(c, wind_gain=1.0, rounds=3):
+def drape(c, wind_gain=1.0, rounds=3, stride=False):
     """Follow-through for coat and scarf chains: a small particle solve against
-    the legs and trunk, run round the loop until it repeats, then baked."""
+    the legs and trunk, run round the loop until it repeats, then baked.
+    stride: walking and running. The cloth then swings mostly by its own weight, and
+    drape.gdshaderinc lays it over the leg or parts it; else it rides on the thighs."""
     G, P = c.fk()
     T = c.T
     sub = 4
@@ -216,7 +218,8 @@ def drape(c, wind_gain=1.0, rounds=3):
             mean = o + 0.5 * (f_[0] - f_[1]) + 0.5 * (b_[0] - b_[1])
             # A side panel rides on its thigh, or the leg would come through it,
             # and below the knee hangs between the front and the back.
-            X = 0.12 * mean + 0.88 * _ride(P, G[anchor], side, rest, mean)
+            own = 0.65 if stride else 0.12
+            X = own * mean + (1 - own) * _ride(P, G[anchor], side, rest, mean)
             for m in range(rig.LINKS):
                 d = X[:, m + 1] - X[:, m]
                 X[:, m + 1] = X[:, m] + unit(d) * L[m]
@@ -250,7 +253,7 @@ def drape(c, wind_gain=1.0, rounds=3):
                     for m in range(rig.LINKS):
                         d = q[m + 1] - q[m]
                         q[m + 1] = q[m] + d * (L[m] / max(np.linalg.norm(d), 1e-6))
-                    for b0, b1, r0, r1 in (trunk if scarf else caps):
+                    for b0, b1, r0, r1 in (trunk if scarf else [] if stride and name[4] == "F" else caps):
                         p0, p1 = P[b0][i], P[b1][i]
                         e = p1 - p0
                         s_ = np.clip((q[1:] - p0) @ e / (e @ e), 0, 1)
@@ -282,11 +285,17 @@ def drape(c, wind_gain=1.0, rounds=3):
             th = np.einsum("tji,tj->ti", G[anchor], unit(P[side + "Leg"] - P[side + "UpLeg"]))
             ang = np.degrees(np.arctan2(-th[:, 2] if name[4] == "F" else th[:, 2], -th[:, 1]))
             k = np.clip((ang - 1) / 12, 0, 1)
-            k = gaussian_filter1d(k * k * (3 - 2 * k), 1.0, mode="wrap" if c.loop else "nearest")[:, None, None] * 0.92
+            k = gaussian_filter1d(k * k * (3 - 2 * k), 1.0, mode="wrap" if c.loop else "nearest")[:, None, None] * ((0.25 if name[4] == "F" else 0.45) if stride else 0.92)
             X = X * (1 - k) + k * _ride(P, G[anchor], side, rest, X)
+            if stride:  # left and right never swing across each other, or a skirt pleats between the knees
+                loc = np.einsum("tji,tkj->tki", G[anchor], X - P[anchor][:, None])
+                sg = np.sign(rest[0, 0] - A[0])
+                want = (rest - A)[None, :, 0] * sg
+                loc[..., 0] = sg * np.maximum(loc[..., 0] * sg, want)
+                X = P[anchor][:, None] + np.einsum("tij,tkj->tki", G[anchor], loc)
             for m in range(rig.LINKS):
                 X[:, m + 1] = X[:, m] + unit(X[:, m + 1] - X[:, m]) * L[m]
-            X = _limit(X, 66.0 if name[4] == "B" else 100.0)
+            X = _limit(X, 50.0 if stride else 66.0 if name[4] == "B" else 100.0)
             solved[name] = (X, P[anchor][:, None] + np.einsum("tij,kj->tki", G[anchor], rest - A))
         _bake(c, G, out, name, anchor, rest, X)
 

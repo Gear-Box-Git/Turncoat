@@ -7,10 +7,20 @@ uniform sampler2D hair_tex : source_color, repeat_enable, filter_linear_mipmap_a
 uniform vec3 hair_color : source_color = vec3(0.05, 0.03, 0.02);
 uniform float grey = 0.0;
 instance uniform float wetness : hint_range(0.0, 1.0), instance_index(0) = 0.0;
+instance uniform vec4 look_skin : instance_index(13) = vec4(1.0, 1.0, 1.0, 255.0); // see CharacterVisual.vary()
+instance uniform vec4 look_hair : instance_index(14) = vec4(1.0);
+
+void vertex() {
+	// Under a hat or headscarf: alpha 0.9 the crown, 0.8 the rest.
+	int option = COLOR.a > 0.95 ? 0 : (COLOR.a > 0.85 ? 6 : 7);
+	if (option > 0 && (int(look_skin.a) >> option & 1) == 0) {
+		VERTEX = vec3(0.0);
+	}
+}
 
 void fragment() {
 	float kind = COLOR.b;
-	vec3 base = hair_color;
+	vec3 base = hair_color * look_hair.rgb;
 	float a = 1.0;
 	float l = 0.5;
 	if (kind > 0.75) {
