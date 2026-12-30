@@ -75,6 +75,52 @@ static func part(l: NpcLook) -> void:
 			return
 
 
+## Everything the crowd draws with, a piece at a time, for FirstShaders: show one
+## a frame and free it. The pieces that only cast a shadow come last. `host` is in
+## the tree.
+static func one_of_each(host: Node) -> Array[GeometryInstance3D]:
+	var out: Array[GeometryInstance3D] = []
+	var people := ImageTexture.create_from_image(Image.create_empty(6, 1, false, Image.FORMAT_RGBAF))
+	var shadows: Array[GeometryInstance3D] = []
+	for who: String in ["folk_a", "warden"]:
+		var bake := PoseBake.of(who, host)
+		bake.set_people(people)
+		for mesh: ArrayMesh in [bake.mid, bake.far]:
+			for i in mesh.get_surface_count():
+				var one := ArrayMesh.new()
+				one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(i), [], {}, mesh.surface_get_format(i))
+				one.surface_set_material(0, mesh.surface_get_material(i))
+				out.append(_alone(one, true))
+				if mesh == bake.far:
+					shadows.append(_alone(one, true))
+					shadows[-1].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	for kind in NpcProps.KINDS:
+		out.append(_alone(NpcProps.mesh(kind), false))
+	for kind: StringName in [&"crown", &"patch", &"throw"]:
+		var sheet := MeshInstance3D.new()
+		sheet.mesh = WaterSplash.grid(2, 2)
+		sheet.material_override = WaterSplash.material(kind)
+		out.append(sheet)
+	var drops := MultiMeshInstance3D.new()
+	drops.multimesh = WaterSplash._spray_drops()
+	drops.material_override = WaterSplash.material(&"drops")
+	out.append(drops)
+	for g in out:
+		g.custom_aabb = AABB(Vector3(-1, -1, -1), Vector3(2, 3, 2))
+	out.append_array(shadows)
+	return out
+
+
+static func _alone(mesh: Mesh, person: bool) -> MultiMeshInstance3D:
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = MultiMesh.new()
+	mi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	mi.multimesh.use_custom_data = person
+	mi.multimesh.mesh = mesh
+	mi.multimesh.instance_count = 1
+	return mi
+
+
 func _init() -> void:
 	name = "Figures"
 	process_priority = 100 ## after everyone has moved
@@ -177,8 +223,9 @@ func _take_in(l: NpcLook) -> void:
 
 func _dress(l: NpcLook) -> void:
 	l.dressed = true
-	_people.set_pixel(3, l.row_in_people, Dye.color(l.dye_from).srgb_to_linear())
-	_people.set_pixel(4, l.row_in_people, Dye.color(l.dye).srgb_to_linear())
+	var plain := l.model in NpcLook.STORY
+	_people.set_pixel(3, l.row_in_people, (Dye.color(l.dye_from) if plain else NpcLook.cloth(l.dye_from, l.number)).srgb_to_linear())
+	_people.set_pixel(4, l.row_in_people, (Dye.color(l.dye) if plain else NpcLook.cloth(l.dye, l.number)).srgb_to_linear())
 	_people.set_pixel(5, l.row_in_people, Color(l.dye_from, l.dye, l.soak, 0.0))
 	if l.model == "warden": ## black, whatever anyone says
 		_people.set_pixel(5, l.row_in_people, Color(0, 0, 0, 0))

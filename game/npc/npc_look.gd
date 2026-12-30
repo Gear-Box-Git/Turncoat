@@ -14,6 +14,13 @@ const CLIPS := {&"look_about": [&"look_about", &"idle_look"], &"look_up": [&"loo
 ## Clips that look where the hands are, or up and down the street.
 const OWN_EYES: Array[StringName] = [&"browse", &"call", &"fold", &"sweep", &"sit", &"shade_eyes", &"look_about"]
 const HELMET_BACK := 0.45
+## Cloth has a life: what a dye fades towards in the sun and goes down to when dyed
+## twice, each with how far at most. Any further and some eye, with or without the
+## colour filters, would take it for another dye (test_crowd_cloth).
+const FADED := {Dye.NONE: ["ffffff", 0.4], Dye.RED: ["d98c6c", 0.32], Dye.YELLOW: ["f2e2da", 0.45], Dye.BLUE: ["809fff", 0.2],
+	Dye.ORANGE: ["f2d379", 0.22], Dye.GREEN: ["91f2cc", 0.34], Dye.PURPLE: ["ccadd9", 0.1]}
+const DEEP := {Dye.NONE: ["f0e6cf", 0.0], Dye.RED: ["800036", 0.45], Dye.YELLOW: ["803a19", 0.1], Dye.BLUE: ["000980", 0.08],
+	Dye.ORANGE: ["801a00", 0.12], Dye.GREEN: ["00807b", 0.45], Dye.PURPLE: ["710080", 0.45]}
 
 var model := ""
 var number := 0 ## the same number makes the same person
@@ -93,7 +100,23 @@ func set_dye(from: int, to: int, how_far := 1.0) -> void:
 	soak = how_far
 	dressed = false
 	if actor and model != "warden":
-		actor.set_dye(dye_from, dye, soak)
+		_colour_actor()
+
+
+## The dye as this person's coat shows it: new, faded in the sun, or dyed deep.
+static func cloth(of_dye: int, who: int) -> Color:
+	var age := fposmod(0.21 + who * 0.445042, 1.0) * 2.0 - 1.0 ## -1 twice dyed, 1 long in the sun
+	var to: Array = FADED[of_dye] if age > 0.0 else DEEP[of_dye]
+	return Dye.color(of_dye).lerp(Color(to[0]), float(to[1]) * absf(age))
+
+
+func _colour_actor() -> void:
+	actor.set_dye(dye_from, dye, soak)
+	if model in STORY:
+		return
+	for m: Node in actor.find_children("*", "MeshInstance3D", true, false):
+		(m as MeshInstance3D).set_instance_shader_parameter(&"dye_from", cloth(dye_from, number))
+		(m as MeshInstance3D).set_instance_shader_parameter(&"dye_to", cloth(dye, number))
 
 
 ## What this person holds just now, or &"".
@@ -216,7 +239,7 @@ func lend(v: CharacterVisual) -> void:
 	if v.has_method(&"vary") and model not in STORY:
 		v.vary(number)
 	if model != "warden":
-		v.set_dye(dye_from, dye, soak)
+		_colour_actor()
 	v.play(clip, 0.0, clip_speed)
 	v.player.seek(minf(clip_t, bake.length[clip]), true)
 	v.reset_physics_interpolation()
