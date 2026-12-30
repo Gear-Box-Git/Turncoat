@@ -201,8 +201,11 @@ func test_nothing_is_left_playing_when_the_game_ends() -> void:
 	var a: Node = load("res://audio/audio_director.gd").new()
 	add_child(a)
 	var p: AudioStreamPlayer = a.pool.flat("murmur_loop")
-	var held := weakref(p.get_stream_playback())
+	var held: WeakRef = weakref(p.get_stream_playback())
 	check(held.get_ref() != null, "playing")
+	eq(a._wait_for_mixes(2), 2, "the mixer is seen to work")
 	remove_child(a)
+	await get_tree().process_frame # Godot frees what the mixer let go of once a frame
+	await get_tree().process_frame
 	check(held.get_ref() == null, "let go")
 	a.free()

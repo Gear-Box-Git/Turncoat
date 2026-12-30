@@ -71,20 +71,30 @@ func _ready() -> void:
 				ev.connect(s, Callable(self, "_on_" + s))
 
 
-## The mixer lets go of a stopped sound only after its next mix. Leaving sooner strands what
-## was playing, and Godot reports "resources still in use at exit".
+## The mixer lets go of a stopped sound only in its next mix. Leaving sooner strands what was
+## playing, and Godot reports "resources still in use at exit".
 func _exit_tree() -> void:
-	var held: Array[WeakRef] = []
+	var sounding := false
 	for p in find_children("*", "", true, false):
-		if not (p is AudioStreamPlayer or p is AudioStreamPlayer3D):
-			continue
-		if p.call("has_stream_playback"):
-			held.append(weakref(p.call("get_stream_playback")))
-		p.call("stop")
-		p.set("stream", null)
+		if p is AudioStreamPlayer or p is AudioStreamPlayer3D:
+			sounding = sounding or p.call("has_stream_playback")
+			p.call("stop")
+			p.set("stream", null)
+	if sounding:
+		_wait_for_mixes(2) # the first may have begun before the stop
+
+
+## Blocks. Returns how many mixes began.
+func _wait_for_mixes(count: int) -> int:
 	var give_up := Time.get_ticks_msec() + LAST_MIX
-	while Time.get_ticks_msec() < give_up and held.any(func(w: WeakRef) -> bool: return w.get_ref() != null):
-		OS.delay_msec(5)
+	var seen := 0
+	var last := AudioServer.get_time_since_last_mix()
+	while seen < count and Time.get_ticks_msec() < give_up:
+		OS.delay_msec(1)
+		var now := AudioServer.get_time_since_last_mix()
+		seen += int(now < last)
+		last = now
+	return seen
 
 
 # --- public ----------------------------------------------------------------
