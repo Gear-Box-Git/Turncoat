@@ -90,7 +90,9 @@ func add(d: Dictionary) -> Npc:
 		n.place(at)
 	if d.has("act"):
 		n.gesture = StringName(d.act)
-	if d.has("sight"):
+	if d.get("model", "") == "oda":
+		n.sight_range = 0.01 # she is on your side: she never saw a thing
+	elif d.has("sight"):
 		n.sight_range = d.sight
 	if d.has("turns"):
 		_turn[d.id] = [0, 0.0]

@@ -89,7 +89,10 @@ func _build() -> void:
 	await _step(0.55)
 	player = Player.new()
 	add_child(player)
-	player.warp(city.marker(def.get("start", PracticeYard.START)))
+	var from: Transform3D = city.marker(def.get("start", PracticeYard.START))
+	if def.has("start_at"): # [feet, where to look]
+		from = Transform3D(Basis(), def.start_at[0]).looking_at(def.start_at[1])
+	player.warp(from)
 	player.set_control(false)
 	if not cfg.get("light", false):
 		rig = CameraRig.new()
