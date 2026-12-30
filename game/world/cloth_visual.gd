@@ -5,7 +5,8 @@ extends Node3D
 ## swings; the few sheets somebody is touching run a real cloth simulation whose
 ## result is blended in through a texture, so nothing pops.
 
-const GRID := Vector2i(26, 20)
+const GRID := Vector2i(24, 20)
+const LEVEL_EDGE := [0.02, 0.06] ## metres that must shrink to a pixel: about 13 and 40 m at 1080p
 const MAX_SIMS := 3
 const SIM_RANGE := 26.0
 const SHADOW_RANGE := 45.0
@@ -78,7 +79,21 @@ static func _grid_mesh(grid: Vector2i) -> ArrayMesh:
 			for k: int in [a, a + 1, a + w + 1, a, a + w + 1, a + w]:
 				st.add_index(k)
 	st.index()
-	return st.commit()
+	var out := st.commit()
+	if grid != GRID:
+		return out
+	# coarser weaves over the same points, picked by size on screen, in the shadow too
+	var lods := {}
+	for step: int in [2, 4]:
+		var index := PackedInt32Array()
+		for j in range(0, grid.y, step):
+			for i in range(0, grid.x, step):
+				var a := j * w + i
+				index.append_array([a, a + step, a + step * w + step, a, a + step * w + step, a + step * w])
+		lods[LEVEL_EDGE[step / 4]] = index
+	var levels := ArrayMesh.new()
+	levels.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out.surface_get_arrays(0), [], lods)
+	return levels
 
 
 ## Somebody at world_pos is moving through with velocity.

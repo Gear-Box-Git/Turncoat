@@ -224,8 +224,13 @@ def fruit_pile(m, kind, n, R, y, box=None):
             d, a = R * np.sqrt(m.r.random()), m.r.uniform(0, 6.28)
             x, z = d * np.cos(a), d * np.sin(a)
             hh = .12 * (1 - d / R)
-        with m.at(x, y + hh + s * .6, z, *m.r.uniform(-40, 40, 3)):
-            m.ball(s * m.r.uniform(.88, 1.1), PLAIN, lin(C[i % 3]), n=8 if s < .08 else 12, sq=1.25 if kind == "lemon" else .92)
+        turn, r = m.r.uniform(-40, 40, 3), s * m.r.uniform(.88, 1.1)
+        if m.lv == 2:  # from far off a third of them, each larger, make the same heap
+            if i % 3:
+                continue
+            r *= 1.6
+        with m.at(x, y + hh + s * .6, z, *turn):
+            m.ball(r, PLAIN, lin(C[i % 3]), n=8 if s < .08 else 12, sq=1.25 if kind == "lemon" else .92)
 
 
 def bench():

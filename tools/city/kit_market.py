@@ -166,6 +166,9 @@ def jug():
     return m
 
 
+LEVELS = {"stall_a", "stall_b", "stall_c", "shelf"}
+
+
 def pieces():
     return {"stall_a": stall(["apple", "orange", "cabbage"], 1), "stall_b": stall(["lemon", "melon", "plum"], 2),
             "stall_c": stall(["orange", "apple", "lemon"], 3), "stall_cloth": stall_cloth(4), "awning_frame": awning_frame(),
