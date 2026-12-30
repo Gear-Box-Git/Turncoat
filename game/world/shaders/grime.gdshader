@@ -51,6 +51,8 @@ void fragment() {
 		}
 	}
 	ALBEDO = col * mix(1.0, 0.6, wetness);
+	AO = 0.45; // it lies where little of the sky is seen
+	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = mix(rough, min(rough, 0.35), wetness);
 	ALPHA = a * (1.0 - smoothstep(38.0, 52.0, -VERTEX.z));
 }

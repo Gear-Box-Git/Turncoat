@@ -8,7 +8,7 @@ The target is 60 frames a second at 1920 x 1080 on a mid-range PC, with room to 
 
 The option is not called `--benchmark` because the engine has one of that name and does not pass it on.
 
-It reports the average, the 1% low (the slowest hundredth of the frames, averaged), the worst frame, the loading time, the graphics card, the driver, the picture size and the quality. The same text goes to `benchmark.txt` in the game's data folder. It names the hardware, never the owner or a path.
+It reports the average, the 1% low (the slowest hundredth of the frames, averaged), the worst frame, how long the start page prepared shaders, the loading time and what it went on, the graphics card, the driver, the picture size and the quality. The same text goes to `benchmark.txt` in the game's data folder. It names the hardware, never the owner or a path.
 
 | Option | What it does |
 | --- | --- |
