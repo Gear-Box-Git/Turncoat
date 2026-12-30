@@ -1,13 +1,15 @@
 extends RefCounted
 ## 9. The sealed letter on the judges' round table, in the order of the six
 ## panels: read the city, fit in behind a judge, turn red for the kitchens, mix
-## purple, walk in and bow. Then it rains, and every dry doorway is a choice.
+## purple, walk in and bow. Then it rains: one person may hear the letter first, and helps
+## in a way of their own, and every dry doorway is a choice.
 
 const P := Dye.PURPLE
 const O := Dye.ORANGE
 const R := Dye.RED
 const WAX := [["Ilo", "Wax, one stick, blank. It smells of onions. So do I, now."]]
 const DRY := {"court": Vector3(-9.0, 0, 32.3), "corner": Vector3(26.3, 0, 23.0), "garden": Vector3(32.5, 0, -3.3), "street": Vector3(58.0, 0, -3.3), "south": Vector3(33.0, 0, 46.7), "far": Vector3(46.7, 0, 24.2)}
+const FAT := 45.0 ## seconds the cook's goose fat keeps rain off
 
 
 static func data() -> Dictionary:
@@ -37,6 +39,7 @@ static func data() -> Dictionary:
 			{"id": "damp_a", "model": "warden", "name": "Damp Warden", "at": Vector3(32.5, 0, -3.3), "face": Vector3(32, 0, 6), "days": [2], "sight": 12.0},
 			{"id": "damp_b", "model": "warden", "name": "Damp Warden", "at": Vector3(33.0, 0, 46.7), "face": Vector3(33, 0, 54), "days": [2], "sight": 12.0},
 			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(70.0, 0, 38.0), "face": Vector3(60, 0, 41), "wears": Dye.NONE, "sight": 0.0},
+			{"id": "moss", "model": "folk_c", "name": "Moss", "at": Vector3(6.6, 0, -26.4), "face": Vector3(0, 0, -20), "wears": Dye.GREEN},
 			{"id": "cook", "model": "folk_e", "name": "Cook Bramble", "at": Vector3(-30.0, 0, 17.3), "wears": Dye.RED, "days": [0], "turns": [[Vector3(-33.6, 0, 15), 9.0], [Vector3(-22, 0, 17), 6.0]]},
 			{"id": "cook", "model": "folk_e", "name": "Cook Bramble", "at": Vector3(-65.2, 0, 12.6), "wears": Dye.RED, "days": [1], "turns": [[Vector3(-64, 0, 7), 9.0], [Vector3(-68, 0, 20), 6.0]]},
 			{"id": "cook", "model": "folk_e", "name": "Cook Bramble", "at": Vector3(-38.4, 0, 18.2), "wears": Dye.RED, "days": [2], "turns": [[Vector3(-42, 0, 16), 9.0], [Vector3(-33, 0, 17), 6.0]]},
@@ -71,6 +74,12 @@ static func data() -> Dictionary:
 			_dry("street", [0, 2], [["Behind the door", "We're shut."], ["Ilo", "I'm only standing."], ["Behind the door", "Then we're open."]]),
 			_dry("south", [0, 1], [["Behind the door", "Which colour are you?"], ["Ilo", "Ask me when I'm dry."], ["Behind the door", "Ha! There's soup if you want some."]]),
 			_dry("far", [1, 2], [["Behind the door", "Two of you?"], ["Ilo", "One. And a puddle."], ["Behind the door", "Bring the puddle. The geraniums would love it."]]),
+			{"id": "tell_usher", "on": "doorman", "text": "Show him the letter", "stage": "told", "needs": {"dye": P}, "refuse": [["Usher Glove", "I only hear purple. It's in my contract."]],
+				"lines": [["Usher Glove", "\"Seed for spring, for nothing.\" I bowed that letter in myself. Nobody told me."], ["Ilo", "I'm dripping on your stairs."], ["Usher Glove", "Drips? I see no drips. Go on, before I do."]]},
+			{"id": "tell_cook", "on": "cook", "text": "Show the letter", "stage": "told",
+				"lines": [["Cook Bramble", "They DID answer? Seven years of turnips, and they answered!"], ["Ilo", "You owe somebody a soup."], ["Cook Bramble", "Come here, you're running. Goose fat. Now nothing will stick to you, rain included."]]},
+			{"id": "tell_moss", "on": "moss", "text": "Show the letter", "stage": "told",
+				"lines": [["Moss", "That's my hand! I wrote that! I thought it went into the soup."], ["Ilo", "It went under glass."], ["Moss", "Stand still. A good squeeze and a twist, and the colour holds. Gardeners know wet."]]},
 			{"id": "home", "on": "oda", "text": "Give Oda the last letter", "from": "home"},
 		],
 		"sights": [
@@ -92,6 +101,7 @@ static func data() -> Dictionary:
 				"nudges": [["Ilo", "What sort of cloth would a judge be made of?"], ["Oda", "Two sheets, one coat, and don't dawdle between them."], {"mix": P}],
 				"say": [["Ilo", "Judges at the front, a ladder at the side, and nobody at all who expects me."]],
 				"done": [{"weather": "rain", "seconds": 7.0, "wind": 0.7}, {"music": "rain_escape"}, {"say": [["Judge Dozer", "Hm? Is it raining?"], ["Ilo", "Oh no."]]}]},
+			_told(0, "in the kitchen lane by the square"), _told(1, "behind the great court"), _told(2, "in the lane by the long street"),
 			{"id": "dry", "type": "gather", "of": ["dry_court", "dry_corner", "dry_garden", "dry_south", "dry_street", "dry_far"], "need": 2, "title": "Rain", "text": "Go from doorway to doorway before the rain takes the colour.", "hint": "A dry doorway",
 				"nudges": [["Ilo", "Under a porch nothing drips. Not even me."], ["Ilo", "South past the courts, straight to the market, or north by the gardens. Some are taken."]]},
 			{"id": "home", "type": "deliver", "thing": "home", "title": "The long way home", "text": "Bring the last letter to Oda, in the dry under the market house roof", "hint": "Oda", "say": [["Ilo", "Oda will be where the roof is, and the soup."]],
@@ -103,10 +113,10 @@ static func data() -> Dictionary:
 					"seal": [{"dye": P, "left": 60.0}, {"to": Vector3(-8.0, 0, 21.5)}, {"to": "letter_side", "pace": "walk"}, {"bow": true}, {"use": "*", "pace": "walk"}]}},
 			{"id": "balcony", "name": "Over the balcony", "plain": true, "hint": "A ladder on the east side, and judges who admire a portrait", "gate": [{"at": "dome_ladder_top", "r": 3.0}],
 				"bot": {"bow": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": R}], "wax": [{"dye": R, "left": 40.0}, {"use": "wax", "pace": "walk"}],
-					"seal": [{"to": "dome_ladder"}, {"to": "dome_ladder_top"}, {"until": "backs_turned", "limit": 150.0}, {"use": "*"}], "dry": [{"use": "dry_south", "days": [0, 1]}, {"use": "dry_far", "days": [1, 2]}, {"use": "dry_corner", "days": [2]}]}},
+					"seal": [{"to": "dome_ladder"}, {"to": "dome_ladder_top"}, {"until": "backs_turned", "limit": 150.0}, {"use": "*"}], "told": [{"use": "tell_moss"}], "dry": [{"use": "dry_south", "days": [0, 1]}, {"use": "dry_far", "days": [1, 2]}, {"use": "dry_corner", "days": [2]}]}},
 			{"id": "loud", "name": "At a run, in orange", "plain": false, "hint": "Through the front door, before anybody has finished gasping", "gate": [{"at": "dome_door", "r": 3.0}, {"dye": O}],
 				"bot": {"bow": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": R}], "wax": [{"dye": R, "left": 40.0}, {"use": "wax", "pace": "walk"}],
-					"seal": [{"dye": O, "left": 60.0}, {"to": Vector3(-8.0, 0, 21.5), "pace": "sprint"}, {"use": "*", "pace": "sprint"}], "dry": [{"use": "dry_garden", "days": [0, 1]}, {"use": "dry_street", "days": [0, 2]}, {"use": "dry_corner", "days": [2]}]}},
+					"seal": [{"dye": O, "left": 60.0}, {"to": Vector3(-8.0, 0, 21.5), "pace": "sprint"}, {"use": "*", "pace": "sprint"}], "told": [{"dye": R}, {"use": "tell_cook", "pace": "walk"}], "dry": [{"use": "dry_garden", "days": [0, 1]}, {"use": "dry_street", "days": [0, 2]}, {"use": "dry_corner", "days": [2]}]}},
 		],
 		"exit": Vector3(-26, 0, 2), "letter": Quarter.GREEN, "tool": "", "reward": "",
 	}
@@ -124,6 +134,12 @@ static func _late(day: int, path: Array) -> Dictionary:
 
 static func _pantry(day: int, at: Vector3, size: Vector3) -> Dictionary:
 	return {"id": "pantry", "guard": "cook", "days": [day], "boxes": [[at, size]], "pass": [{"dye": R}], "warn": "Kitchen's for the courts, love. You're not from the courts.", "patience": 3.5}
+
+
+static func _told(day: int, where: String) -> Dictionary:
+	return {"id": "told", "days": [day], "type": "gather", "of": ["tell_usher", "tell_cook", "tell_moss"], "need": 1, "title": "Read it to somebody", "text": "One person should hear it now: the usher at the door, Cook Bramble %s, or Moss at the garden gate." % where, "hint": "Somebody to tell",
+		"say": [["Ilo", "\"Seed for spring, for nothing.\" Somebody ought to hear that before it gets wet."], ["Ilo", "One asked, one answered, and one held the door."]],
+		"nudges": [["Ilo", "The usher only hears purple, and I'm losing mine. The others aren't so particular."], ["Ilo", "Each of them knows something about rain. One keeps stairs, one keeps fat, one keeps plants."]]}
 
 
 static func _wax(day: int, where: String, say: Array) -> Dictionary:
@@ -145,7 +161,7 @@ static func backs_turned(r: MissionRunner) -> bool:
 static func entered(r: MissionRunner, id: String) -> void:
 	if id == "seal":
 		Audio.music("purple_room")
-	elif id in ["dry", "home"]:
+	elif id in ["told", "dry", "home"]:
 		Audio.music("rain_escape")
 		for w in r.crowd.wardens: # rain runs down their helmets
 			w.sight_range = 14.0
@@ -153,6 +169,17 @@ static func entered(r: MissionRunner, id: String) -> void:
 
 ## The trail stops at a dry doorstep, and what is left of the dye settles.
 static func used(r: MissionRunner, id: String) -> void:
+	match id:
+		"tell_usher":
+			r.flags["trail"] = true # he will not look at his stairs
+			r.signs.say("Nobody will ask about the drips", "gold", 3.5)
+		"tell_cook":
+			r.player.coat.wax_left = maxf(r.player.coat.wax_left, FAT)
+			r.signs.say("The rain runs off you for a while", "gold", 3.5)
+		"tell_moss":
+			if r.player.coat.dye != Dye.NONE:
+				r.player.coat.dye_left = CoatState.DYE_TIME
+			r.signs.say("The colour is as good as new", "gold", 3.5)
 	if not id.begins_with("dry_"):
 		return
 	r.player.coat.dye_left = minf(CoatState.DYE_TIME, r.player.coat.dye_left + (30.0 if r.player.coat.dye != Dye.NONE else 0.0))

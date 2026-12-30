@@ -1,7 +1,8 @@
 extends RefCounted
 ## 6. Night in the gardens. Lanterns show you up, the dark hides you. Put out two
 ## lamps of three, which differ each night, take the book, lose the neighbour in
-## his slippers, and find the three things Oda hid when she had to go.
+## his slippers, find the three things Oda hid when she had to go, and choose who
+## is to have her ribbons.
 
 const G := Dye.GREEN
 const DARK := 0.45 ## how far people see somebody who is out of the light
@@ -60,6 +61,12 @@ static func data() -> Dictionary:
 			_hidden("tree", 0, Vector3(42.0, 1.1, -25.7)), _hidden("tower", 0, Vector3(43.0, 13.5, -84.6)), _hidden("well", 0, Vector3(15.0, 1.0, -74.2)),
 			_hidden("tree", 1, Vector3(74.0, 1.1, -46.8)), _hidden("tower", 1, Vector3(84.0, 10.4, -58.6)), _hidden("well", 1, Vector3(83.0, 0.9, -24.0)),
 			_hidden("tree", 2, Vector3(9.0, 1.1, -74.8)), _hidden("tower", 2, Vector3(19.0, 10.4, -32.6)), _hidden("well", 2, Vector3(32.6, 1.1, -52.4)),
+			{"id": "rib_wick", "on": "wick", "text": "Tie them to his snuffer", "stage": "ribbons",
+				"lines": [["Lamplighter Wick", "All four? On my snuffer? I go everywhere with that."], ["Ilo", "That's the idea."], ["Lamplighter Wick", "Every street, every night. Somebody will come out and ask. I'd like that."]]},
+			{"id": "rib_brick", "at": "brick", "look": "", "stand": "brick_front", "reach": 0.6, "text": "Leave them behind the brick", "stage": "ribbons",
+				"lines": [["Ilo", "One day he'll polish his way round to this wall, and it'll wobble."], ["Ilo", "Good morning, neighbour. Four colours. No note."]]},
+			{"id": "rib_ridge", "at": "oda_ridge", "look": "", "reach": 1.2, "text": "Tie them to the ridge", "stage": "ribbons",
+				"lines": [["Ilo", "There. By daylight you'll see that from all four sides of the square."], ["Ilo", "And nobody can say which quarter put it up."]]},
 			{"id": "home", "on": "oda", "text": "Give Oda her book", "from": "home"},
 		],
 		"sights": [
@@ -87,6 +94,9 @@ static func data() -> Dictionary:
 			_places(0, "an oak in the first walled garden, the highest roof in the south, the old well", [["Ilo", "\"One is up where the goose looks small.\" She's written directions in the margin."], ["Ilo", "\"One where nobody winds the rope. One under my first oak, behind a wall.\""]]),
 			_places(1, "an oak with two benches, the flat roof just east of the glasshouse, a fountain in the long garden", [["Ilo", "\"One where two benches don't speak.\" That'll be people she knew."], ["Ilo", "\"One above all that glass. One where water goes up for no reason.\""]]),
 			_places(2, "the oak in the wild garden, the tall flat roof north of here, a rain barrel close by", [["Ilo", "\"One is with the rain, at the corner, in a barrel.\" She can't have had long."], ["Ilo", "\"One in the wild garden, in the oak's lap. One on the roof with the wall round it.\""]]),
+			{"id": "ribbons", "type": "gather", "of": ["rib_wick", "rib_brick", "rib_ridge"], "need": 1, "title": "Four in one knot", "text": "Oda's ribbons want a place: with the lamplighter, behind the neighbour's brick, or up on her old ridge?", "hint": "A place for the ribbons",
+				"say": [["Ilo", "\"Four ribbons. Put them where somebody will wonder.\" That's all it says."], ["Ilo", "He walks about. He's awake. And that is very high up. Hm."]],
+				"nudges": [["Ilo", "Wick gets round. The neighbour gets up early. The ridge gets the sun."], ["Ilo", "One knot, one place. There isn't a wrong one, there's only one with a neighbour in it."]]},
 			{"id": "home", "type": "deliver", "thing": "home", "title": "Home", "text": "Bring Oda her book", "hint": "Oda"},
 		],
 		"routes": [

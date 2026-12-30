@@ -3,7 +3,8 @@ extends RefCounted
 ## not stop. It hangs at the loft roof, over the water by the arm, and low at
 ## the quay, always in that order and back. Three dockers know why; each of the
 ## two that Ilo asks makes one of those stops longer. Then the manifest's marks
-## have to be found on three real crates, which stand elsewhere each day.
+## have to be found on three real crates, which stand elsewhere each day. Last,
+## one of the same three dockers sends the load away for good: where to is a choice.
 
 const B := Dye.BLUE
 const LOFT := Vector3(-59.3, 6.25, -26.0)
@@ -12,6 +13,7 @@ const QUAY := Vector3(-62.2, 0.75, -41.6)
 const STAY := [6.0, 5.0, 4.5] ## seconds at each stop, by day
 const LINGER := 3.5 ## seconds a docker can win
 const FAVOUR := {"sal": [0], "pim": [1, 3], "kees": [2]} ## the stops each has a say in
+const FATE := {"to_cat": 0, "to_sea": 1, "to_quay": 2} ## where the last load stays
 
 const PERCHES := [Vector3(-57.0, 10.3, -38.0), Vector3(-54.0, 8.6, -53.0), Vector3(-57.0, 7.1, -59.0)]
 const INSIDE := {
@@ -77,6 +79,12 @@ static func data() -> Dictionary:
 			{"id": "proof", "on": "wren", "text": "Show Wren the paper", "stage": "proof",
 				"lines": [["Pilot Wren", "That's our paper. Harbour paper. I've a drawer full."], ["Ilo", "Somebody has two hundred reams, and writes to your neighbours on it."],
 					["Pilot Wren", "Signed as us? ...Then what have they been getting in OUR name?"], ["Ilo", "Fish jokes, mostly. Not good ones."]]},
+			{"id": "to_cat", "on": "sal", "text": "Have it left at the loft", "stage": "fate",
+				"lines": [["Netmaker Sal", "Two hundred reams, for the cat to sleep on? She'll think it's her birthday."], ["Ilo", "Will anybody look for it there?"], ["Netmaker Sal", "Under her? Nobody who likes his hands."]]},
+			{"id": "to_sea", "on": "pim", "text": "Have it left over the water", "stage": "fate",
+				"lines": [["Hoister Pim", "Over the water, and leave it? Paper doesn't care for that."], ["Ilo", "Is that a no?"], ["Hoister Pim", "It's soup time. Things slip, at soup time."]]},
+			{"id": "to_quay", "on": "kees", "text": "Have it opened on the quay", "stage": "fate",
+				"lines": [["Old Kees", "Down on the quay, lid off, where everybody can see whose it is?"], ["Ilo", "Could you?"], ["Old Kees", "I can lose a whistle for a week. I can surely find a crate."]]},
 			{"id": "home", "on": "oda", "text": "Give Oda the manifest", "from": "home"},
 		],
 		"sights": [
@@ -102,6 +110,9 @@ static func data() -> Dictionary:
 			_marks(2, "the end of the mole, the north pier, the flat roof by the harbour gate"),
 			{"id": "proof", "type": "deliver", "thing": "proof", "title": "Whose paper?", "text": "Show a sheet of it to Pilot Wren, on the quay north of the middle pier", "hint": "Pilot Wren", "say": [["Ilo", "Fine paper, with a little anchor in it. A pilot would know that anchor."]],
 				"nudges": [["Ilo", "Wren will be looking at the water. Wren is always looking at the water."]]},
+			_fate(0, "Sal by the nets, Pim out on the south pier, or Kees on the middle one"),
+			_fate(1, "Sal up on the loft roof, Pim under it, or Kees at the north end of the quay"),
+			_fate(2, "Sal in the lane behind the quay, Pim out on the middle pier, or Kees at the south end"),
 			{"id": "shake", "type": "shake", "person": "foreman", "shout": "Forty-one coats! There should be forty! That one!", "at": "home_blue", "title": "Forty-one", "text": "The foreman has counted. Lose him, or lose the coat", "hint": "Out of sight",
 				"say": [["Ilo", "Oh. He's counting out loud now."]],
 				"nudges": [["Ilo", "He's one coat over. It needn't be this one."], ["Ilo", "Off the quay, through something wet, and be somebody else by the next corner."]]},
@@ -133,6 +144,12 @@ static func _ask(day: int, where: String) -> Dictionary:
 		"nudges": [["Ilo", "Two will do. Everybody here has an opinion about everybody else's job."], ["Ilo", "Whoever stands still with a good view of the crane has been told to do something else."]]}
 
 
+static func _fate(day: int, where: String) -> Dictionary:
+	return {"id": "fate", "days": [day], "type": "gather", "of": ["to_cat", "to_sea", "to_quay"], "need": 1, "title": "One more load", "text": "The last of the paper hangs on the hook. Pick a docker to stop it for good: %s." % where, "hint": "A docker",
+		"say": [["Pilot Wren", "And there's more of it going round up there right now. On our own crane!"], ["Ilo", "Up to the cat, into the water, or out in the open. Three dockers, one crate."]],
+		"nudges": [["Ilo", "Sal has the roof, Pim has the soup, Kees has the whistle. One of them is enough."], ["Ilo", "Who's near, and who's out of the foreman's sight? That's all it comes down to."]]}
+
+
 static func _marks(day: int, where: String) -> Dictionary:
 	return {"id": "marks", "days": [day], "type": "gather", "of": ["mark_a", "mark_b", "mark_c"], "title": "Marked with an M", "text": "Find the crates on the list: %s." % where, "hint": "A crate",
 		"say": [["Ilo", "Three crates, same mark, three different places. As if they'd quarrelled."]],
@@ -151,6 +168,11 @@ static func used(r: MissionRunner, id: String) -> void:
 		r.flags["slow_" + id] = true
 		_slow(r, id)
 		r.signs.say(["The crane will linger at the loft", "The crane will linger over the water", "The crane will linger at the quay"][FAVOUR[id][0]], "gold", 3.5)
+	elif FATE.has(id):
+		var l := _load(r)
+		for i: int in l.stops.size():
+			l.stops[i].seconds = 600.0 if i == FATE[id] else 0.5
+		r.signs.say(["The crane stops at the loft, for good", "The crane stops over the water, for good", "The crane stops at the quay, for good"][FATE[id]], "gold", 3.5)
 
 
 static func _slow(r: MissionRunner, who: String) -> void:
