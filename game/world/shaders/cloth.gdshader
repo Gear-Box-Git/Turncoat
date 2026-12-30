@@ -16,6 +16,7 @@ instance uniform float wet = 0.0;
 instance uniform float seed = 0.0;
 uniform float wind = 0.3;
 uniform float boost = 0.0;
+uniform vec3 bounce = vec3(0.0);
 instance uniform bool striped = false;
 instance uniform vec2 swing = vec2(0.0);
 instance uniform vec3 rope = vec3(0.0); // height of the line at the left edge, middle and right edge
@@ -160,8 +161,9 @@ void fragment() {
 	col *= mode == 1 ? 0.78 : 1.0;
 	ALBEDO = col;
 	ROUGHNESS = mix(0.93, mix(0.4, 0.2, hang_down), wet);
-	SPECULAR = mix(0.2, 0.42, wet);
+	SPECULAR = mix(0.08, 0.24, wet);
 	AO = mix(1.0, clamp(0.68 + v_fold * 0.4, 0.5, 1.0), 0.8 * float(mode != 2));
 	AO_LIGHT_AFFECT = 0.4;
+	EMISSION = col * dot(bounce, vec3(0.2)); // from the walls about it, without their colour: dyes must be told apart in the shade
 	BACKLIGHT = col * mix(0.32, 0.22, wet);
 }

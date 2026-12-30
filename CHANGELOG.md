@@ -43,7 +43,10 @@ The game is not signed with a paid certificate, so Windows and macOS warn you th
 - Cut sheets that billow down and drape over whoever is below.
 - The Red Dome from inside: sun through its windows, a dark gallery, a lamp in the crown and an eye of sky over the Purple Room table.
 - A benchmark, `Turncoat --measure`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
-- Low and Medium quality ask much less of the graphics card and look nearly the same.
+- Low and Medium quality ask much less of the graphics card and look nearly the same, with patches of shade under people and shadowed streets below the roofs.
+- The bottle with the letter in "High Wind" can be seen.
+- Streets lie in real shade between bright roofs: darker the narrower they are, with a little warmth on the walls that face the sunny side. Paving is dark grey stone, the haze keeps its distance, and the sky is paler.
+- The Purple Room looks out on sky and far roofs, and the white cloths on climbs show at night.
 - Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.
 - Dye patterns that read in sun, shade and rain with any kind of colour blindness; "Bold patterns" makes them stronger on cloth and roofs.
 - Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.

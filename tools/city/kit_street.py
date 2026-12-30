@@ -226,6 +226,8 @@ def fruit(m, kind, size=1.0):
     if m.r.random() < .12:
         dark, sun = odd * .85, odd * 1.1
     if kind == "cabbage":
+        if m.lv:
+            return m.ball(r, PLAIN, tuple(dark * .4 + sun * .6), n=12, sq=.92)
         return cabbage(m, r, dark, sun)
     # polar profile: (radius, height) from the bottom to the dimple round the stalk
     P = {"apple": [(0, -.86), (.45, -.93), (.86, -.5), (1, .1), (.86, .66), (.45, .95), (.12, .76)],
@@ -233,6 +235,8 @@ def fruit(m, kind, size=1.0):
          "lemon": [(0, -1.0), (.2, -.84), (.72, -.6), (1, 0), (.74, .58), (.25, .82), (0, 1.0)],
          "melon": [(0, -1), (.5, -.87), (.87, -.5), (1, 0), (.87, .5), (.5, .87), (.1, .97)],
          "plum": [(0, -1), (.62, -.78), (.99, -.12), (.8, .6), (.36, .93), (0, .86)]}[kind]
+    if m.lv:  # further off: fewer sides and rings
+        n, P = ((6, [P[0], P[2], P[3], P[4], (0, P[-1][1])]), (4, [P[0], P[3], (0, P[-1][1])]))[m.lv - 1]
     A = 2 * np.pi * np.arange(n) / n
     blush, wob = m.r.uniform(0, 6.28), m.r.uniform(-.035, .035, n)
     V, C = [], []
@@ -262,6 +266,8 @@ def fruit(m, kind, size=1.0):
             else:
                 F.append((a, b, c, d))
     m.add(V, F, PLAIN, np.array(C), smooth=True)
+    if m.lv:
+        return
     if kind in ("apple", "melon"):
         m.tube([(0, .7 * r * sq, 0), (.03 * r, 1.0 * r * sq, 0), (.12 * r, 1.22 * r * sq, 0)], .045 * r + .0012, 4, PLAIN, lin("5a4228"))
     elif kind == "orange":
@@ -325,7 +331,9 @@ def fruit_pile(m, kind, layers, y, R=None, box=None):
                 tip = {"lemon": (0, 16 * a, 90 + 8 * c), "cabbage": (14 * a, b, 14 * c)}.get(kind, (50 * a, b, 50 * c))
                 with m.at(x, y + r * .98 + layer * r * 1.6, z, *tip):
                     n = len(m.f)
+                    own, m.r = m.r, np.random.default_rng(m.r.integers(1 << 30))  # the heap lies the same at every level
                     fruit(m, kind, m.r.uniform(.92, 1.03))
+                    m.r = own
                     middle = m.xf[-1][1][1]
                     for k in range(n, len(m.f)):  # daylight does not reach between them
                         up = (np.array([m.v[q][1] for q in m.f[k]]) - middle) / r
