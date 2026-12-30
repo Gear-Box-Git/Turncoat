@@ -26,8 +26,10 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 
-func _until(what: Callable, limit := 1800) -> bool:
-	for i in limit:
+## Waits in real time: how many frames the builder takes depends on how fast this machine draws them.
+func _until(what: Callable, limit := 20000) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < limit:
 		if what.call():
 			return true
 		OS.delay_msec(2) # the builder runs in real time, frames here do not

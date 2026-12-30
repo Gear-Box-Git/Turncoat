@@ -49,6 +49,10 @@ static func _load_all() -> void:
 					use = &"glass"
 				elif String(c.name).begins_with("tiles_"):
 					use = &"tiles_far" if c.name == &"tiles_far" else &"tiles"
+				if c.name == &"rowboat":
+					use = &"boat"
+				elif c.name == &"ship_out":
+					use = &"boat_out"
 				m.surface_set_material(s, CityMaterials.get_mat(use))
 			_mesh[StringName(c.name)] = m
 		root.free()
@@ -67,13 +71,15 @@ static func rule(n: StringName) -> Dictionary:
 		&"tiles_far", &"ridge_far": return {"end": 0.0, "shadow": false}
 		&"ridge": return {"end": NEAR, "far": &"ridge_far", "shadow": false}
 		&"verge", &"gutter": return {"end": 60.0, "shadow": false}
-		&"drum", &"dome", &"dome_tower", &"ship", &"mast", &"crane", &"smokestack", &"tree_oak", &"cypress", &"tree_olive", &"glass_bay", &"glass_end":
+		&"drum", &"dome", &"dome_tower", &"ship", &"ship_out", &"mast", &"crane", &"smokestack", &"tree_oak", &"cypress", &"tree_olive", &"glass_bay", &"glass_end":
 			return {"end": 0.0, "shadow": true}
 		&"chimney_0", &"chimney_1", &"chimney_2", &"pole": return {"end": 95.0, "shadow": true}
 		&"hedge", &"pergola", &"tree_lemon", &"ivy_a", &"ivy_b", &"vine_a", &"beam", &"downpipe": return {"end": 75.0, "shadow": n != &"downpipe"}
 		&"stall_a", &"stall_b", &"stall_c", &"stall_cloth", &"cart", &"well", &"fountain", &"vat", &"pier", &"stair", &"rowboat", &"trellis", &"net":
 			return {"end": 65.0, "shadow": true}
-		&"grass", &"lavender", &"fern", &"letter", &"shard_0", &"shard_1", &"shard_2", &"flower_box", &"fish_crate", &"rope_coil", &"sack", &"lantern":
+		&"vane_goose", &"vane_fish": return {"end": 110.0, "shadow": false}
+		&"clover", &"litter": return {"end": 34.0, "shadow": false}
+		&"grass", &"tall_grass", &"lavender", &"fern", &"letter", &"shard_0", &"shard_1", &"shard_2", &"flower_box", &"fish_crate", &"rope_coil", &"sack", &"lantern":
 			return {"end": 42.0, "shadow": false}
 		&"door_a", &"door_b": # set into the wall, which casts for them
 			return {"end": 55.0, "shadow": false}
