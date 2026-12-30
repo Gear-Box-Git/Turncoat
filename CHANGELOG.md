@@ -41,6 +41,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Market stalls sell fruit you can tell apart up close and cloth that lies in real folds, and no two chalk walls show the same drawings.
 - Timbers sticking out of two walls in the courts now go all the way to the roof, and every low one leads somewhere.
 - Every roof in the market and the courts has at least two ways on, and a house one floor up that looks within reach is.
+- Four flat roofs in the market and the courts are lived on: a garden with a scarecrow, a judge's deckchair and washed wigs, a lookout who knits, and racing pigeons. Each is one line of vault, slide and leap to the next roof.
 - Something to find at the top of the campanile and the noon tower, and a ladder up the noon tower.
 - Walls in the market and the courts tell small stories: chalk games, a coat on a peg, a mended crack, a doorway bricked up long ago, dye run down from a sill.
 - The title plays over the live city, and a short first-run page sets text size, brightness, quality and difficulty.
