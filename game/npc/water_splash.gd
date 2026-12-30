@@ -133,6 +133,15 @@ static func material(kind: StringName) -> ShaderMaterial:
 	return _mats[kind]
 
 
+## Makes what the first splash would have to wait for.
+static func warm() -> void:
+	_crown_shape()
+	_patch_shape()
+	_spray_drops()
+	for kind: StringName in [&"crown", &"patch", &"throw", &"drops"]:
+		material(kind)
+
+
 ## A flat grid whose UV the shaders bend into shape.
 static func grid(nx: int, ny: int) -> ArrayMesh:
 	var p := PackedVector3Array()

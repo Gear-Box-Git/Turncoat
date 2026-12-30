@@ -31,6 +31,9 @@ class Sign:
 
 var blocked: Array[Rect2] = []
 var signs: Array[Sign] = []
+var _spare: Array[Control] = [] ## hidden panels to use again: a new one costs a third of a millisecond
+
+static var _boxes := {} ## kind -> StyleBox
 
 
 func _ready() -> void:
@@ -53,22 +56,24 @@ func add(node: Node3D, text: String, kind := "info", seconds := 3.0) -> void:
 	if s == null:
 		s = Sign.new()
 		s.node = node
-		s.panel = PanelContainer.new()
-		s.panel.mouse_filter = MOUSE_FILTER_IGNORE
-		s.label = UiKit.label("", "Strong", false)
-		s.panel.add_child(s.label)
+		s.panel = _spare.pop_back() if not _spare.is_empty() else _panel()
+		s.label = s.panel.get_child(0)
 		s.panel.modulate.a = 0.0
-		add_child(s.panel)
+		s.panel.show()
 		s.born = Time.get_ticks_msec()
 		signs.append(s)
 	s.lesson = seconds >= 1.0
-	s.text = text
-	s.kind = kind if PRIORITY.has(kind) else "info"
 	s.left = seconds
 	s.forever = seconds <= 0.0
+	if not PRIORITY.has(kind):
+		kind = "info"
+	if s.text == text and s.kind == kind:
+		return # only renewed, as the goal is several times a second
+	s.text = text
+	s.kind = kind
 	s.label.text = text
 	s.label.theme_type_variation = "Ink" if s.kind == "gold" else "Strong"
-	s.panel.add_theme_stylebox_override("panel", UiKit.box(_color(s.kind), 10, Vector2(20, 11)))
+	s.panel.add_theme_stylebox_override("panel", _box(s.kind))
 	_size(s)
 
 
@@ -81,7 +86,25 @@ func _find(node: Node3D) -> Sign:
 
 func _drop(s: Sign) -> void:
 	signs.erase(s)
-	s.panel.queue_free()
+	if _spare.size() >= MOST:
+		s.panel.queue_free()
+		return
+	s.panel.hide()
+	_spare.append(s.panel)
+
+
+func _panel() -> Control:
+	var p := PanelContainer.new()
+	p.mouse_filter = MOUSE_FILTER_IGNORE
+	p.add_child(UiKit.label("", "Strong", false))
+	add_child(p)
+	return p
+
+
+static func _box(kind: String) -> StyleBox:
+	if not _boxes.has(kind):
+		_boxes[kind] = UiKit.box(_color(kind), 10, Vector2(20, 11))
+	return _boxes[kind]
 
 
 func _size(s: Sign) -> void:

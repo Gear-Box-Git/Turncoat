@@ -55,6 +55,8 @@ var stuck_tries := 0
 var stuck_for := 0.0 ## seconds of wanting to move and not getting anywhere
 var scripted: NpcScript
 
+var half := false ## moved every other step: far off, or behind the camera
+var _still := false ## stood there at the last step with nothing left to do
 var _think_in := 0.0
 var _think_dt := 0.0
 var _nudge := Vector3.ZERO
@@ -106,6 +108,7 @@ func tick(dt: float) -> void:
 		var step := _think_dt
 		_think_dt = 0.0
 		_think_in = THINK[lod]
+		_still = false
 		if scripted and scripted.busy():
 			scripted.tick(step)
 		else:
@@ -113,6 +116,8 @@ func tick(dt: float) -> void:
 		_sense(step)
 	if halt > 0.0:
 		halt -= dt
+	if _still and leg >= path.size() and gaze == Vector3.INF and look.doing == (gesture if gesture != &"" else &"idle"):
+		return
 	move(dt)
 
 
@@ -238,6 +243,7 @@ func move(dt: float) -> void:
 		if absf(before - yaw) > 0.0005:
 			transform = Transform3D(Basis(Vector3.UP, yaw), p)
 	_animate(0.0)
+	_still = not follow and _nudge == Vector3.ZERO
 
 
 ## Corners are cut only where the next point is in plain sight.

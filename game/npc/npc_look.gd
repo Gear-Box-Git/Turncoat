@@ -46,6 +46,12 @@ var before := 0.0 ## row the last clip was left at
 var blend := 1.0 ## how far from there to the present one
 var bake: PoseBake
 var row_in_people := -1
+var batch: RefCounted ## the CrowdFigures.Batch of this model
+var strip := PackedFloat32Array() ## what goes into its multimesh
+var at := Transform3D(Basis(), Vector3.INF) ## where it was last drawn
+var away := 0.0 ## from the camera
+var reach := 0.0 ## nearer than this it gets a real figure
+var owed := 0.0 ## time not yet played
 var home := -1 ## the quarter whose habits this person dresses by
 var fitted := false ## false: CrowdFigures has to choose the clothes again
 var dressed := false ## false: CrowdFigures has to write the colours again
@@ -261,17 +267,19 @@ func row() -> float:
 	return bake.row(clip, clip_t)
 
 
+## A real figure stays in the tree beside the crowd's drawing and is set where this
+## person stands: moving it under them made it look up all its bones again.
 func lend(v: CharacterVisual) -> void:
 	actor = v
-	add_child(v)
-	v.transform = Transform3D.IDENTITY
+	v.global_transform = at
+	v.process_mode = Node.PROCESS_MODE_INHERIT
+	v.show()
 	if v.has_method(&"vary") and model not in STORY:
 		v.vary(number, wear())
 	if model != "warden":
 		_colour_actor()
 	v.play(clip, 0.0, clip_speed)
 	v.player.seek(minf(clip_t, bake.length[clip]), true)
-	v.reset_physics_interpolation()
 	mood(_mood)
 	_aim()
 	if _bare and _roll == null:
@@ -283,11 +291,18 @@ func give_up_actor() -> CharacterVisual:
 	if _roll:
 		_roll.cancel()
 		_roll = null
+	actor = null
+	if not is_instance_valid(v) or v.is_queued_for_deletion():
+		return null
 	if v.has_method(&"look_towards"):
 		v.call(&"look_towards", null)
-	actor = null
-	remove_child(v)
+	rest(v)
 	return v
+
+
+static func rest(v: CharacterVisual) -> void:
+	v.hide()
+	v.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func _ways() -> Array:

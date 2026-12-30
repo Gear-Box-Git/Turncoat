@@ -14,6 +14,9 @@ const BOOTS := 20.0 ## m
 
 var _pails := {} ## warden -> seconds left
 var _whispers := {} ## Node3D -> seconds left
+var _shown := {} ## those with something over their heads or on the ring
+var _turn := 0
+var _drawn := false
 
 
 func whisper(npc: Node3D) -> void:
@@ -34,13 +37,44 @@ func _process(dt: float) -> void:
 			_pails.erase(n)
 		else:
 			_pails[n] -= dt
-	for n: Node in get_tree().get_nodes_in_group("npc"):
-		if n.get("gesture") == &"throw":
-			if not _pails.has(n):
-				_pails[n] = PAIL
-		elif _pails.has(n) and _pails[n] <= 0.0:
-			_pails.erase(n) # ready for the next one
-	queue_redraw()
+	_look_round()
+	var something := not _shown.is_empty() or not _whispers.is_empty()
+	if something or _drawn: # once more after the last one, to wipe it away
+		queue_redraw()
+	_drawn = something
+
+
+## Nearly all of the two hundred in the street have nothing to show, and a
+## stare lasts: in a crowd a part of them is asked each frame, all within four.
+func _look_round() -> void:
+	for who: Variant in _shown.keys():
+		if not is_instance_valid(who):
+			_shown.erase(who)
+	var all := get_tree().get_nodes_in_group(&"npc")
+	var parts := clampi(all.size() / 50, 1, 4)
+	_turn = (_turn + 1) % parts
+	for i in range(_turn, all.size(), parts):
+		var n := all[i]
+		var p := n as Npc
+		if (p == null or p.sees or p is Warden) and _to_show(n):
+			_shown[n] = true
+		else:
+			_shown.erase(n)
+
+
+## Only wardens throw, and only they run after anybody.
+func _to_show(n: Node) -> bool:
+	if n.get("gesture") == &"throw":
+		if not _pails.has(n):
+			_pails[n] = PAIL
+	elif _pails.has(n) and _pails[n] <= 0.0:
+		_pails.erase(n) # ready for the next one
+	if not n is Node3D:
+		return false
+	if raising(n) or (is_instance_valid(Game.player) and behind(n, Game.player.global_position)):
+		return true
+	var v: Variant = n.get("attention")
+	return v is float and v > 0.05
 
 
 func raising(n: Node3D) -> bool:
@@ -58,18 +92,21 @@ func _draw() -> void:
 	if cam == null:
 		return
 	var inside := Rect2(Vector2.ZERO, size).grow(-60.0)
-	for n: Node in get_tree().get_nodes_in_group("npc"):
+	for who: Variant in _shown:
+		if not is_instance_valid(who) or not who.is_inside_tree():
+			continue
+		var n: Node3D = who
 		var v: Variant = n.get("attention")
-		if n is Node3D and raising(n):
+		if raising(n):
 			var b := Hud.project(cam, Hud.anchor(n) + Vector3.UP * 0.45, inside)
 			_pail(b[0] if b[1] else _on_ring(b[0]))
 			continue
-		if n is Node3D and is_instance_valid(Game.player) and behind(n, Game.player.global_position):
+		if is_instance_valid(Game.player) and behind(n, Game.player.global_position):
 			var f := Hud.project(cam, Hud.anchor(n), inside)
 			if not f[1]:
 				_boots(f[0])
 				continue
-		if n is Node3D and v is float and v > 0.05:
+		if v is float and v > 0.05:
 			var r := Hud.project(cam, Hud.anchor(n) + Vector3.UP * 0.25, inside)
 			if r[1]:
 				_eye(r[0], clampf(v, 0.0, 1.0), cam.global_position.distance_to(n.global_position))

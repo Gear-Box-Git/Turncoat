@@ -310,3 +310,63 @@ func test_one_gold_sign_at_a_time() -> void:
 	cam.queue_free()
 	hud.queue_free()
 	await _frames(2)
+
+
+func test_signs_and_lines_are_used_again() -> void:
+	hud = load("res://ui/hud.tscn").instantiate()
+	add_child(hud)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.make_current()
+	var n := Node3D.new()
+	n.position.z = -10.0
+	add_child(n)
+	hud.callouts.add(n, "One", "gold", 3.0)
+	await _frames(2)
+	var panel: Control = hud.callouts.signs[0].panel
+	hud.callouts.add(n, "")
+	check(not panel.visible, "put away")
+	hud.callouts.add(n, "Two", "danger", 3.0)
+	await _frames(2)
+	eq([hud.callouts.signs[0].panel, hud.callouts.signs[0].label.text, panel.visible], [panel, "Two", true], "the same panel, new words")
+	hud.subtitles.say("Oda", "word ".repeat(60), 2.0)
+	await _frames(2)
+	var l: HudSubtitles.Line = hud.subtitles.lines[0]
+	var tall := l.size.y
+	hud.subtitles._process(2.1)
+	check(not hud.subtitles.showing() and not l.visible, "over")
+	hud.subtitles.say("", "Short", 2.0, n)
+	await _frames(2)
+	eq(hud.subtitles.lines, [l] as Array[HudSubtitles.Line], "the same line")
+	check(l.size.y < tall and l.size.x < 400.0, "no larger than its new words: %s" % l.size)
+	check(not l._who.visible, "and no old name")
+	for i in 5:
+		hud.subtitles.say("Oda", "Line %d" % i, 2.0, n)
+	eq([hud.subtitles.lines.size(), hud.subtitles.lines[-1]._text.text, hud.subtitles.get_child(-1)], [HudSubtitles.MOST, "Line 4", hud.subtitles.lines[-1]], "never more than two, the newest below")
+	n.queue_free()
+	cam.queue_free()
+	hud.queue_free()
+	await _frames(2)
+
+
+func test_eyes_are_drawn_only_when_there_is_something_to_see() -> void:
+	var s := HudStares.new()
+	add_child(s)
+	var draws := [0]
+	s.draw.connect(func() -> void: draws[0] += 1)
+	var t := Thrower.new()
+	add_child(t)
+	t.add_to_group("npc")
+	await _frames(3)
+	draws[0] = 0
+	await _frames(5)
+	eq(draws[0], 0, "nobody stares")
+	t.attention = 0.5
+	await _frames(4)
+	check(draws[0] >= 2 and s._shown.has(t), "somebody does")
+	t.free() # gone between two frames
+	await _frames(3)
+	draws[0] = 0
+	await _frames(5)
+	eq([draws[0], s._shown.size()], [0, 0], "wiped away and quiet again")
+	s.queue_free()
