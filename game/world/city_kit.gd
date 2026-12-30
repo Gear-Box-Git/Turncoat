@@ -113,7 +113,11 @@ static func rule(n: StringName) -> Dictionary:
 			return {"end": 0.0, "shadow": true}
 		&"chimney_0", &"chimney_1", &"chimney_2", &"pole": return {"end": 95.0, "shadow": true}
 		&"hedge", &"pergola", &"tree_lemon", &"ivy_a", &"ivy_b", &"vine_a", &"beam", &"downpipe": return {"end": 75.0, "shadow": n != &"downpipe"}
-		&"stall_a", &"stall_b", &"stall_c", &"stall_cloth", &"cart", &"well", &"fountain", &"vat", &"pier", &"stair", &"rowboat", &"trellis", &"net":
+		&"stall_a", &"stall_b", &"stall_c", &"stall_cloth": # every apple up close, a simpler heap from across the street
+			return {"end": 13.0, "shadow": false, "alone": true}
+		&"stall_far_a", &"stall_far_b", &"stall_far_c", &"stall_far_cloth":
+			return {"begin": 13.0, "end": 65.0, "shadow": true, "alone": true}
+		&"cart", &"well", &"fountain", &"vat", &"pier", &"stair", &"rowboat", &"trellis", &"net":
 			return {"end": 65.0, "shadow": true}
 		&"vane_goose", &"vane_fish": return {"end": 110.0, "shadow": false}
 		&"clover", &"litter": return {"end": 34.0, "shadow": false}

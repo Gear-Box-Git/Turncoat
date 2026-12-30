@@ -329,7 +329,7 @@ static func _carpet(up: Transform3D) -> void:
 
 ## A heavy cloth on a gilt rod, falling in pleats that open towards the hem.
 static func _hanging(f: Transform3D, w: float, y0: float, y1: float, dye: int) -> void:
-	var tint := Dye.color(dye).lerp(Color(0.32, 0.22, 0.2), 0.3)
+	var tint := Dye.color(dye).lerp(Color(0.32, 0.22, 0.2), 0.45) # old and dry, not washing
 	var n := 30
 	var fold := func(u: float, v: float) -> Vector3:
 		return Vector3((u - 0.5) * w * (1.0 + 0.05 * v), lerpf(y1, y0, v) + 0.018 * sin(u * 31.0) * v, 0.07 + (0.018 + 0.034 * v) * sin(u * TAU * 5.0 + 0.5 * v))
