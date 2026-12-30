@@ -224,11 +224,15 @@ func _input(_e: InputEvent) -> void:
 class Builder extends Node:
 	signal finished
 
-	const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water", &"cloth"]
+	const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water", &"cloth",
+		&"contact", &"eye"] ## all of them: a shader with an #include, first read on a thread, waits for the next frame, and when the game closes there is none
 	const FEED := 8 ## ms of each frame spent answering the thread; one answer a frame would make a build take ten times as long
-	const PATIENCE := 8000 ## ms to wait for the thread when the game is closed
+	const PATIENCE := 30000 ## ms to wait for the thread when the game is closed: it must not close under it
+	const ANSWER := 2000 ## us of answering the thread without a break
+	const NAP := 50 ## us between; some systems make this many times longer
 
 	static var line: Array[Builder] = []
+	static var quitting := false
 	static var stuck: Array[Thread] = [] ## never came back; kept so that they are not freed while running
 
 	var maker: Callable
@@ -248,6 +252,17 @@ class Builder extends Node:
 		(Engine.get_main_loop() as SceneTree).root.add_child.call_deferred(b)
 		return b
 
+	## Leave the game: at once, or when the thread is done. The game runs on until
+	## then, because whatever the thread waits for comes with the next frame.
+	static func quit() -> void:
+		quitting = busy() and line[0].at_work()
+		if not quitting:
+			(Engine.get_main_loop() as SceneTree).quit()
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_WM_CLOSE_REQUEST and at_work():
+			quit()
+
 	static func busy() -> bool:
 		return not line.is_empty()
 
@@ -264,6 +279,11 @@ class Builder extends Node:
 				OS.delay_usec(50)
 			if not _thread.is_alive():
 				made = _thread.wait_to_finish() as Node
+				get_tree().auto_accept_quit = true
+				if quitting:
+					quitting = false
+					_dropped = true
+					get_tree().quit()
 				_end()
 		elif _dropped:
 			_end()
@@ -273,6 +293,7 @@ class Builder extends Node:
 		else:
 			_thread = Thread.new()
 			_thread.start(_make)
+			get_tree().auto_accept_quit = false # closing the window waits as well
 
 	func _make() -> Node:
 		var n: Variant = maker.call(day)
@@ -308,16 +329,28 @@ class Builder extends Node:
 			_discard()
 			queue_free()
 
+	## Wait for a thread. It stops some two thousand times to have this one draw
+	## something, so a nap after every answer would add up: at 5 ms each, which a
+	## Mac may well make of one, to 9 seconds. False if it is still not done.
+	static func answer(thread: Thread, nap: int) -> bool:
+		var t0 := Time.get_ticks_msec()
+		while thread.is_alive() and Time.get_ticks_msec() - t0 < PATIENCE:
+			var till := Time.get_ticks_usec() + ANSWER
+			while thread.is_alive() and Time.get_ticks_usec() < till:
+				RenderingServer.force_sync()
+			OS.delay_usec(nap)
+		return not thread.is_alive()
+
 	## Only when the game closes with a build still going.
 	func _exit_tree() -> void:
 		line.erase(self)
 		if at_work():
 			_dropped = true
+			get_tree().auto_accept_quit = true
 			var t0 := Time.get_ticks_msec()
-			while _thread.is_alive() and Time.get_ticks_msec() - t0 < PATIENCE:
-				RenderingServer.force_sync()
-				OS.delay_msec(1)
-			if _thread.is_alive():
+			var done := answer(_thread, NAP)
+			print_verbose("Loading: waited %d ms for the builder" % (Time.get_ticks_msec() - t0))
+			if not done:
 				push_warning("Loading: a city was still being built")
 				stuck.append(_thread)
 			else:
