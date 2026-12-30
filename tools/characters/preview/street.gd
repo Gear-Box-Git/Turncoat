@@ -37,9 +37,18 @@ func _run() -> void:
 	await _ticks(600)
 	for g: StringName in [&"call", &"fold", &"talk"]:
 		var n := _find(g)
-		if n:
+		for t in 60: # they come and go
+			if n:
+				break
+			await _ticks(30)
+			n = _find(g)
+		if n == null:
+			print("nobody does ", g)
+		else:
 			await _visit(n)
 			await _ticks(80)
+			while g == &"fold" and n.gesture == g and absf(n.look.clip_t - 0.7) > 0.1: # the sheet held wide
+				await _ticks(1)
 			await _shoot(String(g), n)
 	var w := play.crowd.wardens[0]
 	for t in 1800: # till one stops and looks
@@ -56,8 +65,17 @@ func _run() -> void:
 		await _shoot("shade", w)
 	# Somebody sees the coat change.
 	var witness := _find(&"talk")
-	await _visit(witness)
-	await _ticks(60)
+	for t in 20: # till one who isn't busy has Ilo in view
+		for n in play.crowd.people:
+			if n is Townsfolk and n.gesture == &"talk" and not n.busy and not n.walking() and _front(n) != Vector3.INF:
+				witness = n
+				await _visit(n)
+				await _ticks(20)
+				if n in play.crowd.sight.witnesses():
+					break
+		if witness in play.crowd.sight.witnesses():
+			break
+		await _ticks(60)
 	play.crowd.immune_until = 0.0
 	play.player.coat.touch(Dye.RED)
 	await _ticks(34)
@@ -95,8 +113,6 @@ func _find(g: StringName) -> Npc:
 		if n.gesture == g and not n.walking() and n is Townsfolk and _front(n) != Vector3.INF \
 				and (best == null or n.position.distance_to(play.player.global_position) < best.position.distance_to(play.player.global_position)):
 			best = n
-	if best == null:
-		print("nobody does ", g)
 	return best
 
 
@@ -132,7 +148,7 @@ func _shoot(what: String, who: Npc) -> void:
 			var at := who.position + UP * 1.15
 			var from := play.player.global_position + UP * 1.6
 			var d := (from - at) * Vector3(1, 0, 1)
-			d = d.normalized().rotated(UP, 0.9)
+			d = d.normalized().rotated(UP, -0.7 if what == "call" else 0.9)
 			near_cam.look_at_from_position(at + d * 3.4 + UP * 0.4, at)
 		cam.make_current()
 		get_window().disable_3d = false

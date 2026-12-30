@@ -152,7 +152,7 @@ func _business() -> void:
 	if selling():
 		gaze = position * 2.0 - gaze
 		gesture = &"call"
-	elif act == Act.SWEEP and id % 2:
+	elif act == Act.SWEEP and int(absf(spot.pos.x + spot.pos.z)) % 2: ## some doorsteps have washing to fold
 		gesture = &"fold"
 
 
