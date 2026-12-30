@@ -29,6 +29,8 @@ var r: MissionRunner
 var planner: RoutePlanner
 var route := {}
 var plans := 0
+var _step_off := 0.0 ## seconds left of walking off something with no way down
+var _nowhere := 0 ## plans in a row without a way
 var gave_up := ""
 var peer := Vector3.INF ## what the bot is looking at from up high
 var trace: PackedStringArray = []
@@ -49,6 +51,7 @@ var _after := 0.0 ## the goals are done, the stage is not
 var _stuck := 0.0
 var _dangle := 0.0
 var _hop := false
+var _patience := 0 ## times it has waited for a coat to be forgotten, this stage
 var _in_their_coat := 0.0 ## seconds spent waiting in the coat they are after
 
 
@@ -85,6 +88,7 @@ func _note(s: String) -> void:
 
 func _restart(_pos := Vector3.ZERO) -> void:
 	_in_their_coat = 0.0
+	_patience = 0
 	_hop = false
 	peer = Vector3.INF
 	_bot = null
@@ -162,10 +166,14 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 		_load_stage()
 	## the colour a later goal counts on has gone: get it again
 	if _need != Dye.NONE and _gi > _need_i and p.coat.dye != _need and not _in_the_air(p) and not r.crowd.hunt.catching():
-		_note("lost %s" % Dye.label(_need))
+		_note("lost %s, now %s" % [Dye.label(_need), Dye.label(p.coat.dye)])
 		_gi = _need_i
 		_bot = null
 		_going = false
+	if _step_off > 0.0:
+		_step_off -= dt
+		i.dir = ((r.target() - p.global_position) * Vector3(1, 0, 1)).normalized()
+		return
 	if _gi >= _goals.size():
 		_after += dt
 		if _after > (45.0 if r.stage().get("type", "") in ["listen", "escort"] else 9.0):
@@ -176,8 +184,9 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 	if not _going:
 		if _in_the_air(p):
 			_dangle += dt
-			if _dangle > 1.5: # caught hold of something on the way: let go
-				_dangle = 0.0
+			if _dangle > 4.0: # bouncing on an awning: off it
+				i.dir = ((r.target() - p.global_position) * Vector3(1, 0, 1)).normalized()
+			if fmod(_dangle, 1.5) < dt: # caught hold of something on the way: let go
 				i.let_go = true
 			return
 		_dangle = 0.0
@@ -298,10 +307,15 @@ func _plan(plan: Dictionary, what: String) -> void:
 	if not plan.ok:
 		_note("no way: %s: %s" % [what, plan.why])
 		_banned.clear()
-		if plans > 12:
+		_nowhere += 1
+		_step_off = 0.7 # on top of a lamp post, say
+		if _nowhere > 6:
 			gave_up = "%s: %s" % [what, plan.why]
+		_goals.insert(_gi, {"wait": 2.0})
+		_need = Dye.NONE
 		_going = false
 		return
+	_nowhere = 0
 	_note("%s, %.0f s, from %s" % [what, plan.seconds, r.player.global_position.snappedf(0.1)])
 	if plan.steps.is_empty():
 		_next()
@@ -337,6 +351,17 @@ func _begin(g: Dictionary, p: Player) -> void:
 		_need_i = _gi
 		if p.coat.dye == int(g.dye) and p.coat.dye_left > float(g.get("left", 45.0)):
 			_next()
+			return
+		if Dye.is_primary(g.dye) and p.coat.is_wet() and p.coat.dye not in [Dye.NONE, int(g.dye)]: # it would only mix
+			_goals.insert(_gi, {"wait": p.coat.wet_left + 0.2})
+			_need = Dye.NONE
+			_going = false
+			return
+		if Game.suspicion.level == Suspicion.Level.WANTED and Game.suspicion.wanted_dye == int(g.dye) and _patience < 12: # that very coat: let them forget it
+			_patience += 1
+			_goals.insert(_gi, {"wait": 4.0})
+			_need = Dye.NONE
+			_going = false
 			return
 		_plan(planner.to_dye(at, g.dye, p.coat, opt), "dye " + Dye.label(g.dye))
 	elif g.has("hot") and not Game.suspicion.matches(p.coat.dye):

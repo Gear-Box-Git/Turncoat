@@ -171,8 +171,7 @@ static func tick(r: MissionRunner, dt: float) -> void:
 		r.flags["looks"] = BACK_FOR
 		r.flags["back"] = n.yaw + PI
 		r.flags.erase("caught_out")
-		if k == 0:
-			r.signs.say("He looks back. Stand still", "info", 2.5)
+		r.signs.say("He looks back. Stand still" if k == 0 else "He looks back again", "danger", 2.0)
 
 
 ## The meeting is over: they walk him to the back door and look at nothing else.

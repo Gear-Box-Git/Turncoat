@@ -6,6 +6,7 @@ extends AnimatableBody3D
 
 const SIZE := Vector3(1.5, 1.4, 1.5)
 const TRAVEL := 6.5 ## seconds from stop to stop
+const TWITCH := 1.3 ## seconds of trembling before it moves off
 
 var stops: Array = []
 var top := Vector3.ZERO ## where the bar turns
@@ -63,6 +64,9 @@ func _physics_process(dt: float) -> void:
 			still = false
 			_from = s.at
 			stop = (stop + 1) % stops.size()
+			rotation.z = 0.0
+		elif _t > float(s.seconds) - TWITCH: # seen as well as heard
+			rotation.z = sin(_sway * 24.0) * 0.035 * (_t - float(s.seconds) + TWITCH) / TWITCH
 	else:
 		var k := minf(_t / TRAVEL, 1.0)
 		k = k * k * (3.0 - 2.0 * k)

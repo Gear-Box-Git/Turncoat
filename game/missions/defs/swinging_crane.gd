@@ -40,7 +40,7 @@ static func data() -> Dictionary:
 			{"id": "foreman", "model": "folk_d", "name": "Foreman Hobb", "at": Vector3(-60.4, 0, -37.4), "wears": B, "days": [2], "turns": [[Vector3(-62, 0, -42), 8.0], [Vector3(-64, 0, -30), 7.0]]},
 			{"id": "mate", "model": "folk_a", "name": "Docker", "at": Vector3(-63.4, 0, -45.2), "wears": B, "days": [1], "turns": [[Vector3(-62, 0, -41), 7.0], [Vector3(-70, 0, -47), 7.0]]},
 			{"id": "under", "model": "warden", "name": "Warden", "at": Vector3(-62.6, 0, -30.6), "days": [2], "turns": [[Vector3(-60, 0, -36), 8.0], [Vector3(-60, 0, -20), 8.0]]},
-			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(-30.6, 0, -8.4), "face": "blue_start", "wears": Dye.NONE},
+			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(-30.6, 0, -10.6), "face": "blue_start", "wears": Dye.NONE},
 			{"id": "wren", "model": "folk_c", "name": "Pilot Wren", "at": Vector3(-61.4, 0, -52.2), "face": Vector3(-72, 0, -52), "wears": B},
 			_docker("sal", "folk_b", "Netmaker Sal", 0, Vector3(-60.0, 0, -58.6), Vector3(-64, 0, -58)),
 			_docker("sal", "folk_b", "Netmaker Sal", 1, Vector3(-52.0, 6.4, -20.6), Vector3(-56, 6.4, -25)),

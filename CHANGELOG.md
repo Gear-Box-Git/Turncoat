@@ -4,6 +4,15 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- More to do in all ten jobs: look the place over from a roof, ask people, run errands in any order, follow somebody unnoticed, shake off a hunt. Places, people and guards move with the washing day.
+- Hints that come only when somebody is stuck, and leave the colours to be worked out.
+- Perches up the harbour mast, on beams and on the tallest towers that count as finds.
+- A full square for the last job: people make way for a runner and change coats as each letter is read.
+
+### Changed
+- The first two jobs have fewer wardens on their first day.
+
 ## [0.2.0-alpha.1] - 2026-12-30
 
 The first build to download, for trying the game early. Expect rough edges, and expect things to change.
