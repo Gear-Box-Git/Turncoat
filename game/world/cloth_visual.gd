@@ -6,6 +6,8 @@ extends Node3D
 ## result is blended in through a texture, so nothing pops.
 
 const GRID := Vector2i(24, 20)
+const GRID_CLOSE := Vector2i(66, 14) ## fine enough for every pleat to show in the hem
+const CLOSE := 22.0
 const LEVEL_EDGE := [0.02, 0.06] ## metres that must shrink to a pixel: about 13 and 40 m at 1080p
 const MAX_SIMS := 3
 const SIM_RANGE := 26.0
@@ -13,6 +15,7 @@ const SHADOW_RANGE := 45.0
 
 static var _mesh: ArrayMesh
 static var _mesh_far: ArrayMesh
+static var _mesh_close: ArrayMesh
 static var _sims := 0
 
 var cloth: Cloth
@@ -39,6 +42,7 @@ func setup(c: Cloth) -> void:
 	if _mesh == null:
 		_mesh = _grid_mesh(GRID)
 		_mesh_far = _grid_mesh(Vector2i(14, 5))
+		_mesh_close = _grid_mesh(GRID_CLOSE)
 	_mi = MeshInstance3D.new()
 	_mi.mesh = _mesh
 	_mi.material_override = CityMaterials.get_mat(&"cloth")
@@ -228,9 +232,10 @@ func _process(dt: float) -> void:
 	if _far_in < 0.0:
 		_far_in = 0.4 + 0.2 * _seed
 		var cam := get_viewport().get_camera_3d()
-		var near := cam != null and cam.global_position.distance_squared_to(global_position) < SHADOW_RANGE * SHADOW_RANGE
+		var away := cam.global_position.distance_to(global_position) if cam != null else INF
+		var near := away < SHADOW_RANGE
 		_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if near else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_mi.mesh = _mesh if near else _mesh_far
+		_mi.mesh = _mesh_far if not near else (_mesh_close if away < CLOSE and cloth.kind != "awning" else _mesh)
 		# washing low in an alley is hidden by roofs from afar; the high sheets carry the quarter's colour
 		_mi.visibility_range_end = 170.0 if cloth.global_position.y > 5.0 else 85.0
 		_follow_rope()
