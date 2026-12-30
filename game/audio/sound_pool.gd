@@ -141,6 +141,9 @@ func loop(id: String, sound: String, level: float, pos: Variant = null, pitch :=
 			p.area_mask = ECHO[bus]
 			p.unit_size = REACH[reach][0]
 			p.max_distance = REACH[reach][1]
+			if reach != "loop": # meant to be followed: distance dulls it less
+				p.attenuation_filter_cutoff_hz = 9000.0
+				p.attenuation_filter_db = -8.0
 			node = p
 		else:
 			node = AudioStreamPlayer.new()

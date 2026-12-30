@@ -71,7 +71,7 @@ def paper_loop():
         n = n_of(sec)
         rate = np.cumsum(17 * (1 + .35 * wander(r, n, 2))) / SR
         beat = np.maximum(0, np.sin(TAU * rate)) ** 5
-        y = hp(noise(r, n, -1), 1100, 1) * beat * (.7 + .4 * wander(r, n, 3))
+        y = hp(noise(r, n, -2), 650, 1) * beat * (.7 + .4 * wander(r, n, 3))
         return y + .5 * grains(r, sec, 60 * sec, lambda q, u: grit(q, 2200, 8500, 2.5))[:n]
     return level(looped(3.0, make, .4), -17)[: n_of(3.0)]
 
