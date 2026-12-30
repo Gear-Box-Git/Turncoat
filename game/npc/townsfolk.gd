@@ -22,6 +22,48 @@ var _whisper_to: Npc
 var _settled := false
 
 
+func settle_in(in_quarter: int) -> void:
+	quarter = in_quarter
+	wears = Quarter.dye(in_quarter)
+	sight_range = 26.0 if in_quarter == Quarter.GREEN else 18.0
+	sight_cos = 0.26 if in_quarter == Quarter.GREEN else 0.42
+
+
+## Moved out of sight and dressed again: from here on somebody new, who has
+## heard nothing and seen nothing.
+func become(in_quarter: int) -> void:
+	var before := wears
+	leave_spot()
+	settle_in(in_quarter)
+	if before != wears and look:
+		dress(look, before, wears)
+	reacting = React.NONE
+	react_left = 0.0
+	_calm_until.clear()
+	_whisper_to = null
+	act = Act.STROLL
+	dwell = 0.0
+	halt = 0.0
+	stuck_tries = 0
+	stuck_for = 0.0
+	on_roof = false
+	sees = false
+	seen_at = -99.0
+	lane = rng.randf_range(0.15, 0.85)
+	look.carry(false)
+	if has_meta(&"eyes"):
+		remove_meta(&"eyes") ## a job noted how far the last one saw
+	crowd.net.remove(id)
+	crowd.net.add(id, position)
+
+
+static func dress(look_of: NpcLook, from: int, to: int) -> void:
+	if look_of.has_method(&"set_dye"):
+		look_of.call(&"set_dye", maxi(from, 0), maxi(to, 0), 1.0)
+	elif look_of.get(&"actor") != null:
+		(look_of.get(&"actor") as Node3D).call(&"set_dye", maxi(from, 0), maxi(to, 0), 1.0)
+
+
 func is_nosy() -> bool:
 	return quarter == Quarter.GREEN
 
@@ -144,6 +186,8 @@ func _react(dt: float) -> void:
 	if crowd.player_running and absf(to.y) < 1.5 and to.length() < 5.0:
 		_step_aside(to)
 	if not sees:
+		if busy and crowd.conspic > 0.0:
+			_look_up_briefly(to)
 		return
 	if crowd.is_hunted_by(self):
 		react(React.POINT, &"point", crowd.player_dye, "shout")
@@ -156,6 +200,18 @@ func _react(dt: float) -> void:
 			react(React.GLANCE, &"glance" if rng.randf() < 0.25 else &"")
 	elif to.length() < 3.5 and crowd.player_dye == Dye.PURPLE:
 		react(React.GLANCE, &"judge" if rng.randf() < 0.4 else &"")
+
+
+## Busy people do notice a stranger; they only make nothing of it.
+func _look_up_briefly(to: Vector3) -> void:
+	if reacting != React.NONE or to.length() > 12.0 or crowd.now < float(_calm_until.get(React.GLANCE, -1.0)):
+		return
+	var flat := to * Vector3(1, 0, 1)
+	if (-transform.basis.z).dot(flat) < sight_cos * flat.length():
+		return
+	if crowd.ray(position + Vector3.UP * EYE, crowd.player_pos + Vector3.UP * 1.5, MASK_SOLID).is_empty():
+		gaze = crowd.player_pos
+		react(React.GLANCE)
 
 
 func _step_aside(to: Vector3) -> void:

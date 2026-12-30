@@ -1,7 +1,8 @@
 class_name Barks
 extends RefCounted
 ## What people say. Lines are keyed by situation; quarter and dye variants are
-## added to the general ones. {dye} and {Dye} stand for the colour being talked about.
+## added to the general ones. {dye} and {Dye} stand for the colour being talked about;
+## write "a {dye}" and it becomes "an" where the colour needs it.
 
 const LINES := {
 	&"chat": [
@@ -133,6 +134,7 @@ const BY_DYE := {
 	},
 }
 
+static var _article: RegEx
 static var _recent: Array[String] = []
 
 
@@ -170,4 +172,8 @@ static func fill(line: String, dye: int) -> String:
 	if not line.contains("{"):
 		return line
 	var n := "plain" if dye == Dye.NONE else (Dye.label(dye) if dye > 0 else "strange")
+	if n.left(1) in "aeiou":
+		if _article == null:
+			_article = RegEx.create_from_string("\\b([Aa]) (?=\\{[Dd]ye\\})")
+		line = _article.sub(line, "$1n ", true)
 	return line.replace("{dye}", n).replace("{Dye}", n.capitalize())
