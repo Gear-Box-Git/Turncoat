@@ -30,5 +30,6 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - A real map of Selvedge for choosing jobs: every house, lane and garden, with the ways in you have found ticked.
 - One page at the end of a job: your time against your best on each washing day, ways in, what is new and the next job. One press tries again.
 - "Start the job again" in the pause menu while playing against the clock.
+- A page with the numbers after measuring this computer, and one button to use the quality that suits it.
 - Text size goes up to 200%, and the arrow keys turn the view, so the city can be played without a mouse.
 - The loading screen keeps moving while a day in the city is built, and leaving the title no longer freezes.

@@ -150,11 +150,16 @@ class Page extends UiScreen:
 		list.add_child(UiKit.button("New game", _slots.bind(true)))
 		if any:
 			list.add_child(UiKit.button("Load a game", _slots.bind(false)))
-		list.add_child(UiKit.button("Settings", func() -> void: open_child(SettingsScreen.new())))
+		list.add_child(UiKit.button("Settings", _settings))
 		list.add_child(UiKit.button("Credits", func() -> void: open_child(Credits.new())))
 		if not OS.has_feature("web"):
 			list.add_child(UiKit.button("Leave the game", leave.emit))
 		_notice.call_deferred()
+
+	func _settings() -> void:
+		var s := SettingsScreen.new()
+		s.from_title = true
+		open_child(s)
 
 	func _notice() -> void:
 		var d := SaveNotice.dialog()

@@ -48,6 +48,10 @@ func _screens() -> Dictionary:
 			r.data = {"day": "Wednesday", "time": 3725.4, "best_before": 3800.0, "improved": {"best": true, "unseen": true, "route": true},
 				"unseen": true, "route": "Through the glasshouse and over the long wall", "delivered": true, "unlocked": [long, long]}
 			return r,
+		"benchmark": func() -> Control:
+			var b := BenchmarkPage.new()
+			b.data = _bench()
+			return b,
 		"map": func() -> Control: return JobMap.new(),
 		"credits": func() -> Control: return Credits.new(),
 		"controller lost": func() -> Control: return ControllerLost.new(),
@@ -66,6 +70,38 @@ func _screens() -> Dictionary:
 		"dialog": func() -> Control: return UiDialog.make(long, long, [[long, Callable()], ["No", Callable()]]),
 		"bind": func() -> Control: return BindDialog.new("jump", 1),
 	}
+
+
+static func _bench() -> Dictionary:
+	var parts: Array = []
+	for n: String in ["Market", "Over the roofs", "Harbour", "Rain", "Lanterns at night", "The Red Dome"]:
+		parts.append({"name": n, "fps_avg": 143.2, "fps_low": 58.7, "worst_ms": 31.0})
+	return {"fps_avg": 120.4, "fps_low": 55.2, "worst_ms": 40.0, "parts": parts, "gpu": "A graphics card with quite a long name, 16 GB", "cpu": "A processor with 16 cores",
+		"width": 2560, "height": 1440, "scale": 1.0, "load_s": 6.4, "suggest_quality": 1, "suggest_scale": 0.8, "saved_to": "benchmark.txt",
+		"suggest_text": "Medium with sharpness at 80% should come closest to 60 frames a second."}
+
+
+func test_benchmark_page_takes_over_what_suits() -> void:
+	var was := [Settings.get_v("quality"), Settings.get_v("render_scale")]
+	var path := Settings.path
+	Settings.path = "user://test_bench_settings.cfg"
+	Settings.set_v("quality", 2)
+	var b: BenchmarkPage = await _open(func() -> Control:
+		var x := BenchmarkPage.new()
+		x.data = _bench()
+		return x, SIZES[0])
+	eq(b._first.text, "Use this quality", "offered first")
+	Settings.set_v("quality", 1)
+	Settings.set_v("render_scale", 0.8)
+	check(b._fits(), "nothing to offer once it is set")
+	await _close()
+	b = await _open(func() -> Control: return BenchmarkPage.new(), SIZES[0])
+	eq(b._first.text, "To the title", "without numbers there is only the way out")
+	await _close()
+	DirAccess.remove_absolute(Settings.path)
+	Settings.path = path
+	Settings.set_v("quality", was[0])
+	Settings.set_v("render_scale", was[1])
 
 
 func _first_run(step: int) -> FirstRun:
