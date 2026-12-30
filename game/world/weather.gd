@@ -147,8 +147,8 @@ func _quality() -> void:
 	env.volumetric_fog_length = 120.0
 	_rain.mesh = _streaks(STREAKS[q])
 	if is_inside_tree():
-		for l: OmniLight3D in get_tree().get_nodes_in_group(&"city_room_lamp"):
-			l.shadow_enabled = q >= 2 and l.position.y < 7.0
+		for l: Light3D in get_tree().get_nodes_in_group(&"city_room_lamp"):
+			l.shadow_enabled = q >= 2
 			l.shadow_blur = 1.5
 		var vp := get_viewport()
 		vp.use_occlusion_culling = true
@@ -226,6 +226,11 @@ func _apply() -> void:
 	_rain_mat.set_shader_parameter(&"lean", 0.05 + 0.3 * wind)
 	_reflect()
 	if is_inside_tree():
+		var day: float = clampf(_now.energy / LOOKS.clear.energy, 0.0, 1.0) * (1.0 - _now.night)
+		for l: Light3D in get_tree().get_nodes_in_group(&"city_day_lamp"):
+			var power: Vector2 = l.get_meta(&"power")
+			l.light_energy = lerpf(power.x, power.y, day)
+			l.visible = l.light_energy > 0.03
 		for l in get_tree().get_nodes_in_group(&"city_lantern"):
 			(l as Light3D).light_energy = _now.night * LANTERN
 			(l as Light3D).visible = _now.night > 0.05
