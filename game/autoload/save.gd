@@ -87,16 +87,25 @@ func save_game() -> bool:
 
 ## Start this slot again. The old file stays on as the backup.
 func wipe() -> void:
+	_drop_ghosts(slot)
 	data = FRESH.duplicate(true)
 	save_game()
 
 
 func erase_slot(s: int) -> void:
+	_drop_ghosts(s)
 	for ext: String in ["", ".bak", ".tmp", ".corrupt", ".newer"]:
 		if FileAccess.file_exists(_path(s) + ext):
 			DirAccess.remove_absolute(_path(s) + ext)
 	if s == slot:
 		data = FRESH.duplicate(true)
+
+
+## The runs kept for time trials (Ghost) belong to the game in the slot.
+func _drop_ghosts(s: int) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.begins_with("ghost_%d_" % s) and f.ends_with(".dat"):
+			DirAccess.remove_absolute(dir.path_join(f))
 
 
 static func count_done(d: Dictionary) -> int:

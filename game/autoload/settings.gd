@@ -31,7 +31,7 @@ const KEEP := ["save_slot", "set_up"] ## not choices, so never put back
 const RANGES := {
 	"difficulty": [0, 2], "quality": [0, 3], "render_scale": [0.5, 1.0], "fov": [55.0, 100.0],
 	"brightness": [0.6, 1.5], "vol_master": [0.0, 1.0], "vol_music": [0.0, 1.0],
-	"vol_sfx": [0.0, 1.0], "vol_voice": [0.0, 1.0], "text_scale": [1.0, 1.6],
+	"vol_sfx": [0.0, 1.0], "vol_voice": [0.0, 1.0], "text_scale": [1.0, 2.0],
 	"colour_filter": [0, 6], "filter_strength": [0.0, 1.0], "shake": [0.0, 1.0],
 	"timing_assist": [0, 2], "look_sens": [0.2, 3.0], "pad_glyphs": [0, 2], "save_slot": [0, 2],
 }

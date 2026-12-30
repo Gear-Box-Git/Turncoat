@@ -165,7 +165,7 @@ func test_off_screen_things_go_to_the_edge() -> void:
 
 
 func test_large_text_fits() -> void:
-	Settings.set_v("text_scale", 1.6)
+	Settings.set_v("text_scale", 2.0)
 	hud = load("res://ui/hud.tscn").instantiate()
 	add_child(hud)
 	Events.objective_changed.emit("The long line across every garden", "Get across before the washing is taken in, and do not let the neighbours see")
@@ -185,7 +185,7 @@ func test_large_text_fits() -> void:
 func test_laundry_signs_all_reachable_and_apart() -> void:
 	var hub: Laundry = load("res://hub/laundry.tscn").instantiate()
 	add_child(hub)
-	for scale: float in [1.0, 1.6]:
+	for scale: float in [1.0, 1.6, 2.0]:
 		Settings.set_v("text_scale", scale)
 		await _frames(6)
 		var seen := {}

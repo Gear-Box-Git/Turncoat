@@ -91,12 +91,16 @@ func test_leaving_during_the_build() -> void:
 		check(Game.city == null, "left after %d frames" % wait)
 	var t := Title.new()
 	add_child(t)
-	check(await _until(func() -> bool: return t.live._at_work()), "the builder starts")
+	check(await _until(func() -> bool: return t.live._builder != null and t.live._builder.at_work()), "the builder starts")
+	var b := t.live._builder
+	var id := b.get_instance_id()
 	var t0 := Time.get_ticks_msec()
 	t.queue_free()
 	await _frames(3)
-	check(Time.get_ticks_msec() - t0 < TitleCity.PATIENCE, "it is waited for, not stuck")
-	check(Game.city == null and TitleCity._stuck.is_empty(), "and thrown away")
+	check(Time.get_ticks_msec() - t0 < 150, "nobody waits for it: %d ms" % (Time.get_ticks_msec() - t0))
+	check(is_instance_valid(b) and b.at_work(), "it is still being built")
+	check(await _until(func() -> bool: return not is_instance_id_valid(id)), "and thrown away when done")
+	check(Game.city == null and not Loading.Builder.busy() and Loading.Builder.stuck.is_empty(), "nothing left")
 
 
 func test_leaving_while_the_city_moves_in() -> void:

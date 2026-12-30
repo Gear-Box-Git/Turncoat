@@ -120,7 +120,8 @@ class Page extends UiScreen:
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = MOUSE_FILTER_IGNORE
 		v.size_flags_horizontal = SIZE_SHRINK_BEGIN
-		v.custom_minimum_size.x = 620
+		var big := UiKit.scale() > 1.3
+		v.custom_minimum_size.x = 1040 if big else 620
 		body.add_child(v)
 		var name_card := UiKit.panel()
 		name_card.mouse_filter = MOUSE_FILTER_IGNORE
@@ -131,7 +132,10 @@ class Page extends UiScreen:
 		n.add_child(UiKit.label("Be whoever the washing says you are", "Sub"))
 		var card := UiKit.panel()
 		v.add_child(card)
-		var list := UiKit.vbox(12)
+		var list := GridContainer.new()
+		list.columns = 2 if big else 1 # six rows of large text would not fit
+		list.add_theme_constant_override("h_separation", 12)
+		list.add_theme_constant_override("v_separation", 12)
 		card.add_child(list)
 		var used := Save.slot_info(Save.slot)
 		if used.used:
@@ -176,7 +180,7 @@ class Page extends UiScreen:
 		Save.use_slot(slot)
 		if fresh:
 			Save.wipe()
-			Game.job_id = ""
-			Game.mode = Game.Mode.STORY
-			Game.day_index = 0
+		Game.job_id = "" # that was another game's
+		Game.mode = Game.Mode.STORY
+		Game.day_index = 0
 		_continue()

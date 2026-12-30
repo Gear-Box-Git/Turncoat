@@ -3,12 +3,11 @@ extends Node3D
 ## The real city behind the title: a clear washing day, people in the streets
 ## and Ilo up on the roofs, seen in a few slow shots.
 ##
-## The build takes over half a second, so it runs on a thread while the menu is
-## already in use. Textures loaded on that thread wait for this one to draw,
-## which would lock up anybody leaving meanwhile, so the shared materials are
-## fetched here first, one a frame. `ready_to_show` fires with the whole thing still outside the
-## scene; call show_city() behind a cover, wait for `shown`, then lift the cover.
-## Nothing here touches the save, and close() may be called at any moment.
+## The build takes over half a second, so a Loading.Builder makes it on a thread
+## while the menu is already in use. `ready_to_show` fires with the whole thing
+## still outside the scene; call show_city() behind a cover, wait for `shown`,
+## then lift the cover. Nothing here touches the save, and close() may be called
+## at any moment: it never waits for the build.
 
 signal ready_to_show
 signal shown
@@ -18,8 +17,6 @@ const DAY := {"index": 0, "wash": [Dye.YELLOW, Dye.RED, Dye.BLUE], "weather": "c
 const SHOT_TIME := 18.0
 const PEOPLE := 34
 const NEAR := 42.0 ## people are only put this close to what a shot looks at
-const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water"]
-const PATIENCE := 8000 ## ms to wait for the builder when leaving
 const SETTLE := 4 ## frames drawn behind the cover, so that the first look is smooth
 
 ## from, to: the camera's slow way. look: what it keeps in view. The left third
@@ -40,10 +37,8 @@ var crowd: Crowd
 var cam: Camera3D
 var ilo: HubFigure
 var shot := 0
-static var _stuck: Array[Thread] = [] ## builders that never came back; kept so that they are not freed while running
 
-var _thread: Thread
-var _warm := -1 ## next of MATERIALS to fetch
+var _builder: Loading.Builder
 var _t := 0.0
 var _asked := false
 var _live := false
@@ -57,37 +52,24 @@ static func wanted() -> bool:
 
 
 func start() -> void:
-	if _warm < 0:
-		_warm = 0
+	if _builder == null and city == null:
+		_builder = Loading.Builder.begin(maker, DAY)
+		_builder.finished.connect(_built)
 
 
 ## From start() until the city is made or has failed.
 func building() -> bool:
-	return _warm >= 0 and (_warm <= MATERIALS.size() or _at_work())
+	return _builder != null
 
 
-func _at_work() -> bool:
-	return _thread != null and _thread.is_started()
-
-
-func _prepare() -> void:
-	if _warm < MATERIALS.size():
-		CityMaterials.get_mat(MATERIALS[_warm])
-	else:
-		_thread = Thread.new()
-		_thread.start(maker.bind(DAY))
-	_warm += 1
+func _built() -> void:
+	city = _builder.take() as City
+	_builder = null
+	if city != null:
+		ready_to_show.emit()
 
 
 func _process(dt: float) -> void:
-	if _warm >= 0 and _warm <= MATERIALS.size():
-		_prepare()
-		return
-	if _at_work() and not _thread.is_alive():
-		var made: Variant = _thread.wait_to_finish()
-		if made is City:
-			city = made
-			ready_to_show.emit()
 	if not _live:
 		return
 	_t += dt
@@ -176,22 +158,12 @@ func _exit_tree() -> void:
 	close()
 
 
-## Safe while the city is still being built: waits for it, then throws it away.
 func close() -> void:
 	_live = false
-	if _at_work():
-		var t0 := Time.get_ticks_msec()
-		while _thread.is_alive() and Time.get_ticks_msec() - t0 < PATIENCE:
-			RenderingServer.force_sync()
-			OS.delay_msec(1)
-		if _thread.is_alive():
-			push_warning("TitleCity: the builder did not finish in time")
-			_stuck.append(_thread)
-		else:
-			var made: Variant = _thread.wait_to_finish()
-			if made is Node:
-				made.free()
-		_thread = null
+	if _builder != null:
+		_builder.finished.disconnect(_built)
+		_builder.abandon()
+		_builder = null
 	if city != null and is_instance_valid(city) and city.get_parent() == null:
 		city.free()
 		city = null

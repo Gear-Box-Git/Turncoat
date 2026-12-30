@@ -79,8 +79,12 @@ func _build() -> void:
 	day = PracticeYard.DAY if practice else def.days[i]
 	Game.wind = day.wind
 	await _step(0.2)
-	city = City.build({"index": i, "wash": day.wet, "weather": str(day.weather).to_lower(), "wind": day.wind,
-		"job": def.get("id", ""), "backdrop": not cfg.get("light", false)})
+	var plan := {"index": i, "wash": day.wet, "weather": str(day.weather).to_lower(), "wind": day.wind,
+		"job": def.get("id", ""), "backdrop": not cfg.get("light", false)}
+	if cfg.get("light", false):
+		city = City.build(plan)
+	else: # beside the loading cloth; dropped if this scene goes first
+		city = await Loading.city(plan, self)
 	add_child(city)
 	await _step(0.55)
 	player = Player.new()
@@ -194,8 +198,6 @@ func _physics_process(dt: float) -> void:
 		return
 	Game.raining = city.weather.is_raining()
 	_age += dt
-	if yard != null:
-		return
 	if cfg.has("view") and rig != null:
 		rig.set_physics_process(false)
 		rig.set_process(false)

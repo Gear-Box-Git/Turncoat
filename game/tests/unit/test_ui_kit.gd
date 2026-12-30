@@ -124,7 +124,7 @@ func test_hud_shows_what_is_left() -> void:
 	await _frames(2)
 	eq(h._items.flask.count.text, "0", "used")
 	check(not h._items.flask.icon.full, "and drawn empty")
-	for scale: float in [1.0, 1.6]:
+	for scale: float in [1.0, 1.6, 2.0]:
 		Settings.set_v("text_scale", scale)
 		await _frames(4)
 		check(hud.root.get_global_rect().encloses(h.get_global_rect()), "on the page x%.1f" % scale)

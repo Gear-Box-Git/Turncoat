@@ -3,7 +3,7 @@ extends TestCase
 ## is cut short, and every control can be reached by arrow keys alone.
 
 const SIZES := [Vector2i(1920, 1080), Vector2i(2520, 1080), Vector2i(1920, 1200)]
-const SCALES := [1.0, 1.3, 1.6]
+const SCALES := [1.0, 1.3, 1.6, 2.0]
 
 var _keep: Dictionary
 var _view: SubViewport
@@ -105,6 +105,10 @@ func test_nothing_overflows() -> void:
 						for i in 3:
 							await get_tree().process_frame
 						_inside(c, Rect2(Vector2.ZERO, size), "settings %d %s x%.1f" % [t, size, scale])
+				if c is Timetable:
+					var at := _view.gui_get_focus_owner().get_global_rect()
+					for s: UiScroll in c.find_children("*", "UiScroll", true, false):
+						check(s.get_global_rect().grow(1.5).encloses(at), "%s %s x%.1f: the selected day is cut off, %s in %s" % [k, size, scale, at, s.get_global_rect()])
 				await _close()
 
 
@@ -123,6 +127,8 @@ func _inside(c: Control, room: Rect2, where: String) -> void:
 		check(room.grow(1.5).encloses(r), "%s: %s %s leaves %s" % [where, _name(c), r, room])
 		var m := c.get_combined_minimum_size()
 		check(c.size.x + 1.0 >= m.x and c.size.y + 1.0 >= m.y, "%s: %s is squeezed, %s < %s" % [where, _name(c), c.size, m])
+	if c is UiScroll and c.overflows():
+		check(c.size.y >= 300.0, "%s: only %d high to read in" % [where, c.size.y])
 	if c is Label and c.text != "":
 		check(c.get_visible_line_count() >= c.get_line_count(), "%s: %s is cut short" % [where, _name(c)])
 	for k in c.get_children():
@@ -137,7 +143,7 @@ func _name(c: Control) -> String:
 
 func test_arrow_keys_reach_everything() -> void:
 	var all := _screens()
-	for scale: float in [1.0, 1.6]:
+	for scale: float in [1.0, 2.0]:
 		Settings.set_v("text_scale", scale)
 		for k: String in all:
 			if k in ["boot", "bind"]:
