@@ -14,6 +14,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - The practice yard says which key to press and points to the nearest place to try each move.
 - The first time you are caught, turn a new colour or could use the flask, one line says what to do. Signs never double up, and never point to cloth that would give you away.
 - Windows in narrow, shaded streets are dark by day instead of pale grey. Lit rooms still glow at night.
+- Clear days have whiter sunlight, so pale houses look white instead of yellow. Shadows have crisper edges, and stone ledges look like stone.
 
 ### Fixed
 - Stone no longer shows through the lowest row of tiles on pitched roofs.
