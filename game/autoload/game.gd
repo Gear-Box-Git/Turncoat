@@ -31,3 +31,11 @@ func tune(key: String) -> float:
 func goto_scene(path: String) -> void:
 	get_tree().paused = false
 	get_tree().change_scene_to_file.call_deferred(path)
+
+
+## Godot 4.7.2 never closes if low-priority work, such as pipelines being compiled,
+## is still queued when it shuts its threads down: a thread that has looked and gone
+## back to sleep is not asked again (WorkerThreadPool::exit_languages_threads). The
+## queue keeps its order, so once a task of our own has run, nothing older waits.
+func _exit_tree() -> void:
+	WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(OS.delay_msec.bind(0), false, "Last before closing"))

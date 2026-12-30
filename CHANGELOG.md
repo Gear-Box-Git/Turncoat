@@ -42,4 +42,5 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - The job map lists each way in, letters and rewards, and Oda has advice for every job.
 - Menus on a gamepad: a steady stick, held directions repeat, and the right stick scrolls.
 - A job pauses when you switch to another window.
+- The game no longer hangs now and then while closing.
 - Saves look after themselves: two running copies cannot overwrite each other, a file that cannot be opened is put aside, and the game says so whenever something had to be rescued.
