@@ -44,6 +44,7 @@ func _main() -> void:
 			idx += 1
 			if idx % int(shard[1]) != int(shard[0]):
 				continue
+			_clean()
 			var t: TestCase = script.new()
 			root.add_child(t)
 			var t0 := Time.get_ticks_msec()
@@ -63,3 +64,14 @@ func _main() -> void:
 			await process_frame
 	print("\n", passed, " passed, ", failed, " failed")
 	quit(1 if failed > 0 or passed == 0 else 0)
+
+
+## Shared state from one test must not reach the next.
+func _clean() -> void:
+	var game := root.get_node("Game")
+	for k: String in ["player", "city", "mission"]:
+		game.set(k, null)
+	game.set("raining", false)
+	game.set("suspicion", Suspicion.new())
+	Engine.time_scale = 1.0
+	paused = false

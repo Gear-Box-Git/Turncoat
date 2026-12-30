@@ -1,0 +1,37 @@
+class_name Boot
+extends UiScreen
+## First scene. Saves and settings are already read by now; this only picks up
+## anything that went wrong with them and hands over to the title.
+
+const NEXT := "res://ui/title.tscn"
+
+var auto := true
+
+
+func build() -> void:
+	can_back = false
+	var bg := ColorRect.new()
+	bg.color = UiKit.NAVY
+	bg.set_anchors_preset(PRESET_FULL_RECT)
+	add_child(bg)
+	move_child(bg, 0)
+	var mid := UiKit.vbox(24)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	body.add_child(mid)
+	var l := UiKit.label("Turncoat", "Huge")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mid.add_child(l)
+	var bar := DyeSwatch.new(Dye.RED, Vector2(520, 40))
+	bar.size_flags_horizontal = SIZE_SHRINK_CENTER
+	bar.ragged = 5.0
+	mid.add_child(bar)
+	if DisplayServer.get_name() != "headless":
+		var t := create_tween()
+		t.tween_method(func(v: float) -> void: bar.turning(Dye.RED, Dye.PURPLE, v), 0.0, 1.0, 0.7)
+		await t.finished
+	if auto and get_tree().current_scene == self:
+		get_tree().change_scene_to_file.call_deferred(NEXT)
+
+
+func first() -> Control:
+	return null

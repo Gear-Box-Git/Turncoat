@@ -1,0 +1,226 @@
+class_name SettingsScreen
+extends UiScreen
+## Every setting, in five tabs. Changes apply at once and are saved on leaving.
+
+const TABS := ["Game", "Picture", "Sound", "Controls", "Accessibility"]
+const FILTERS := [[0, "Off"], [1, "Adjust: red-weak"], [2, "Adjust: green-weak"], [3, "Adjust: blue-weak"],
+	[4, "Preview: red-blind"], [5, "Preview: green-blind"], [6, "Preview: blue-blind"]]
+const HOLD := [[true, "Hold"], [false, "Toggle"]]
+
+var tab := 0
+var _tabs: Array[Button] = []
+var _scroll: UiScroll
+var _list: VBoxContainer
+var _help_title: Label
+var _help: Label
+var _swatches: Control
+
+
+func _init() -> void:
+	scrim = 0.78
+
+
+func build() -> void:
+	var v := UiKit.vbox(18)
+	body.add_child(v)
+	var bar := UiKit.hbox(8)
+	v.add_child(bar)
+	bar.add_child(KeyCap.new("ui_prev"))
+	for i in TABS.size():
+		var b := UiKit.button(TABS[i], show_tab.bind(i), "Tab")
+		b.autowrap_mode = TextServer.AUTOWRAP_OFF
+		bar.add_child(b)
+		_tabs.append(b)
+	bar.add_child(KeyCap.new("ui_next"))
+	var h := UiKit.hbox(24)
+	v.add_child(UiKit.grow(h))
+	var left := UiKit.panel()
+	left.size_flags_stretch_ratio = 2.1
+	h.add_child(UiKit.grow(left))
+	_scroll = UiKit.scroll()
+	left.add_child(_scroll)
+	_list = UiKit.vbox(10)
+	_scroll.add_child(UiKit.grow(_list, true, false))
+	var right := UiKit.panel()
+	h.add_child(UiKit.grow(right))
+	var rs := UiKit.scroll()
+	right.add_child(rs)
+	var rv := UiKit.vbox(16)
+	rs.add_child(UiKit.grow(rv, true, false))
+	_help_title = UiKit.label("", "Head")
+	_help = UiKit.label("")
+	rv.add_child(_help_title)
+	rv.add_child(_help)
+	_swatches = _make_swatches()
+	rv.add_child(_swatches)
+	v.add_child(footer([["ui_accept", "Change"], ["ui_cancel", "Done"]]))
+	show_tab(0)
+
+
+func first() -> Control:
+	for c in _list.get_children():
+		if c is Control and c.focus_mode == FOCUS_ALL:
+			return c
+		if c is HBoxContainer and c.get_child_count() > 1:
+			return c.get_child(1)
+	return _tabs[tab]
+
+
+func _unhandled_input(e: InputEvent) -> void:
+	if child == null and is_visible_in_tree():
+		var d := 0
+		if e is InputEventKey and e.pressed and not e.echo:
+			d = -1 if e.physical_keycode == KEY_Q else (1 if e.physical_keycode == KEY_E else 0)
+		elif e is InputEventJoypadButton and e.pressed:
+			d = -1 if e.button_index == JOY_BUTTON_LEFT_SHOULDER else (1 if e.button_index == JOY_BUTTON_RIGHT_SHOULDER else 0)
+		if d != 0:
+			show_tab(posmod(tab + d, TABS.size()))
+			first().grab_focus()
+			get_viewport().set_input_as_handled()
+			return
+	super._unhandled_input(e)
+
+
+func back() -> void:
+	Settings.save_file()
+	super.back()
+
+
+func show_tab(i: int) -> void:
+	tab = i
+	for k in _tabs.size():
+		_tabs[k].set_meta("normal", "TabOn" if k == i else "Tab")
+		if not _tabs[k].has_focus():
+			_tabs[k].theme_type_variation = _tabs[k].get_meta("normal")
+	for c in _list.get_children():
+		_list.remove_child(c)
+		c.queue_free()
+	_scroll.scroll_vertical = 0
+	match i:
+		0: _game()
+		1: _picture()
+		2: _sound()
+		3: _controls()
+		4: _access()
+	_list.add_child(UiKit.button("Put this page back to normal", _reset_tab))
+	_about(TABS[i], ["How the game plays.", "Window and picture quality.", "How loud each thing is.",
+		"Pick a box, then press the new key or button. A clash is always asked about, never made silently.",
+		"Everything here can be changed at any time, also in the middle of a job."][i])
+	_swatches.visible = i == 4
+
+
+func _about(t: String, h: String) -> void:
+	_help_title.text = t
+	_help.text = h
+
+
+func _add(key: String, r: OptionRow) -> void:
+	r.set_meta("key", key)
+	r.value_changed.connect(func(v: Variant) -> void: Settings.set_v(key, v))
+	r.focus_entered.connect(func() -> void: _about(r.title, r.help))
+	_list.add_child(r)
+
+
+func _choice(key: String, t: String, h: String, opts: Array) -> void:
+	_add(key, OptionRow.choice(t, h, opts, Settings.get_v(key)))
+
+
+func _toggle(key: String, t: String, h: String) -> void:
+	_add(key, OptionRow.toggle(t, h, Settings.get_v(key)))
+
+
+func _slide(key: String, t: String, h: String, step: float, unit := "%") -> void:
+	var r: Array = Settings.RANGES[key]
+	_add(key, OptionRow.slider(t, h, r[0], r[1], step, unit, Settings.get_v(key)))
+
+
+func _game() -> void:
+	_choice("difficulty", "Difficulty", "Gentle: cloth stays wet longer and wardens are slower. Standard: as designed. Sharp: quicker eyes, shorter dye.",
+		[[0, "Gentle"], [1, "Standard"], [2, "Sharp"]])
+	_choice("hold_run", "Run", "Hold the run button, or press once to start and again to stop.", HOLD)
+	_choice("hold_slide", "Slide", "Hold the slide button, or press once to start and again to stop.", HOLD)
+	_slide("look_sens", "Look speed", "How fast the view turns.", 0.1)
+	_toggle("invert_y", "Turn up and down around", "Pushing up looks down.")
+	_toggle("vibration", "Vibration", "The controller shakes on landings and when somebody shouts.")
+	_toggle("hud_labels", "Labels in the world", "The small signs with a line to what they mean. Warnings always show.")
+
+
+func _picture() -> void:
+	_toggle("fullscreen", "Full screen", "Use the whole screen.")
+	_toggle("vsync", "Wait for the screen", "Stops the picture tearing. Off can feel a little quicker.")
+	_choice("quality", "Quality", "Shadows and smooth edges. Lower it if the game stutters.",
+		[[0, "Low"], [1, "Medium"], [2, "High"], [3, "Very high"]])
+	_slide("render_scale", "Sharpness", "Draws the city smaller and stretches it. The text stays sharp.", 0.05)
+	_slide("fov", "Width of view", "How much you see to the sides.", 5.0, "°")
+	_slide("brightness", "Brightness", "Set it so that you can still tell the dark coats apart in the shade.", 0.05)
+	_slide("shake", "Camera shake", "0% keeps the camera still on landings.", 0.1)
+
+
+func _sound() -> void:
+	_slide("vol_master", "Everything", "All sound.", 0.05)
+	_slide("vol_music", "Music", "", 0.05)
+	_slide("vol_sfx", "Sounds", "Steps, cloth, rain and the city.", 0.05)
+	_slide("vol_voice", "Voices", "What people say, whisper and shout.", 0.05)
+	_toggle("subtitles", "Subtitles", "Who speaks, what they say, and an arrow when they are out of view.")
+
+
+func _access() -> void:
+	_slide("text_scale", "Text size", "Makes every word in the game bigger.", 0.1)
+	_toggle("subtitles", "Subtitles", "Who speaks, what they say, and an arrow when they are out of view.")
+	_toggle("patterns_boost", "Bold patterns", "Every dye has its own pattern. This makes them strong enough to read without the colour.")
+	_choice("colour_filter", "Colour filter", "Adjust shifts colours you may mix up further apart. Preview shows roughly what somebody with that sight sees.", FILTERS)
+	_slide("filter_strength", "Filter strength", "How much the filter changes the picture.", 0.1)
+	_choice("timing_assist", "Timing help", "More time to press for jumps, catches and wet-on-wet mixes.",
+		[[0, "Off"], [1, "Some"], [2, "Plenty"]])
+	_choice("hold_run", "Run", "Hold the run button, or press once to start and again to stop.", HOLD)
+	_choice("hold_slide", "Slide", "Hold the slide button, or press once to start and again to stop.", HOLD)
+	_slide("shake", "Camera shake", "0% keeps the camera still on landings.", 0.1)
+
+
+func _controls() -> void:
+	_choice("pad_glyphs", "Button names", "Which controller the prompts are drawn for.",
+		[[0, "Automatic"], [1, "Xbox"], [2, "PlayStation"]])
+	var group := ""
+	for r: Array in Bindings.LIST:
+		if r[4] != group:
+			group = r[4]
+			_list.add_child(UiKit.label(group, "Gold"))
+		var h := UiKit.hbox(12)
+		var l := UiKit.label(r[1], "Strong")
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.size_flags_stretch_ratio = 1.3
+		h.add_child(l)
+		for dev in 2:
+			var b := BindButton.new(r[0], dev)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.pressed.connect(_rebind.bind(r[0], dev))
+			b.focus_entered.connect(_about.bind(r[1], "For the controller." if dev == Bindings.PAD else "For the keyboard and mouse."))
+			h.add_child(b)
+		_list.add_child(h)
+
+
+func _rebind(action: String, dev: int) -> void:
+	open_child(BindDialog.new(action, dev), false)
+
+
+func _reset_tab() -> void:
+	if tab == 3:
+		Settings.reset_all(["bindings", "pad_glyphs"])
+	else:
+		var keys: Array = []
+		for c in _list.get_children():
+			if c.has_meta("key"):
+				keys.append(c.get_meta("key"))
+		Settings.reset_all(keys)
+	show_tab(tab)
+	refocus.call_deferred()
+
+
+func _make_swatches() -> Control:
+	var v := UiKit.vbox(10)
+	for d: int in Dye.ALL:
+		var h := UiKit.hbox(16)
+		h.add_child(DyeSwatch.new(d, Vector2(150, 40)))
+		h.add_child(UiKit.label(UiKit.cap(Dye.label(d)), "Strong", false))
+		v.add_child(h)
+	return v
