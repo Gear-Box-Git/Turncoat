@@ -22,9 +22,9 @@ func test_sights_are_noted_from_above() -> void:
 	p.bot.peer = p.runner.place(hatch.at) + Vector3.UP * 0.8
 	await seconds(1.5)
 	check(p.runner.noted.is_empty(), "not from the street")
+	p.bot.peer = Vector3(0, 20, 0)
 	await _still(p, Vector3(36.0, 7.7, 42.0))
 	check(p.runner.scout.can_see(p.player.global_position + Vector3.UP * 1.6, hatch), "in view")
-	p.bot.peer = Vector3(0, 20, 0)
 	await seconds(1.5)
 	check(p.runner.noted.is_empty(), "not by looking elsewhere")
 	p.bot.peer = p.runner.place(hatch.at) + Vector3.UP * 0.8
