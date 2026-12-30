@@ -34,6 +34,7 @@ var _rain_mat: ShaderMaterial
 var _look_in := 0.0
 var _inside := -1.0 ## 0 outdoors .. 1 in a room; below 0 until first known
 var _inside_to := 0.0
+var _high := false ## the camera looks down on the streets
 
 
 func setup(day: Dictionary) -> void:
@@ -134,7 +135,8 @@ func _quality() -> void:
 	var l := Quality.now()
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if l.splits == 2 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = l.reach
+	sun.directional_shadow_max_distance = l.roofs if _high else l.reach
+	sun.directional_shadow_fade_start = 0.8 if l.ssao else 0.65
 	sun.light_angular_distance = 0.6 if l.ultra else 0.0 # edges that soften with distance cost a second set of samples
 	sun.directional_shadow_blend_splits = l.splits > 2
 	env.ssao_enabled = l.ssao
@@ -155,6 +157,7 @@ func _quality() -> void:
 	env.volumetric_fog_density = 0.002
 	env.volumetric_fog_length = 120.0
 	_rain.mesh = _streaks(l.streaks)
+	CityMaterials.set_env("corners", 0.0 if l.ssao else 1.0)
 	CityMaterials.set_env("rings", 1.0 if l.rings else 0.0)
 	if is_inside_tree():
 		for lamp: Light3D in get_tree().get_nodes_in_group(&"city_room_lamp"):
@@ -182,6 +185,10 @@ func _process(dt: float) -> void:
 		var cam := get_viewport().get_camera_3d()
 		var room := cam != null and Game.city is City and (Game.city as City).indoors(cam.global_position)
 		_inside_to = 1.0 if room else 0.0
+		var up := cam != null and cam.global_position.y > Quality.HIGH_UP - (2.0 if _high else 0.0)
+		if up != _high:
+			_high = up
+			sun.directional_shadow_max_distance = Quality.now().roofs if up else Quality.now().reach
 		_rain.visible = _now.rain > 0.01 and not room
 	if _inside != _inside_to:
 		# eyes take a moment to get used to a room; the open sky does not light it

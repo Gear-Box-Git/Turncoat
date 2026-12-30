@@ -5,20 +5,21 @@ extends RefCounted
 ## card like a GTX 1660, 3 very high for faster ones.
 
 const LEVELS := [
-	{"splits": 2, "reach": 40.0, "atlas": 2048, "soft": RenderingServer.SHADOW_QUALITY_HARD, "lamps": 0,
+	{"splits": 2, "reach": 40.0, "roofs": 80.0, "atlas": 2048, "soft": RenderingServer.SHADOW_QUALITY_HARD, "lamps": 0,
 		"msaa": Viewport.MSAA_DISABLED, "ssaa": Viewport.SCREEN_SPACE_AA_FXAA, "aniso": Viewport.ANISOTROPY_2X, "lod": 5.0,
 		"ssao": false, "glow": false, "ssr": 0, "ultra": false, "streaks": 1600, "rings": false},
-	{"splits": 2, "reach": 60.0, "atlas": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "lamps": 0,
+	{"splits": 2, "reach": 60.0, "roofs": 110.0, "atlas": 2048, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "lamps": 0,
 		"msaa": Viewport.MSAA_DISABLED, "ssaa": Viewport.SCREEN_SPACE_AA_FXAA, "aniso": Viewport.ANISOTROPY_4X, "lod": 3.0,
 		"ssao": false, "glow": false, "ssr": 0, "ultra": false, "streaks": 2400, "rings": false},
-	{"splits": 4, "reach": 110.0, "atlas": 4096, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "lamps": 2048,
+	{"splits": 4, "reach": 110.0, "roofs": 110.0, "atlas": 4096, "soft": RenderingServer.SHADOW_QUALITY_SOFT_LOW, "lamps": 2048,
 		"msaa": Viewport.MSAA_2X, "ssaa": Viewport.SCREEN_SPACE_AA_DISABLED, "aniso": Viewport.ANISOTROPY_8X, "lod": 1.5,
 		"ssao": true, "glow": true, "ssr": 28, "ultra": false, "streaks": 5200, "rings": true},
-	{"splits": 4, "reach": 160.0, "atlas": 6144, "soft": RenderingServer.SHADOW_QUALITY_SOFT_HIGH, "lamps": 4096,
+	{"splits": 4, "reach": 160.0, "roofs": 160.0, "atlas": 6144, "soft": RenderingServer.SHADOW_QUALITY_SOFT_HIGH, "lamps": 4096,
 		"msaa": Viewport.MSAA_4X, "ssaa": Viewport.SCREEN_SPACE_AA_DISABLED, "aniso": Viewport.ANISOTROPY_8X, "lod": 1.0,
 		"ssao": true, "glow": true, "ssr": 64, "ultra": true, "streaks": 8000, "rings": true},
 ]
 const NAMES := ["Low", "Medium", "High", "Very high"]
+const HIGH_UP := 8.0 ## metres above the street from where `roofs` is the reach of the sun's shadows, not `reach`
 ## A frame's work on the graphics card against level 2. Paper figures; see docs/PERFORMANCE.md.
 const COST := [0.35, 0.45, 1.0, 1.9]
 const TARGET_MS := 1000.0 / 60.0

@@ -41,6 +41,7 @@ void fragment() {
 			// trodden dirt lies in the joints and along the walls (alpha = nearness)
 			float d = smoothstep(0.35, 0.8, texture(t_noise, wpos.xz / 5.0).g * 0.6 + tint.a * 0.6);
 			o.col = mix(o.col, vec3(0.20, 0.155, 0.105), d * 0.5);
+			o.col *= 1.0 - 0.35 * corners * smoothstep(0.35, 1.0, tint.a);
 		}
 	} else if (layer == L_TILEFAR) {
 		o = tile_surf(UV, floor(UV / TILE), vec3(0.48, 0.17, 0.075), pat, tint.a, 1.0);

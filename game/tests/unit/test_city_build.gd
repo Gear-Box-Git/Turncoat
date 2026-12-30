@@ -126,3 +126,18 @@ func test_cloth_visual_wakes_and_drops() -> void:
 		v._process(1.0 / 60.0)
 	check(v._down, "a cut line lets it fall")
 	c.queue_free()
+
+
+func test_every_thing_in_a_job_can_be_seen() -> void:
+	var known := CityKit.names()
+	var seen := 0
+	for d: Dictionary in MissionDef.all():
+		for t: Dictionary in d.get("things", []):
+			var look := str(t.get("look", ""))
+			if look == "" or look == "brick": # nothing to show, or made by KitNode itself
+				continue
+			seen += 1
+			check(StringName(look) in known, "%s: '%s' looks like '%s', which is not in the kit" % [d.id, t.id, look])
+	check(seen > 10, "found only %d things" % seen)
+	for piece: String in ["basket", "crate"]: # what the runner's hands and the crane hold when a job names nothing
+		check(StringName(piece) in known, piece)

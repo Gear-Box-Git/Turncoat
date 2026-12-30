@@ -104,6 +104,7 @@ func _build() -> void:
 	mark.call("graph")
 	fx = DyeFx.new()
 	add_child(fx)
+	add_child(FootShadows.new())
 	weather = Weather.new()
 	weather.setup(day)
 	add_child(weather)

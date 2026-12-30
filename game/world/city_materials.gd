@@ -6,7 +6,7 @@ const TEX := "res://assets/city/tex/"
 const SH := "res://world/shaders/"
 
 static var _all := {} ## StringName -> ShaderMaterial
-static var _env := {"wetness": 0.0, "rain": 0.0, "night": 0.0, "wind": 0.3, "boost": 0.0, "rings": 1.0}
+static var _env := {"wetness": 0.0, "rain": 0.0, "night": 0.0, "wind": 0.3, "boost": 0.0, "rings": 1.0, "corners": 0.0}
 
 
 static func get_mat(n: StringName) -> ShaderMaterial:
@@ -14,10 +14,10 @@ static func get_mat(n: StringName) -> ShaderMaterial:
 		return _all[n]
 	var m := ShaderMaterial.new()
 	var file := {&"city": "city", &"kit": "kit", &"tiles": "tiles", &"tiles_far": "tiles", &"foliage": "foliage",
-		&"glass": "glass", &"water": "water", &"cloth": "cloth", &"contact": "contact", &"eye": "eye"}[n] as String
+		&"glass": "glass", &"water": "water", &"cloth": "cloth", &"contact": "contact", &"eye": "eye", &"foot": "foot"}[n] as String
 	m.shader = load(SH + file + ".gdshader")
 	match n:
-		&"contact", &"eye":
+		&"contact", &"eye", &"foot":
 			pass
 		&"foliage":
 			m.set_shader_parameter(&"t_leaf", load(TEX + "foliage.png"))
@@ -36,7 +36,8 @@ static func get_mat(n: StringName) -> ShaderMaterial:
 	return m
 
 
-## Weather and time of day: wetness, rain, night (0..1) and wind (0..1); boost, the bold patterns; rings, those where drops land.
+## Weather and time of day: wetness, rain, night (0..1) and wind (0..1); boost, the bold patterns; rings, those where drops land;
+## corners, painted dark corners for the levels without SSAO.
 static func set_env(key: String, v: float) -> void:
 	_env[key] = v
 	for n: StringName in _all:

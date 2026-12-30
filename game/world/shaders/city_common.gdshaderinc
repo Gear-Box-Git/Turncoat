@@ -9,6 +9,7 @@ uniform float wetness = 0.0;
 uniform float rain = 0.0;
 uniform float night = 0.0;
 uniform float boost = 0.0;
+uniform float corners = 0.0; // 1 at those levels: corners are painted dark, as they have no SSAO
 uniform float rings = 1.0; // 0 at the two lower quality levels
 
 const int L_PLASTER = 0, L_BRICK = 1, L_STONE = 2, L_COBBLE = 3, L_CLAY = 4, L_SLATE = 5, L_PAINT = 7, L_BRASS = 10, L_IRON = 11, L_SCREED = 13, L_FLAGS = 14;
@@ -61,6 +62,9 @@ Surf wall_surf(vec2 uv, vec3 tint, float wear, float seed) {
 	p.col *= 1.0 - streak * vec3(0.30, 0.34, 0.38);
 	p.col *= mix(vec3(1.0), vec3(0.66, 0.60, 0.52), low * smoothstep(0.25, 0.7, n.g));
 	p.col *= mix(0.84, 1.1, n.r);
+	float ledge = max(smoothstep(0.55, 0.0, uv.y), smoothstep(0.86, 1.0, under) * 0.5);
+	p.ao *= 1.0 - 0.45 * corners * ledge;
+	p.col *= 1.0 - 0.28 * corners * ledge;
 	p.col = mix(p.col, p.col * vec3(1.05, 0.98, 0.88), n.g);
 	// hairline cracks run out from every bare patch
 	float near = smoothstep(t - 0.16, t - 0.02, m);

@@ -89,10 +89,7 @@ func _build() -> void:
 	add_child(crowd)
 	crowd.setup(city.streets, city.spots(), city.flows(), 7)
 	crowd.spawner.recycling = false
-	crowd.spawner.populate(0, WARDENS)
-	for place: Array in CROWD:
-		for i: int in place[2]:
-			_add_person(place[0], place[1], i)
+	populate(crowd, city)
 	await _step(0.8)
 	if not cold:
 		await city.warm_up()
@@ -118,16 +115,19 @@ func _step(f: float) -> void:
 	await get_tree().physics_frame
 
 
-func _add_person(middle: Vector3, spread: float, i: int) -> void:
-	var node := city.streets.random_street_node(crowd.rng, middle, spread)
-	if node < 0:
-		return
-	var at: Vector3 = city.streets.pos[node]
-	var n := crowd.spawner.add_folk(at, Quarter.at(at))
-	if i % 4 == 0:
-		var s := crowd.spawner.free_spot(n)
-		if s != null and s.pos.distance_to(middle) < spread:
-			n.take_spot(s, true)
+static func populate(who: Crowd, where: City) -> void:
+	who.spawner.populate(0, WARDENS)
+	for place: Array in CROWD:
+		for i: int in place[2]:
+			var node := where.streets.random_street_node(who.rng, place[0], place[1])
+			if node < 0:
+				continue
+			var at: Vector3 = where.streets.pos[node]
+			var n := who.spawner.add_folk(at, Quarter.at(at))
+			if i % 4 == 0:
+				var s := who.spawner.free_spot(n)
+				if s != null and s.pos.distance_to(place[0]) < place[1]:
+					n.take_spot(s, true)
 
 
 func _process(dt: float) -> void:
