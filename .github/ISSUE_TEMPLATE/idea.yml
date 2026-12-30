@@ -1,0 +1,13 @@
+name: Idea or feedback
+description: Something to add, change or balance
+labels: [enhancement, needs triage]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: What would make the game better
+      description: Say what you were trying to do when you thought of it.
+    validations: { required: true }
+  - type: input
+    id: req
+    attributes: { label: Requirement, placeholder: An ID from docs/REQUIREMENTS.md if one fits }
