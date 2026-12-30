@@ -58,6 +58,7 @@ var scripted: NpcScript
 var _think_in := 0.0
 var _think_dt := 0.0
 var _nudge := Vector3.ZERO
+var _strayed := false ## pushed off the line to the next corner; only then can a wall be in the way
 var _blocked := false
 var _ground := NAN
 var _skirt := Vector3.ZERO ## side chosen to get round something
@@ -200,6 +201,7 @@ func move(dt: float) -> void:
 			if path_nodes[leg] >= 0:
 				on_roof = graph.roof[path_nodes[leg]] == 1
 			leg += 1
+			_strayed = d > 0.7
 			moving = walking()
 			if not moving:
 				arrived()
@@ -397,7 +399,9 @@ func _probe() -> void:
 ## No step goes through a house wall, whatever pushes and however far off the
 ## player is: along the wall instead, which runs along x or z.
 func _outside(was: Vector3, to: Vector3) -> Vector3:
-	if on_roof or not crowd.walled(to) or crowd.walled(was):
+	if _nudge != Vector3.ZERO:
+		_strayed = true
+	if not _strayed or on_roof or not crowd.walled(to) or crowd.walled(was):
 		return to
 	var along_x := Vector3(to.x, to.y, was.z)
 	if not crowd.walled(along_x):
