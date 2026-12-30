@@ -1,0 +1,152 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
+// Hanging cloth. mode 0 sheet on a line, 1 banner on a wall, 2 awning canvas.
+#include "patterns.gdshaderinc"
+
+uniform sampler2D t_noise : repeat_enable, filter_linear_mipmap;
+uniform sampler2DArray t_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2DArray t_surface : repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D sim_tex : filter_linear, repeat_disable;
+uniform float sim_mix = 0.0;
+uniform vec2 size = vec2(3.0, 2.6);
+uniform int mode = 0;
+uniform int dye = 1;
+uniform float wet = 0.0;
+uniform float seed = 0.0;
+uniform float wind = 0.3;
+uniform bool striped = false;
+uniform vec2 swing = vec2(0.0);
+uniform vec3 rope = vec3(0.0); // height of the line at the left edge, middle and right edge
+uniform vec3 part = vec3(0.5, 0.5, 0.0);
+varying float v_fold;
+varying vec3 wpos;
+
+float n3(float x, float s) {
+	return textureLod(t_noise, vec2(x * 0.11 + s, s * 3.7), 0.0).g - 0.5;
+}
+
+vec3 hang(vec2 uv, out float fold) {
+	float t = TIME;
+	float s = seed * 7.0;
+	float wd = wind * mix(1.0, 0.42, wet);
+	vec3 p = vec3((uv.x - 0.5) * size.x, -uv.y * size.y, 0.0);
+	if (mode == 2) {
+		// taut between frame bars, sagging a hand's breadth in each bay
+		float bay = abs(sin(uv.x * 3.14159 * max(1.0, floor(size.x / 1.2))));
+		p.z += (0.055 * bay * sin(uv.y * 3.14159) + 0.012 * sin(uv.y * 9.0 + t * 2.2 + s) * wd) ;
+		p.z -= part.z * 0.3 * exp(-6.0 * dot(uv - part.xy, uv - part.xy));
+		fold = bay;
+		return p;
+	}
+	float v = uv.y;
+	float n = max(3.0, floor(size.x * 1.9 + 0.5));
+	float drift = n3(uv.x * 6.0, seed) * 0.9 + 0.22 * sin(v * 2.4 + s);
+	float ph = uv.x * n + s + drift * (0.35 + v * 0.5);
+	float a = sin(ph * 6.28318);
+	float b = sin(ph * 12.9 + 1.7 + v * 1.5);
+	float amp = (mode == 1 ? 0.018 + 0.03 * v : 0.014 + 0.1 * pow(v, 0.7)) * min(1.0, size.x * 0.5);
+	float lift = (mode == 1 ? 0.35 : 1.0);
+	// a slow belly, a travelling ripple and a snapping hem
+	float gust = 0.55 + 0.45 * sin(t * 0.43 + s + wpos.x * 0.05);
+	float belly = (sin(t * 0.9 + s) * 0.35 + 0.65 * gust) * v * v * 0.42 * wd * lift * min(size.y, 3.0) * 0.5;
+	float run = sin(uv.x * 5.0 + v * 6.5 - t * (2.2 + 2.0 * wd) + s) * 0.075 * v * wd * lift;
+	float hem = sin(uv.x * 17.0 - t * 7.0 + s) * 0.022 * pow(v, 5.0) * wd * lift;
+	p.z += (a * 0.8 + b * 0.28) * amp + belly + run + hem;
+	p.x += cos(ph * 6.28318) * amp * 0.45 - (uv.x - 0.5) * size.x * 0.05 * v;
+	// scallops between the pegs
+	if (mode == 0) {
+		float pegs = max(2.0, floor(size.x / 0.55));
+		float sc = abs(sin(uv.x * 3.14159 * pegs));
+		p.y -= 0.055 * sc * exp(-v * 5.0);
+		p.y += 0.02;
+	}
+	// the whole sheet swings from its line
+	float q = v * v * 0.35 + v * 0.65;
+	p.z += swing.x * q;
+	p.x += swing.y * q * 0.6;
+	p.y += (abs(swing.x) * 0.16 + swing.x * swing.x / max(size.y, 1.0) * 0.35) * v;
+	// and is parted where somebody goes through
+	vec2 d = (uv - part.xy) * size;
+	d.y *= 0.45;
+	float hole = exp(-dot(d, d) * 2.4);
+	p.z += part.z * 0.75 * hole * v;
+	p.x += sign(d.x) * abs(part.z) * 0.38 * exp(-dot(d, d) * 1.2) * v;
+	p.y += abs(part.z) * 0.2 * hole * v;
+	fold = a * 0.8 + b * 0.28;
+	return p;
+}
+
+vec3 place(vec2 uv, out float fold) {
+	vec3 p = hang(uv, fold);
+	if (sim_mix > 0.0) {
+		vec2 grid = vec2(textureSize(sim_tex, 0));
+		vec3 q = textureLod(sim_tex, (uv * (grid - 1.0) + 0.5) / grid, 0.0).xyz;
+		p = mix(p, q, sim_mix);
+	}
+	float k = uv.x * 2.0 - 1.0;
+	p.y += rope.y + k * 0.5 * (rope.z - rope.x) + k * k * (0.5 * (rope.x + rope.z) - rope.y);
+	return p;
+}
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	float f, g;
+	vec3 p = place(UV, f);
+	vec2 e = vec2(0.012, 0.02);
+	vec3 px = place(UV + vec2(e.x, 0.0), g) - place(UV - vec2(e.x, 0.0), g);
+	vec3 py = place(UV - vec2(0.0, e.y), g) - place(UV + vec2(0.0, e.y), g);
+	VERTEX = p;
+	NORMAL = normalize(cross(px, py));
+	v_fold = f;
+}
+
+void fragment() {
+	vec2 m = UV * size;
+	vec3 base = DYE_COL[dye];
+	vec4 weave = texture(t_albedo, vec3(m * 2.0, 8.0));
+	vec4 surf = texture(t_surface, vec3(m * 2.0, 8.0));
+	float n = texture(t_noise, m / 3.3 + seed).r;
+	float n2 = texture(t_noise, m / 1.1 + seed * 2.0).g;
+	// print: deep dye and a paler resist
+	vec3 deep = base * mix(0.8, 1.08, n);
+	vec3 pale = mix(base, vec3(0.80, 0.70, 0.52), 0.24);
+	float fig = dye_pattern(dye, vec2(m.x, m.y) * (mode == 0 ? 1.15 : 0.85));
+	float inside = smoothstep(0.05, 0.07, min(min(m.x, size.x - m.x), min(m.y, size.y - m.y)));
+	vec3 c = mix(deep, pale, fig * 0.75 * inside);
+	if (mode == 2) {
+		if (striped) {
+			float w = fwidth(m.x) + 0.004;
+			float s = smoothstep(-w, w, 0.25 - abs(fract(m.x / 0.72) - 0.5));
+			c = mix(vec3(0.82, 0.74, 0.58), base, s);
+		} else {
+			c = mix(deep, pale, fig * 0.6);
+		}
+	}
+	// dry cloth is chalky and sun-bleached on the folds; wet is deep, glossy, darkest at the hem
+	float grey = dot(c, vec3(0.3, 0.6, 0.1));
+	vec3 dry = mix(vec3(grey), c, 0.90) * 0.80 + vec3(0.055, 0.05, 0.042);
+	dry = mix(dry, dry * 1.14 + 0.02, smoothstep(0.2, 1.0, v_fold) * 0.5);
+	dry *= mix(0.86, 1.06, n2);
+	float hang_down = smoothstep(0.35, 1.0, UV.y + (n2 - 0.5) * 0.35);
+	float runs = smoothstep(0.45, 0.8, texture(t_noise, vec2(m.x * 0.5 + seed, m.y * 0.12)).a);
+	vec3 wetc = mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 1.12) * mix(0.98, 0.56, hang_down * 0.8 + runs * 0.2);
+	vec3 col = mix(dry, max(wetc, vec3(0.0)), wet) * mix(vec3(1.0), weave.rgb, mix(0.6, 0.25, wet));
+	float hem = smoothstep(0.035, 0.02, abs(min(m.x, size.x - m.x) - 0.045)) + smoothstep(0.035, 0.02, abs(size.y - m.y - 0.045));
+	col *= 1.0 - 0.14 * clamp(hem, 0.0, 1.0);
+	vec3 nn = normalize(NORMAL);
+	if (!FRONT_FACING) {
+		nn = -nn;
+	}
+	// fine creases
+	float cr = texture(t_noise, vec2(m.x * 0.9 + seed, m.y * 0.35)).g - texture(t_noise, vec2(m.x * 0.9 + 0.012 + seed, m.y * 0.35)).g;
+	vec2 wv = (surf.rg - 0.5) * mix(0.35, 0.12, wet) + vec2(cr * 1.1, 0.0);
+	vec3 tx = normalize(cross(vec3(0.0, 1.0, 0.0), nn) + 0.0001);
+	NORMAL = normalize(nn + tx * wv.x + cross(nn, tx) * wv.y);
+	col *= mode == 1 ? 0.78 : 1.0;
+	ALBEDO = col;
+	ROUGHNESS = mix(0.93, mix(0.4, 0.2, hang_down), wet);
+	SPECULAR = mix(0.2, 0.42, wet);
+	AO = mix(1.0, clamp(0.68 + v_fold * 0.4, 0.5, 1.0), 0.8 * float(mode != 2));
+	AO_LIGHT_AFFECT = 0.4;
+	BACKLIGHT = col * mix(0.32, 0.22, wet);
+}
