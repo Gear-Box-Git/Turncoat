@@ -54,7 +54,8 @@ func become(in_quarter: int) -> void:
 	if has_meta(&"eyes"):
 		remove_meta(&"eyes") ## a job noted how far the last one saw
 	crowd.net.remove(id)
-	crowd.net.add(id, position)
+	if not extra:
+		crowd.net.add(id, position)
 
 
 static func dress(look_of: NpcLook, from: int, to: int) -> void:
@@ -105,7 +106,11 @@ func next_thing() -> void:
 	dwell = rng.randf_range(0.5, 4.0)
 	var n := crowd.spawner.stroll_target(self)
 	if n >= 0:
-		walk_to(graph.pos[n] + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
+		stroll_to(n)
+
+
+func stroll_to(node: int) -> void:
+	walk_to(graph.pos[node] + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(-0.6, 0.6)))
 
 
 func take_spot(s: CrowdSpot, at_once := false) -> void:

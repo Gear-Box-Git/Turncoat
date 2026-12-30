@@ -103,6 +103,46 @@ func test_unseen_change_breaks_hunt() -> void:
 	eq(r.crowd.net.count_knowing(Dye.BLUE), 0)
 
 
+## Townsfolk who go on pointing at a coat cannot keep a hunt alive for ever when
+## there is no warden, or none who can get to it or see it.
+func test_a_hunt_no_warden_can_finish_blows_over() -> void:
+	for shut_out: bool in [false, true]:
+		var r: CrowdRig = await _rig(80.0)
+		var n := r.folk(Vector3(6, 0, 0), Vector3.ZERO)
+		_dress(r, Dye.BLUE, Vector3(2, 0, 0))
+		if shut_out:
+			r.box(Vector3(20, 3, 0), Vector3(0.6, 6, 40))
+			await r.get_tree().physics_frame
+			_wanted(r, r.warden(Vector3(40, 0, 0), Vector3.ZERO), Dye.BLUE)
+		else:
+			Game.suspicion.raise(Dye.BLUE)
+			r.crowd.hunt.sighting()
+		r.crowd.net.tell(n.id, Dye.BLUE)
+		var gone := await r.run(110.0, func() -> bool:
+			for w in r.crowd.wardens: ## no way through for him
+				w.place(Vector3(40, 0, 0))
+			return Game.suspicion.level == Suspicion.Level.CALM)
+		check(gone > 20.0, "calm again in the end, after %.1f s (warden shut out: %s)" % [gone, shut_out])
+		r.queue_free()
+		await get_tree().process_frame
+
+
+## Lying low on a roof works against townsfolk; moving about up there, or a
+## warden's eye, does not let it.
+func test_keeping_still_on_a_roof_hides_from_townsfolk() -> void:
+	var r: CrowdRig = await _rig()
+	var folk := r.folk(Vector3(16, 0, 0), Vector3.ZERO)
+	var warden := r.warden(Vector3(16, 0, 1), Vector3.ZERO, true)
+	r.player.position = Vector3(2, 4, 0)
+	r.step()
+	r.crowd.player_high = true
+	r.crowd.player_vel = Vector3.ZERO
+	eq(r.crowd.sight.can_see(folk, r.player.position) > 0, false, "a still coat, fourteen metres off")
+	check(r.crowd.sight.can_see(warden, r.player.position) > 0, "a warden sees it")
+	r.crowd.player_vel = Vector3(3, 0, 0)
+	check(r.crowd.sight.can_see(folk, r.player.position) > 0, "and anyone sees it move")
+
+
 func test_seen_change_keeps_hunt() -> void:
 	var r: CrowdRig = await _rig(80.0)
 	var seen: Array[int] = []
@@ -244,3 +284,36 @@ func test_script_and_routine() -> void:
 	await r.run(35.0)
 	check(j.position.distance_to(Vector3(25, 0, 0)) < 0.6, "afternoon place")
 	Events.subtitle.disconnect(on)
+
+
+class Lamps extends Node3D:
+	var at := 1.0
+	func light_at(_p: Vector3) -> float:
+		return at
+
+
+## At night a dark lane hides a coat that a lantern gives away; by day, in rain
+## and at dusk nothing changes.
+func test_the_dark_hides_and_a_lantern_tells() -> void:
+	var r := CrowdRig.make(self)
+	r.street(60)
+	await r.ready_up()
+	var lamps := Lamps.new()
+	r.add_child(lamps)
+	var before := Game.city
+	Game.city = lamps
+	var w := r.warden(Vector3(20, 0, 0), Vector3.ZERO, true)
+	r.player.position = Vector3(4, 0, 0)
+	r.player.coat.set_dry(Dye.BLUE)
+	var seen := {}
+	for light: float in [1.0, 0.64, 0.5, 0.1]:
+		lamps.at = light
+		w.sees = false
+		await r.run(0.4)
+		w.yaw = PI / 2
+		seen[light] = r.crowd.sight.can_see(w, r.player.position) > 0
+	Game.city = before
+	eq(seen, {1.0: true, 0.64: true, 0.5: true, 0.1: false}, "sixteen metres off")
+	lamps.at = 0.1
+	r.player.position = Vector3(18.4, 0, 0)
+	check(r.crowd.sight.can_see(w, r.player.position) > 0, "an arm's length off is seen even in the dark")

@@ -8,6 +8,7 @@ const UNKNOWN := 120.0 ## older than this, no hunt was ever really on
 const ALOFT := 55.0 ## seconds of looking up at a roof nobody manages to climb
 const STREAK := 90.0 ## catches this close together: nobody is caught at one corner for ever,
 const CONTENT := 20.0 ## for each after the first its warden looks no further for so many seconds more
+const POINTING := 40.0 ## seconds townsfolk alone can keep a hunt warm
 const DRIP_LIFE := 45.0
 const DRIP_JUMP := 9.0
 const WALL := 1.1 ## drips higher than this aren't followed from the street
@@ -33,6 +34,7 @@ var roof_node := -1
 var drips: Array[Drip] = []
 
 var dousing := false
+var _firm_at := -999.0 ## last sighting by a warden, or a change of coat that was seen
 var _roles_in := 0.0
 var _aloft := 0.0
 var _in_a_row := 0
@@ -58,8 +60,13 @@ func dye() -> int:
 	return crowd.player_dye if s.level == Suspicion.Level.WASHED else -1
 
 
-## Someone who knows what to look for has the coat in view.
-func sighting() -> void:
+## Someone who knows what to look for has the coat in view. Townsfolk only point:
+## when no warden has come to see for himself in all that time, it blows over.
+func sighting(pointed := false) -> void:
+	if not pointed:
+		_firm_at = crowd.now
+	elif crowd.now - _firm_at > POINTING:
+		return
 	last_pos = crowd.player_pos
 	last_vel = crowd.player_vel
 	last_at = crowd.now
