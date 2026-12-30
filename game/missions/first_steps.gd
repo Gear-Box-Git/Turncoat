@@ -1,6 +1,6 @@
 class_name FirstSteps
 extends RefCounted
-## The first minute of a new game: one key at a time until each has been used,
+## The first minute of a new game, in the first job or in the yard: one key at a time until each has been used,
 ## then never again. Coach asks for the prompt and keeps the rest quiet.
 
 const KEY := "first_steps" ## in Save.data.heard once it is over
@@ -16,8 +16,9 @@ var _yaw := INF
 
 
 static func wanted(r: MissionRunner) -> bool:
-	return r != null and Game.mode == Game.Mode.STORY and r.def.get("id", "") == MissionDef.IDS[0] \
-			and not JobBook.is_done(MissionDef.IDS[0]) and not Save.data.heard.has(KEY)
+	if Save.data.heard.has(KEY) or JobBook.is_done(MissionDef.IDS[0]):
+		return false
+	return Game.mode == Game.Mode.PRACTICE or (r != null and Game.mode == Game.Mode.STORY and r.def.get("id", "") == MissionDef.IDS[0])
 
 
 func _init(p: Player) -> void:
