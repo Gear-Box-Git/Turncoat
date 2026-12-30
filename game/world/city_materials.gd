@@ -14,16 +14,18 @@ static func get_mat(n: StringName) -> ShaderMaterial:
 		return _all[n]
 	var m := ShaderMaterial.new()
 	var file := {&"city": "city", &"kit": "kit", &"tiles": "tiles", &"tiles_far": "tiles", &"foliage": "foliage",
-		&"glass": "glass", &"water": "water", &"water_low": "water_low", &"boat": "kit", &"boat_out": "kit", &"cloth": "cloth", &"contact": "contact", &"eye": "eye"}[n] as String
+		&"glass": "glass", &"water": "water", &"water_low": "water_low", &"boat": "kit", &"boat_out": "kit", &"cloth": "cloth", &"contact": "contact", &"eye": "eye",
+		&"life": "life", &"smoke": "smoke"}[n] as String
 	m.shader = load(SH + file + ".gdshader")
 	match n:
-		&"contact", &"eye":
+		&"contact", &"eye", &"life":
 			pass
 		&"foliage":
 			m.set_shader_parameter(&"t_leaf", load(TEX + "foliage.png"))
 			m.set_shader_parameter(&"t_leaf_n", load(TEX + "foliage_normal.png"))
-		&"glass", &"water", &"water_low":
+		&"glass", &"water", &"water_low", &"smoke":
 			m.set_shader_parameter(&"t_noise", load(TEX + "city_noise.png"))
+			m.render_priority = 1 if n == &"smoke" else 0 # smoke is drawn after the water behind it
 		_:
 			m.set_shader_parameter(&"t_albedo", load(TEX + "city_albedo.png"))
 			m.set_shader_parameter(&"t_surface", load(TEX + "city_surface.png"))
