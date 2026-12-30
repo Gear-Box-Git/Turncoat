@@ -128,6 +128,14 @@ func _wake_sim() -> bool:
 	return true
 
 
+## Simulated from the start, whatever the camera sees: for CityWarmUp.
+func warm() -> void:
+	if _sim == null:
+		_sim = ClothSim.new(cloth.size, _seed)
+		_sims += 1
+		_own_material()
+
+
 func _put(key: StringName, v: Variant) -> void:
 	_mi.set_instance_shader_parameter(key, v)
 
