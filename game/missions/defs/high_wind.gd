@@ -25,7 +25,7 @@ static func data() -> Dictionary:
 	return {
 		"id": "high_wind", "title": "High wind", "quarter": Quarter.BLUE,
 		"blurb": "Captain Vane was paid to lose a mailbag. Vane never threw it away, only hung it where nobody would climb.",
-		"start": "home_blue",
+		"start": "home_blue", "start_at": [Vector3(-37.0, 6.45, -38.5), Vector3(-37.0, 6.45, -70.0)], # beside the wet blue sheet
 		"brief": [["Oda", "Vane's ship is the far one. The mailbag is up the mast."], ["Ilo", "In this wind?"],
 			["Oda", "Nobody else will be up there, then."]],
 		"closing": [["Moss", "Free passage, all of us, in the dry year. Signed by every pilot."], ["Ilo", "They thought you were too proud to answer."],

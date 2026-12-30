@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, depth_draw_never, shadows_disabled;
+render_mode blend_premul_alpha, cull_back, depth_draw_never, shadows_disabled;
 // A bucketful in the air. Every part of it flies on its own path, so the mass
 // draws out into a tongue, thins, tears into ropes and is gone.
 // UV.x 0 head .. 1 tail, UV.y once round.
@@ -52,13 +52,13 @@ void fragment() {
 		discard;
 	}
 	vec2 g = vec2(film(UV + vec2(0.012, 0.0)) - f, film(UV + vec2(0.0, 0.006)) - f);
-	NORMAL = normalize(NORMAL + vec3(g.y, g.x, 0.0) * 6.0);
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-	float torn = smoothstep(0.10, 0.0, left);
-	float white = clamp(torn * 0.7 + rim * 0.5 + smoothstep(0.52, 0.72, f) * 0.75, 0.0, 1.0);
-	ALBEDO = mix(WATER_THIN, WATER_TORN, white);
-	ALPHA = clamp(0.17 + 0.58 * white, 0.0, 0.92) * smoothstep(0.0, 0.03, left) * (1.0 - 0.6 * smoothstep(0.8, 1.4, age));
-	ROUGHNESS = 0.07;
-	SPECULAR = 0.7;
-	BACKLIGHT = vec3(0.45, 0.5, 0.5);
+	NORMAL = normalize(NORMAL + vec3(g.y, g.x, 0.0) * 7.0);
+	vec4 w = clear_water(left, smoothstep(0.58, 0.80, f) * (0.35 + 0.5 * min(age * 2.0, 1.0)));
+	w.a *= smoothstep(0.0, 0.04, left) * (1.0 - 0.6 * smoothstep(0.8, 1.4, age));
+	ALBEDO = w.rgb * w.a;
+	ALPHA = w.a;
+	PREMUL_ALPHA_FACTOR = 1.0;
+	ROUGHNESS = 0.09;
+	SPECULAR = 0.5 * smoothstep(0.0, 0.05, left);
+	BACKLIGHT = vec3(0.45, 0.5, 0.5) * w.a;
 }

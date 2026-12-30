@@ -21,6 +21,8 @@ func _ready() -> void:
 	Events.player_landed.connect(_on_landed)
 	Events.player_state.connect(_on_state)
 	Events.bark.connect(_on_bark)
+	if player != null:
+		player.timed.connect(func(_k: StringName) -> void: buzz(0.55, 0.0, 0.07))
 
 
 func _exit_tree() -> void:

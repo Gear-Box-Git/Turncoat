@@ -107,6 +107,10 @@ func _load_stage() -> void:
 	_goals = (route.get("bot", {}) as Dictionary).get(s.get("id", ""), []).duplicate()
 	_goals = MissionRunner.todays_of(_goals)
 	_goals.append_array(_obvious(s))
+	var p := r.player
+	if p.coat.dye == Dye.NONE and not s.get("main", false) and s.get("type", "") in ["take", "swap", "deliver", "gather", "reach"] \
+			and not _goals.any(func(g: Dictionary) -> bool: return g.has("dye")): # nobody crosses the town in a plain coat twice
+		_goals.push_front({"dye": Quarter.dye(Quarter.at(p.global_position)), "left": 30.0, "near": 25.0})
 
 
 func _obvious(s: Dictionary) -> Array:
@@ -363,7 +367,12 @@ func _begin(g: Dictionary, p: Player) -> void:
 			_need = Dye.NONE
 			_going = false
 			return
-		_plan(planner.to_dye(at, g.dye, p.coat, opt), "dye " + Dye.label(g.dye))
+		var way := planner.to_dye(at, g.dye, p.coat, opt)
+		if g.has("near") and not (way.ok and way.seconds < float(g.near)): # not worth it
+			_need = Dye.NONE
+			_next()
+			return
+		_plan(way, "dye " + Dye.label(g.dye))
 	elif g.has("hot") and not Game.suspicion.matches(p.coat.dye):
 		_next()
 	elif g.has("other"):

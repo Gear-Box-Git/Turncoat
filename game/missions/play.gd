@@ -132,6 +132,7 @@ func _build() -> void:
 		lines.setup(runner, player)
 	coach = Coach.new()
 	add_child(coach)
+	coach.yard = yard
 	coach.setup(runner, player, city)
 	if cfg.get("light", false):
 		_lighten()
@@ -158,6 +159,12 @@ func _begin() -> void:
 		else:
 			player.coat.set_dry(Game.start_dye if not cfg.get("bot", false) or cfg.has("dye") else Dye.NONE)
 			runner.start()
+			if not def.has("start_at"): # the first look is towards the first goal
+				var to := runner.target() - player.global_position
+				if Vector2(to.x, to.z).length() > 2.0:
+					player.warp(Transform3D(Basis.looking_at(Vector3(to.x, 0, to.z)), player.global_position))
+			if rig != null:
+				rig.snap()
 			if cfg.has("stage"):
 				runner.enter(cfg.stage)
 	crowd.immune_until = maxf(crowd.immune_until, crowd.now + 3.0) # setting out is no change of coat

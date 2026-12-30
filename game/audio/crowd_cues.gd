@@ -12,6 +12,7 @@ const FULL := 14.0 ## people close by for a full murmur
 const SQUARE := 32.0
 const FEW := 15.0 ## gathered people within SQUARE at which the hum is first heard
 const MANY := 90.0
+const ASIDE := 9.0 ## metres from the ear at which a shuffle to one side is heard
 const STRIDE := {"walk": 0.72, "run": 1.15}
 
 var pool: SoundPool
@@ -21,10 +22,13 @@ var steps := 0 ## for tests
 var gathered := 0.0 ## 0..1, how full the square round the ear is
 var heat := 0.0 ## 0..1, how far the square has come round
 var hands := HandCues.new()
+var parting := 0.0 ## 0..1, how many are stepping aside just now
+var _stood: Dictionary = {} ## gathered person close by: where they stood at the last look
 var _still := 0.0 ## seconds of quiet left while something is read
 var _wet_at := -9.0
 var _clock := 0.0
 var _middle := Vector3.ZERO ## of the gathered
+var _aside := Vector3.ZERO ## middle of those stepping aside
 var _close: Array = [] ## people near enough to see their hands
 var _wardens: Array = []
 var _crowd: Node
@@ -62,6 +66,8 @@ func advance(dt: float, ear: Vector3, alarm: int) -> void:
 		_wardens.clear()
 		near = 0.0
 		gathered = 0.0
+		parting = 0.0
+		_stood.clear()
 	else:
 		_look -= dt
 		if _look <= 0.0:
@@ -77,6 +83,7 @@ func advance(dt: float, ear: Vector3, alarm: int) -> void:
 	pool.loop("murmur", "murmur_loop", talk * full * (0.25 if alarm >= 2 else 0.85), at, 1.0, &"Ambience", quick)
 	pool.loop("murmur_tense", "murmur_tense_loop", talk * full * [0.0, 0.45, 1.0, 1.0][clampi(alarm, 0, 3)], at, 1.0, &"Ambience", minf(quick, 1.0))
 	pool.loop("square", "square_loop", (0.1 if hushed else 0.4 + 0.6 * heat) * gathered, ear.lerp(_middle, 0.5) if gathered > 0.0 else ear, 1.0, &"Ambience", quick)
+	pool.loop("part", "part_loop", 1.4 * parting, ear.lerp(_aside, 0.7) if parting > 0.0 else ear, 1.0, &"Sfx", 0.2)
 
 
 ## A breath from the people who saw it.
@@ -143,12 +150,25 @@ func _count_square(ear: Vector3) -> void:
 	var mass: Variant = _crowd.get("mass")
 	var sum := 0.0
 	var mid := Vector3.ZERO
+	var stood := {}
+	var moved := 0.0
+	var where := Vector3.ZERO
 	if mass is Object:
 		for b: Object in mass.get("people"):
 			var p: Vector3 = b.get("pos")
 			var w := clampf(2.0 - 2.0 * p.distance_to(ear) / SQUARE, 0.0, 1.0)
 			sum += w
 			mid += p * w
+			if p.distance_to(ear) < ASIDE:
+				stood[b] = p
+				var gone: float = p.distance_to(_stood[b]) if _stood.has(b) else 0.0
+				if gone > 0.06 and gone < 2.0:
+					moved += 1.0
+					where += p
+	_stood = stood
+	parting = clampf(moved / 5.0, 0.0, 1.0)
+	if moved > 0.0:
+		_aside = where / moved + Vector3.UP
 	if sum > 0.0:
 		_middle = mid / sum + Vector3.UP * 1.5
 	gathered = smoothstep(FEW, MANY, sum)

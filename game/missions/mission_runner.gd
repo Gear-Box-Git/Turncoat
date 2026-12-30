@@ -543,7 +543,7 @@ func _on_thrown_out(_pos: Vector3) -> void:
 
 func _on_expired(_dye: int) -> void:
 	if crowd.sealed_grace() > 0.0 or crowd.is_sealed_room(player.global_position):
-		signs.say("The purple is gone. Five seconds!", "danger", 1.0)
+		Events.callout.emit(player, "The purple is gone. Five seconds!", "danger", 1.0)
 		_to_go = 5
 
 

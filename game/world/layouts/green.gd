@@ -273,6 +273,9 @@ static func _cloth(k: LayoutKit) -> void:
 	k.cross("g15", "g20", -52.0, "mid", [[G], [G]], {"y": 5.5})
 	k.cross("g16", "g22", -68.0, "mid", [[G], [G, DAILY]], {"y": 5.5})
 	k.cross("g19", "g24", -84.0, "mid", [[G], [G]])
+	# bare ropes, as good to swing on as the others
+	for e: Array in [["g2", "g5", -4.6, 5.2], ["g4", "g9", -37.4, 4.6], ["g15", "g20", -54.2, 4.8], ["g16", "g22", -72.6, 5.0], ["g19", "g24", -86.6, 4.9]]:
+		k.cross(e[0], e[1], e[2], "mid", [], {"y": e[3]})
 	k.cross("g11", "g12", -36.0, "low", [[G]])
 	k.cross("g12", "g3", -38.0, "low", [[B, [0, 1]]])
 	k.cross("g13", "g14", -55.0, "low", [[G]])

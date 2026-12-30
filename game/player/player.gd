@@ -9,6 +9,7 @@ extends CharacterBody3D
 
 signal fade(to_alpha: float, seconds: float) ## black, for the respawn
 signal jumped(kind: StringName) ## run, stand, wall, hang, swing, banner, climb
+signal timed(kind: StringName) ## well timed, and paid in speed: swing (let go of a line), landing (rolled out of a drop)
 signal item_dropped(item: StringName)
 
 const T := preload("res://player/move_tune.gd")
@@ -55,6 +56,8 @@ var _move: MoveState
 var _moves := {}
 var _control := true
 var _jump_at := -9.0
+var _slide_at := -9.0 ## when slide was last pressed, not held
+var _slid := false
 var _group_blend := false
 var _touch_at := {}
 var _near := {}
@@ -262,6 +265,23 @@ func assist() -> float:
 	return 1.0 + 0.6 * float(Settings.get_v("timing_assist"))
 
 
+## Wider still for well-timed moves on the gentle difficulty: they are a treat, not a test.
+func timing() -> float:
+	return assist() * (1.5 if int(Settings.get_v("difficulty")) == 0 else 1.0)
+
+
+## Seconds since slide went down.
+func slide_age() -> float:
+	return clock - _slide_at
+
+
+## Paid for good timing: the speed is already set, this shows it.
+func well_timed(kind: StringName) -> void:
+	_slide_at = -9.0
+	chain.timed()
+	timed.emit(kind)
+
+
 func jump_buffered() -> bool:
 	return clock - _jump_at <= T.BUFFER * assist()
 
@@ -417,6 +437,9 @@ func _read_intent(dt: float) -> void:
 	intent.dir = intent.dir.limit_length(1.0)
 	if intent.jump:
 		_jump_at = clock
+	if intent.slide and not _slid:
+		_slide_at = clock
+	_slid = intent.slide
 
 
 func _check_water() -> void:
