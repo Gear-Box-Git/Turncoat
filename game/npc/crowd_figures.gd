@@ -9,6 +9,9 @@ const NEAR := 8.0 ## metres from the camera within which someone gets a real fig
 const NEAR_STORY := 14.0 ## Oda, Mordant and judges, who are looked in the face
 const LEAVE := 1.25 ## times that before it is taken back
 const MOST := 8
+const READY := 3 ## of each model, built behind the loading cloth
+const LENT := 1 ## in one frame, at most; whoever is met face to face goes first
+const CALM := 35.0 ## beyond this people are moved every other frame
 const MID := 24.0 ## up to here the middle model, beyond it the small one
 const GONE := 150.0 ## too small to see
 const SHADOW := 45.0
@@ -25,6 +28,17 @@ class Batch:
 	var high := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 	var pool: Array[CharacterVisual] = []
 
+	func start() -> void:
+		count.fill(0)
+		for d in data:
+			d.clear()
+
+	func put(part_i: int, strip: PackedFloat32Array, o: Vector3) -> void:
+		low[part_i] = o if count[part_i] == 0 else low[part_i].min(o)
+		high[part_i] = o if count[part_i] == 0 else high[part_i].max(o)
+		count[part_i] += 1
+		data[part_i].append_array(strip)
+
 static var on := DisplayServer.get_name() != "headless" ## tests may turn it on
 static var _all: Dictionary = {} ## host id -> CrowdFigures
 
@@ -39,6 +53,7 @@ var _free := PackedInt32Array()
 var _people := Image.create_empty(6, PEOPLE_ROWS, false, Image.FORMAT_RGBAF)
 var _people_tex := ImageTexture.create_from_image(_people)
 var _dirty := false
+var _beat := 0
 var _host := 0
 
 
@@ -133,15 +148,13 @@ func _init() -> void:
 
 func _ready() -> void:
 	Settings.changed.connect(_on_setting)
+	Bucket.warm()
+	WaterSplash.warm()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_all.erase(_host)
-		for m: String in _batches:
-			for v: CharacterVisual in (_batches[m] as Batch).pool:
-				if is_instance_valid(v):
-					v.free()
 
 
 func _on_setting(k: String) -> void:
@@ -158,12 +171,16 @@ func _process(dt: float) -> void:
 
 func draw(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	var eye := cam.get_global_transform_interpolated().origin if cam else Vector3.ZERO
+	var view := cam.get_global_transform_interpolated() if cam else Transform3D.IDENTITY
+	var eye := view.origin
+	var back := view.basis.z if cam else Vector3.ZERO
 	for m: String in _batches:
-		(_batches[m] as Batch).count.fill(0)
+		(_batches[m] as Batch).start()
 	var holders: Array[NpcLook] = []
 	var close: Array = [] ## [distance, look]
-	for l in looks:
+	_beat = 1 - _beat
+	for i in looks.size():
+		var l := looks[i]
 		if not l.visible or l.process_mode == Node.PROCESS_MODE_DISABLED:
 			continue
 		if l.bake == null or l.row_in_people < 0:
@@ -174,19 +191,33 @@ func draw(dt: float) -> void:
 			_fit(l, l.bake)
 		if not l.dressed:
 			_dress(l)
-		l.advance(dt)
-		var at := l.get_global_transform_interpolated()
-		var away := at.origin.distance_to(eye)
-		var reach := NEAR_STORY if l.model in NpcLook.STORY else NEAR
-		if l.pinned or not l.model.ends_with(PoseBake.CHILD) and away < reach * (LEAVE if l.actor else 1.0):
-			close.append([-1.0 if l.pinned else away * (0.85 if l.actor else 1.0), l])
-		if away > GONE:
+		l.owed += dt
+		if l.away < CALM or l.actor or l.pinned or i % 2 == _beat: ## farther off every other frame will do
+			l.advance(l.owed)
+			l.owed = 0.0
+			var now := l.get_global_transform_interpolated()
+			l.away = now.origin.distance_to(eye)
+			if l.pinned or l.away < l.reach * (LEAVE if l.actor else 1.0):
+				close.append([-1.0 if l.pinned else l.away * (0.85 if l.actor else 1.0), l])
+			if now != l.at:
+				l.at = now
+				_place(l)
+				if l.actor:
+					l.actor.global_transform = now
+			var s := l.strip
+			s[12] = l.row()
+			s[13] = l.before
+			s[14] = l.blend
+			l.strip = s
+		if l.away > GONE:
 			continue
 		if l.actor == null:
-			_put(l, at, 0 if away < MID else 1)
-			if away < SHADOW:
-				_put(l, at, 2)
-		if away < THINGS and l.holding() != &"":
+			var b: Batch = l.batch
+			if (l.at.origin - eye).dot(back) < 1.5: ## else behind the camera
+				b.put(0 if l.away < MID else 1, l.strip, l.at.origin)
+			if l.away < SHADOW:
+				b.put(2, l.strip, l.at.origin)
+		if l.away < THINGS and l.holding() != &"":
 			holders.append(l)
 	_lend(close)
 	for m: String in _batches:
@@ -209,6 +240,14 @@ func _take_in(l: NpcLook) -> void:
 		for i in 3:
 			b.parts.append(_part(b.bake.mid if i == 0 else b.bake.far, i == 2))
 		_batches[l.model] = b
+		if not l.model.ends_with(PoseBake.CHILD):
+			for i in 1 if l.model in NpcLook.STORY else READY:
+				var v := CharacterVisual.create(l.model, l.model not in NpcLook.STORY)
+				add_child(v) ## it builds itself on entering the tree
+				NpcLook.rest(v)
+				b.pool.append(v)
+	l.batch = _batches[l.model]
+	l.reach = 0.0 if l.model.ends_with(PoseBake.CHILD) else (NEAR_STORY if l.model in NpcLook.STORY else NEAR)
 	var bake: PoseBake = (_batches[l.model] as Batch).bake
 	l.row_in_people = _free[-1]
 	_free.remove_at(_free.size() - 1)
@@ -221,6 +260,7 @@ func _fit(l: NpcLook, bake: PoseBake) -> void:
 	l.fitted = true
 	var p := bake.person(l.number, l.wear())
 	_sizes[l.row_in_people] = p.scale
+	l.at = Transform3D(Basis(), Vector3.INF) ## to be placed again
 	var k := 0
 	for n: StringName in [&"look_skin", &"look_hair", &"look_cloth"]:
 		var v: Vector4 = p[n] if p[n] is Vector4 else Vector4(1, 1, 1, 255.0 if k == 0 else 0.0)
@@ -243,17 +283,21 @@ func _dress(l: NpcLook) -> void:
 func _forget(l: NpcLook) -> void:
 	if l.actor:
 		actors.erase(l)
-		## the look is on its way out of the tree, and so is its actor
-		l.actor = null
+		var v := l.give_up_actor()
+		if v and l.batch:
+			(l.batch as Batch).pool.append(v)
 	if l.row_in_people >= 0:
 		_free.append(l.row_in_people)
 		l.row_in_people = -1
 	l.bake = null
+	l.batch = null
 
 
 ## --- real figures ----------------------------------------------------------
 
 func _lend(close: Array) -> void:
+	if close.is_empty() and actors.is_empty():
+		return
 	close.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var want: Dictionary = {}
 	var n := 0
@@ -268,15 +312,19 @@ func _lend(close: Array) -> void:
 			actors.erase(l)
 			(_batches[l.model] as Batch).pool.append(l.give_up_actor())
 	var made := 0
+	var lent := 0
 	for l: NpcLook in want:
-		if l.actor != null:
+		if l.actor != null or lent == LENT:
 			continue
 		var pool := (_batches[l.model] as Batch).pool
 		if pool.is_empty():
 			made += 1
 			if made > 1:
 				continue ## building one takes a moment, so no more than one a frame
-			pool.append(CharacterVisual.create(l.model, l.model not in NpcLook.STORY))
+			var v := CharacterVisual.create(l.model, l.model not in NpcLook.STORY)
+			add_child(v)
+			pool.append(v)
+		lent += 1
 		l.lend(pool.pop_back())
 		actors.append(l)
 
@@ -296,38 +344,14 @@ func _part(mesh: Mesh, shadow: bool) -> MultiMeshInstance3D:
 	return mi
 
 
-func _put(l: NpcLook, at: Transform3D, part_i: int) -> void:
-	var b: Batch = _batches[l.model]
-	var i := b.count[part_i]
-	b.count[part_i] = i + 1
-	var d := b.data[part_i]
-	if d.size() < (i + 1) * 16:
-		d.resize((i + 16) * 16)
+## The place and size of one person, as the multimeshes want it.
+func _place(l: NpcLook) -> void:
 	var s := _sizes[l.row_in_people]
-	var x := at.basis.x * s.x
-	var y := at.basis.y * s.y
-	var z := at.basis.z * s.z
-	var o := at.origin
-	var k := i * 16
-	d[k] = x.x
-	d[k + 1] = y.x
-	d[k + 2] = z.x
-	d[k + 3] = o.x
-	d[k + 4] = x.y
-	d[k + 5] = y.y
-	d[k + 6] = z.y
-	d[k + 7] = o.y
-	d[k + 8] = x.z
-	d[k + 9] = y.z
-	d[k + 10] = z.z
-	d[k + 11] = o.z
-	d[k + 12] = l.row()
-	d[k + 13] = l.before
-	d[k + 14] = l.blend
-	d[k + 15] = l.row_in_people
-	b.data[part_i] = d
-	b.low[part_i] = o if i == 0 else b.low[part_i].min(o)
-	b.high[part_i] = o if i == 0 else b.high[part_i].max(o)
+	var x := l.at.basis.x * s.x
+	var y := l.at.basis.y * s.y
+	var z := l.at.basis.z * s.z
+	var o := l.at.origin
+	l.strip = PackedFloat32Array([x.x, y.x, z.x, o.x, x.y, y.y, z.y, o.y, x.z, y.z, z.z, o.z, 0.0, 0.0, 0.0, l.row_in_people])
 
 
 func _send(b: Batch) -> void:
@@ -336,7 +360,8 @@ func _send(b: Batch) -> void:
 		mi.visible = b.count[i] > 0
 		if not mi.visible:
 			continue
-		var room := b.data[i].size() / 16
+		var room := ceili(b.count[i] / 16.0) * 16
+		b.data[i].resize(room * 16)
 		if mi.multimesh.instance_count != room:
 			mi.multimesh.instance_count = room
 		mi.multimesh.buffer = b.data[i]
@@ -365,7 +390,7 @@ func _send_things(holders: Array[NpcLook]) -> void:
 		var box := AABB()
 		for i in some.size():
 			var l: NpcLook = some[i]
-			var at := l.get_global_transform_interpolated().scaled_local(_sizes[l.row_in_people]) * l.bake.hand(l.clip, l.clip_t)
+			var at := l.at.scaled_local(_sizes[l.row_in_people]) * l.bake.hand(l.clip, l.clip_t)
 			mi.multimesh.set_instance_transform(i, at)
 			box = AABB(at.origin, Vector3.ZERO) if i == 0 else box.expand(at.origin)
 		mi.custom_aabb = box.grow(1.4)

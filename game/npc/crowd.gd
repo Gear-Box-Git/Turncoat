@@ -73,6 +73,7 @@ var conspic := 0.0
 var ticks := 0 ## steps so far
 var _slow_in := 0.0
 var _rumour_in := 0.0
+var _rumour_placed := false
 var _sealed: Dictionary = {} ## id -> [Transform3D, half size]
 var _sealed_grace := 0.0
 var _buckets: Array[Bucket] = []
@@ -167,14 +168,21 @@ func step(dt: float) -> void:
 		if n.lod == Npc.Lod.FAR:
 			if (ticks + i) % FAR_EVERY == 0:
 				n.tick(dt * FAR_EVERY)
+		elif n.half: ## two centimetres a step
+			if (ticks + i) % 2 == 0:
+				n.tick(dt * 2.0)
 		else:
 			n.tick(dt)
 	_rumour_in += dt
-	if _rumour_in >= RUMOUR_STEP:
+	if _rumour_in >= RUMOUR_STEP * 0.5 and not _rumour_placed: ## two halves, two steps
+		_rumour_placed = true
 		for n in people:
-			net.move(n.id, n.position)
+			if not n.extra:
+				net.move(n.id, n.position)
+	elif _rumour_in >= RUMOUR_STEP:
 		net.tick(_rumour_in)
 		_rumour_in = 0.0
+		_rumour_placed = false
 	sight.tick(dt)
 	hunt.tick(dt)
 	view.tick()
@@ -438,11 +446,13 @@ func _slow_tick() -> void:
 	var cam := get_viewport().get_camera_3d() if player == null else null
 	if cam:
 		eye = cam.global_position ## the title and the benchmark have nobody to be near to
+	var lens := get_viewport().get_camera_3d()
 	for n in people:
 		var d := n.position.distance_to(eye) if player or cam else 0.0
 		n.lod = Npc.Lod.NEAR if d < NEAR else (Npc.Lod.MID if d < MID else Npc.Lod.FAR)
 		if n is Warden and n.state != Warden.State.PATROL:
 			n.lod = Npc.Lod.NEAR
+		n.half = n is Townsfolk and (n.lod == Npc.Lod.MID or d > 8.0 and lens and (n.position - lens.global_position).dot(lens.global_basis.z) > 2.0)
 	spawner.tick()
 	if player == null:
 		return

@@ -58,6 +58,7 @@ static func start(helmet_node: Node3D, velocity: Vector3) -> HelmetRoll:
 	var s := box.size * h._size * 0.5
 	h._inertia = Vector3(s.y * s.y + s.z * s.z, s.x * s.x + s.z * s.z, s.x * s.x + s.y * s.y) * 0.36
 	helmet_node.top_level = true
+	helmet_node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON ## it is moved in the physics step
 	helmet_node.global_transform = g
 	helmet_node.reset_physics_interpolation()
 	h.pos = g * h._middle
@@ -117,6 +118,7 @@ func cancel() -> void:
 	_done = true
 	if is_instance_valid(helmet):
 		helmet.top_level = false
+		helmet.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 		helmet.transform = _rest
 		if helmet.is_inside_tree():
 			helmet.reset_physics_interpolation()

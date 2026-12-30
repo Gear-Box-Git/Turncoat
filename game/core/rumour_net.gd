@@ -21,6 +21,7 @@ class Person:
 	var pending_age := 0.0
 
 var people: Dictionary = {}
+var _told := false ## somebody is about to hear something
 
 
 func add(id: int, pos: Vector3) -> void:
@@ -91,9 +92,13 @@ func tick(dt: float) -> void:
 			else:
 				speakers.append(p)
 				only = p.knows if only == -1 or only == p.knows else -2
+	if speakers.is_empty() and not _told:
+		return
+	_told = false
 	for id: int in people:
 		var p: Person = people[id]
 		if p.pending >= 0:
+			_told = true
 			p.pending_age += dt
 			p.pending_left -= dt
 			if p.pending_left <= 0.0:
@@ -106,6 +111,7 @@ func tick(dt: float) -> void:
 			if s.knows != p.knows and (p.knows < 0 or s.age < p.age) \
 					and s.pos.distance_squared_to(p.pos) <= HEAR_RADIUS * HEAR_RADIUS:
 				p.pending = s.knows
+				_told = true
 				p.pending_from = s.id
 				p.pending_age = s.age
 				p.pending_left = PASS_DELAY
