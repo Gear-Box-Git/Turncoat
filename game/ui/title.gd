@@ -167,6 +167,8 @@ class Page extends UiScreen:
 			open_child(d, false)
 
 	func _continue() -> void:
+		if Save.overtaken:
+			Save.load_game()
 		var c: Dictionary = Save.data.checkpoint
 		var job := MissionDef.find(str(c.get("job", "")))
 		if not job.is_empty() and c.get("at") is Transform3D: # left in the middle of a job
@@ -191,4 +193,9 @@ class Page extends UiScreen:
 		Game.job_id = "" # that was another game's
 		Game.mode = Game.Mode.STORY
 		Game.day_index = 0
+		if not fresh:
+			var d := SaveNotice.dialog(_continue)
+			if d != null:
+				child.open_child(d, false)
+				return
 		_continue()
