@@ -81,8 +81,10 @@ func _ready() -> void:
 
 func _build() -> void:
 	await _step(0.2)
+	var t := Time.get_ticks_msec()
 	city = City.build(DAY)
 	add_child(city)
+	t = _spent("city", t)
 	await _step(0.55)
 	cam = Camera3D.new()
 	cam.near = 0.1
@@ -97,8 +99,10 @@ func _build() -> void:
 	crowd.spawner.recycling = false
 	populate(crowd, city)
 	await _step(0.8)
+	t = _spent("people and the first picture", t)
 	if not cold:
 		await city.warm_up()
+		_spent("every kind of view", t)
 	loading_progress = 1.0
 	while is_instance_valid(Loading.instance):
 		await get_tree().process_frame
@@ -113,6 +117,13 @@ func _build() -> void:
 	_made = CityWarmUp.compiled()
 	_next()
 	_live = true
+
+
+## Notes the seconds since `from` and returns the time now.
+func _spent(on: String, from: int) -> int:
+	var now := Time.get_ticks_msec()
+	report.steps[on] = (now - from) / 1000.0
+	return now
 
 
 func _step(f: float) -> void:

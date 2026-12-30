@@ -29,6 +29,7 @@ func test_suggestions() -> void:
 func test_report_names_no_owner() -> void:
 	var r := BenchReport.new()
 	r.load_s = 3.2
+	r.steps = {"city": 2.1, "people": 0.4}
 	for p: Array in Benchmark.PARTS:
 		check(str(p[0]).length() <= 20, p[0])
 		r.begin(p[0])
@@ -38,7 +39,7 @@ func test_report_names_no_owner() -> void:
 	var t := r.text()
 	eq(BenchReport.latest().saved_to, "benchmark.txt")
 	eq(FileAccess.get_file_as_string(BenchReport.FILE), t, "saved as shown")
-	check(t.contains("The Red Dome") and t.contains("83.3"), t)
+	check(t.contains("The Red Dome") and t.contains("83.3") and t.contains("3.2 s: city 2.1, people 0.4"), t)
 	for who: String in [OS.get_environment("USER"), OS.get_environment("USERNAME"), OS.get_environment("COMPUTERNAME"), OS.get_environment("HOSTNAME"), OS.get_user_data_dir()]:
 		check(who == "" or not t.contains(who), "mentions %s" % who)
 	check(not t.contains("/home") and not t.contains(":\\"), "holds a path")
