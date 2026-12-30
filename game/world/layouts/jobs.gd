@@ -14,6 +14,7 @@ const E := LayoutKit.E
 const N := LayoutKit.N
 const W := LayoutKit.W
 const DAILY := [0, 1, 2]
+const CLOTH_AT := [[Vector3(-16.4, 0, 20.8), 0.0], [Vector3(12.0, 0, 24.0), 0.0], [Vector3(-2.0, 0, -17.6), 0.0]] ## the finale: place, yaw
 const JOBS := ["first_wash", "before_noon", "swinging_crane", "high_wind", "under_glass",
 		"hidden_book", "running_orange", "letter_writer", "purple_room", "everyones_colours"]
 
@@ -239,12 +240,43 @@ static func _porch(k: LayoutKit, id: String, at: Vector3, wall: Vector3) -> void
 
 
 ## Four steps to read from, one towards each quarter.
-static func _everyones_colours(k: LayoutKit, _day: int) -> Dictionary:
+static func _everyones_colours(k: LayoutKit, day: int) -> Dictionary:
 	var at := {"yellow": Vector3(3.6, 0, 19.0), "red": Vector3(-22.6, 0, 14.0), "blue": Vector3(-14.0, 0, -10.6), "green": Vector3(1.0, 0, -9.4)}
 	for q: String in at:
 		_box(k, at[q] + Vector3(0, 0.2, 0), Vector3(1.6, 0.4, 1.6), CityShell.STONE, Color(0.9, 0.84, 0.74), &"stone")
 		k.marker("step_" + q, at[q] + Vector3(0, 0.4, 0), 0.0)
 	k.roof_line("r7", "x", 41.6, [[Dye.BLUE, DAILY]]) # behind the red: a judge's coat, out of sight
+	k.roof_line("r7", "x", 35.4, [[Dye.YELLOW, DAILY]])
+	k.roof_line("b14", "x", -32.4, [[Dye.YELLOW, [2]]]) # on the day the big cloth hangs on the garden side
+	k.roof_line("b14", "x", -36.6, [[Dye.BLUE, [2]]])
 	k.marker("read_balcony", Vector3(-8, 0, 8) + CityDome.at_facet(1, 9.3, 9.6), 0.0)
 	k.marker("mordant_end", Vector3(-8, 0, 21.4), 0.0)
+	# where Oda has hung the big cloth: another side of the square each day
+	var line: Array = CLOTH_AT[day]
+	for s: float in [-4.6, 4.6]:
+		var foot: Vector3 = line[0] + Vector3.RIGHT.rotated(Vector3.UP, line[1]) * s
+		k.prop("pole", foot.x, foot.z, 0.0, 0.0, {"h": 2.6, "solid": true})
+	k.line(line[0] + Vector3(0, 2.42, 0) + Vector3.LEFT.rotated(Vector3.UP, line[1]) * 4.6, line[0] + Vector3(0, 2.42, 0) + Vector3.RIGHT.rotated(Vector3.UP, line[1]) * 4.6, [])
+	k.marker("big_cloth", line[0], line[1])
+	_painters(k)
 	return k.d
+
+
+## The painters are at the dome: a ladder up to the balcony, another up the
+## tower on the court side, a plank across to the next tower, and a dust sheet
+## to slide down by.
+static func _painters(k: LayoutKit) -> void:
+	var dome := Vector3(-8, 0, 8)
+	k.d.climbs.append({"kind": "ladder", "pos": Vector3(-18.4, 0, 8.0), "side": W, "size": Vector2(0.8, 10.35), "green": ""})
+	k.d.paths.append([dome + CityDome.at_facet(18.85, 9.2, 9.6), dome + CityDome.at_facet(19.5, 9.2, 9.6), Vector3(-15.6, 9.6, 13.2)])
+	var west := dome + CityDome.at_facet(21, 11.35, 0)
+	var east := dome + CityDome.at_facet(3, 11.35, 0)
+	_box(k, Vector3(-15.6, 13.95, 14.12), Vector3(1.2, 8.7, 0.1), CityShell.PLANK, Color(0.66, 0.55, 0.42))
+	k.d.climbs.append({"kind": "ladder", "pos": Vector3(-15.6, 9.6, 14.04), "side": N, "size": Vector2(0.8, 8.9), "green": ""})
+	for t: Vector3 in [west, east]:
+		_box(k, t + Vector3(0, 20.0, 0), Vector3(0.8, 3.0, 0.8), CityShell.STONE, Color(0.9, 0.84, 0.74), &"stone")
+	k.d.beams.append({"a": Vector3(west.x + 1.5, 18.62, 17.2), "b": Vector3(east.x - 1.5, 18.62, 17.2)})
+	k.d.banners.append({"top": Vector3(east.x + 2.1, 18.46, east.z), "bottom": Vector3(east.x + 2.1, 1.6, east.z), "normal": Vector3.RIGHT, "w": 2.2, "dye": Dye.NONE, "days": []})
+	k.marker("tower_west", Vector3(west.x - 0.2, 18.5, west.z + 1.3), 0.0)
+	k.marker("tower_east", Vector3(east.x + 0.2, 18.5, east.z + 1.3), 0.0)
+	k.marker("painters_foot", Vector3(-19.6, 0, 8.0), PI * 0.5)

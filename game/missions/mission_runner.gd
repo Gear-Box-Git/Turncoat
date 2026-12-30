@@ -533,7 +533,7 @@ func _way_out() -> Vector3:
 	for m: String in EDGES:
 		var p := place(m)
 		var d := p.distance_to(near)
-		if d > (12.0 if _caught_here >= 2 else 22.0) and p.distance_to(player.global_position) > 12.0 and d < best.distance_to(near):
+		if d > (8.0 if _caught_here >= 2 else 22.0) and p.distance_to(player.global_position) > 12.0 and d < best.distance_to(near):
 			best = p
 	return best if best.is_finite() else place("edge_yellow")
 

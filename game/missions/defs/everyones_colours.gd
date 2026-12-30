@@ -1,8 +1,12 @@
 extends RefCounted
-## 10. Four letters read aloud in the square. Friends are asked first, each in
-## another street every day. Then each letter brings a quarter out of its doors
-## and opens one side of the square, while the captain shuts another.
+## 10. The last job, in three acts, out of what the other nine taught.
+## One: friends are asked to come, each in another street every day, and Oda's
+## big cloth gets its six colours, one coat after the other. Two: four letters
+## read aloud; each brings a quarter out of its doors and opens one side of the
+## square, while the captain shuts another. Three: the cloth is not allowed, so
+## it runs: across the town with every warden after it, and up the dome.
 
+const JOBS := preload("res://world/layouts/jobs.gd")
 const QUARTERS := {"yellow": Quarter.YELLOW, "red": Quarter.RED, "blue": Quarter.BLUE, "green": Quarter.GREEN}
 const CLOSES := 16.0 ## seconds in which no warden gets through the people
 const LONGER := 9.0 ## and with a friend among them
@@ -13,13 +17,24 @@ const FRIENDS := {"greta": ["step_yellow", Vector3(7.8, 0, 16.6)], "cook": ["ste
 const STEPS := ["step_yellow", "step_red", "step_blue", "step_green", "mordant_end"]
 const MIDDLE := Vector3(-4, 0, 6)
 const PEOPLE := 120 ## who only stand and listen, besides those who can see
+const PATCHES := {"red": Dye.RED, "orange": Dye.ORANGE, "yellow": Dye.YELLOW, "green": Dye.GREEN, "blue": Dye.BLUE, "purple": Dye.PURPLE}
+const ROOFS := ["yellow_roof", "blue_loft", "red_lookout"] ## where Tamsin waits, by day
+## where the warden stands who minds the painters' things, by day: at, turns, what he keeps
+const DOBBS := [
+	[Vector3(-21.8, 0, 10.4), [[Vector3(-34, 0, 22), 8.0], ["painters_foot", 5.0]], [Vector3(-19.9, 1.6, 8.0), Vector3(3.6, 3.4, 5.0)], "Painters only. Are you paint?"],
+	[Vector3(-17.0, 9.6, 10.6), [[Vector3(-30, 9.6, 0), 8.0], [Vector3(-15.6, 9.6, 13.2), 5.0]], [Vector3(-15.6, 11.2, 12.8), Vector3(3.4, 3.4, 3.0)], "Balcony's shut. The paint is thinking."],
+	[Vector3(0.4, 18.5, 14.9), [[Vector3(20, 18, -10), 8.0], ["tower_west", 5.0]], [Vector3(-8.0, 20.0, 17.2), Vector3(12.0, 3.4, 3.0)], "One at a time on the plank! And no times for you!"],
+]
+const PRINT := [{"dye": Dye.RED}, {"use": "patch_red"}, {"dye": Dye.PURPLE}, {"use": "patch_purple"}, {"dye": Dye.BLUE}, {"use": "patch_blue"}, {"dye": Dye.GREEN}, {"use": "patch_green"}, {"dye": Dye.YELLOW}, {"use": "patch_yellow"}, {"dye": Dye.ORANGE}, {"use": "patch_orange"}]
+const CLIMB := [{"to": "painters_foot", "days": [0], "skip": "up_there"}, {"until": "dobbs_away", "limit": 40.0, "days": [0], "skip": "up_there"}, {"to": Vector3(-17.4, 9.6, 8.0), "days": [1], "skip": "up_there"}, {"until": "dobbs_away", "limit": 40.0, "days": [1], "skip": "up_there"}]
+const TIE := [{"use": "tie_west"}, {"until": "dobbs_away", "limit": 40.0, "days": [2]}, {"use": "tie_east"}]
 const SWAPS := {"yellow": Dye.BLUE, "red": Dye.GREEN, "blue": Dye.ORANGE, "green": Dye.YELLOW} ## what a quarter puts on once it has heard its letter
 
 
 static func data() -> Dictionary:
 	return {
 		"id": "everyones_colours", "title": "Everyone's colours", "quarter": Quarter.YELLOW,
-		"blurb": "Four letters, one square, one man on a balcony. Read them out loud.",
+		"blurb": "Four letters, one big cloth, one man on a balcony. Read them out loud.",
 		"start": "home_yellow", "crowd": 110,
 		"brief": [["Oda", "No swapping, no hiding. This time they have to hear you."], ["Ilo", "Every warden in town will be there."],
 			["Oda", "Good. They've got quarters too."]],
@@ -34,8 +49,10 @@ static func data() -> Dictionary:
 			{"id": "mordant", "model": "mordant", "name": "Mordant", "at": "dome_balcony_door", "face": Vector3(8, 0, 24), "wears": Dye.PURPLE},
 			{"id": "captain", "model": "warden", "name": "Captain Stitch", "at": Vector3(6.6, 0, 21.4), "days": [0, 2], "turns": [["step_yellow", 8.0], [Vector3(20, 0, 26), 9.0]]},
 			{"id": "captain", "model": "warden", "name": "Captain Stitch", "at": Vector3(1.4, 0, 22.0), "days": [1], "turns": [[Vector3(-8, 0, 30), 8.0], ["step_yellow", 6.0], [Vector3(6, 0, 34), 5.0]]},
-			{"id": "oda", "model": "oda", "name": "Oda", "mood": "pleased", "at": Vector3(-3.6, 0, 26.4), "face": "mordant_end", "wears": Dye.NONE, "sight": 0.0},
-		] + _friends(),
+			{"id": "oda", "model": "oda", "name": "Oda", "mood": "pleased", "at": Vector3(-10.4, 0, 22.4), "face": "big_cloth", "wears": Dye.NONE, "sight": 0.0, "days": [0]},
+			{"id": "oda", "model": "oda", "name": "Oda", "mood": "pleased", "at": Vector3(5.8, 0, 25.4), "face": "big_cloth", "wears": Dye.NONE, "sight": 0.0, "days": [1]},
+			{"id": "oda", "model": "oda", "name": "Oda", "mood": "pleased", "at": Vector3(-8.0, 0, -19.4), "face": "big_cloth", "wears": Dye.NONE, "sight": 0.0, "days": [2]},
+		] + _friends() + _helpers(),
 		"parties": [
 			{"id": "walkers", "name": "Local", "count": 4, "wears": Dye.YELLOW, "wait": 12.0, "path": [Vector3(25.8, 0, 34.4), Vector3(25.6, 0, 30.6), Vector3(18.0, 0, 26.0), Vector3(10.0, 0, 22.6), Vector3(4.4, 0, 21.0)]},
 		],
@@ -43,7 +60,15 @@ static func data() -> Dictionary:
 			{"id": "front", "guard": "captain", "boxes": [[Vector3(3.6, 1.6, 19.6), Vector3(6.4, 3.4, 6.0)]], "pass": [{"party": "walkers"}, {"blend": true}],
 				"warn": "Nobody stands on the Chancellor's step today!", "patience": 4.5},
 		],
-		"things": [
+		"things": _patches() + [
+			{"id": "cloth", "at": "big_cloth", "look": "", "reach": 1.6, "text": "Take the big cloth down", "stage": "rag", "seconds": 1.4,
+				"lines": [["Ilo", "It's heavier than it looks. Six colours. That'll be it."], ["Oda", "Tamsin is up on a roof with a plan. Run, child!"]]},
+			{"id": "double", "on": "tamsin", "text": "Swap hats with Tamsin", "stage": "chase", "seconds": 1.0, "reach": 0.8,
+				"lines": [["Tamsin", "I've written a hundred lies about you. Let me run one."], ["Ilo", "They're fast."], ["Tamsin", "They stop for commas."]]},
+			{"id": "tie_west", "at": Vector3(-15.4, 19.3, 17.3), "look": "", "reach": 0.9, "text": "Tie the first end", "stage": "tie", "seconds": 1.6, "stand": "tower_west",
+				"lines": [["Ilo", "One end. Now all I need is the rest of the dome."]]},
+			{"id": "tie_east", "at": Vector3(-0.6, 19.3, 17.3), "look": "", "reach": 0.9, "text": "Tie the other end", "stage": "tie", "seconds": 1.6, "stand": "tower_east",
+				"lines": [["Ilo", "There. Now everybody's looking up."], ["Marguerite", "That's my yellow! Next to your blue, Joss!"], ["Joss", "And there's a bit in the middle that's both!"]]},
 			{"id": "read_yellow", "at": "step_yellow", "look": "", "reach": 1.0, "text": "Read Marguerite's letter", "from": "first", "seconds": 2.6, "stand": "step_yellow",
 				"lines": [["Ilo", "\"Dear Joss. I am sorry about the boat. I never wrote the other one. Your sister.\""], ["Joss", "That's my sister!"]]},
 			{"id": "read_balcony", "at": "read_balcony", "look": "", "reach": 1.0, "text": "Read Marguerite's letter from up here", "from": "first", "seconds": 2.6, "stand": "read_balcony",
@@ -83,23 +108,64 @@ static func data() -> Dictionary:
 				"say": [["Ilo", "It's a long way across that square on my own. I know four people who owe each other a visit."]],
 				"nudges": [["Ilo", "Marguerite in the market, the cook by the courts, Fern by the gardens, Joss by the harbour."], ["Ilo", "None of them is far from the square. Nobody ever is. That's the joke."],
 					["Ilo", "There's one coat that is let in everywhere. The judges wear it."]]},
+			{"id": "print", "type": "gather", "of": ["patch_red", "patch_orange", "patch_yellow", "patch_green", "patch_blue", "patch_purple"], "title": "The big cloth", "text": "Press a coat of each colour on Oda's cloth in the square, in any order.", "hint": "The big cloth",
+				"say": [["Oda", "One more thing, now they're coming. My big cloth: six squares, one of everything."], ["Ilo", "I've only got the one coat."], ["Oda", "You've got the only coat."]],
+				"nudges": [["Ilo", "Each square has a scrap pinned to it. That's what it wants to be."], ["Ilo", "Three hang on lines. The other three I make on the way back, while I still drip."], ["Ilo", "If I go home for each one I'll be here till supper. One coat could do two squares."]]},
 			{"id": "first", "type": "take", "main": true, "thing": "read_yellow", "or": "read_balcony", "title": "The first letter", "text": "Read the yellow letter under Mordant's balcony, or from it", "hint": "The step",
 				"say": [["Ilo", "Four letters in my bag, and every one of them is shaking. No, that's me."]],
 				"nudges": [["Ilo", "One step, one captain, one balcony. And more people walking in every minute."], ["Ilo", "In step with them I'm nobody. From the roof I'm quick. And judges use the stairs."], {"mix": Dye.PURPLE}]},
 			{"id": "rest", "type": "gather", "of": ["read_red", "read_blue", "read_green"], "need": 3, "title": "Three more letters", "text": "Read the others on the court, harbour and garden sides of the square, in any order.", "hint": "A step",
 				"nudges": [["Ilo", "Where they've heard their letter, they stand close. No warden gets through that."], ["Ilo", "He can only stand on one side. So I'll have the other two."]]},
-			{"id": "end", "type": "reach", "at": "mordant_end", "r": 4.0, "title": "Everyone", "text": "Walk back to the dome. Nobody is chasing you", "hint": "Mordant"},
+			{"id": "rag", "type": "take", "thing": "cloth", "title": "Six colours too many", "text": "Get to Oda's cloth before the wardens do", "hint": "The big cloth",
+				"say": [["Mordant", "Four letters! Ink! Ink washes out! ...What is that on the line?"], ["Oda", "A tablecloth, Chancellor."], ["Mordant", "It has ALL of them on it! Burn it! Fold it! Fold it and burn it!"]],
+				"nudges": [["Ilo", "It's where I left it. It's hard to miss, that's rather the point."]]},
+			_chase(0, "over the market"),
+			_chase(1, "over the harbour"),
+			_chase(2, "over the courts"),
+			{"id": "climb", "type": "reach", "at": "tower_west", "r": 1.8, "dy": 1.8, "title": "Somewhere they can all see it", "text": "Carry the cloth up the dome: the painters have left ladders on the court side", "hint": "The painters' plank",
+				"say": [["Ilo", "Where do you hang a cloth so nobody can say he hasn't seen it?"], ["Tamsin", "Over his head, dear. In one sentence."]],
+				"nudges": [["Ilo", "West side of the dome. A ladder to the balcony, and another up the tower."], ["Ilo", "Somebody's minding the paint. He likes the view one way more than the other."], ["Ilo", "There's always the stair inside. It comes out on the same balcony."]]},
+			{"id": "tie", "type": "gather", "of": ["tie_west", "tie_east"], "title": "The big cloth", "text": "Tie it between the two towers, one end and then the other", "hint": "A place to tie it",
+				"nudges": [["Ilo", "A plank, a tower, a very small wind."], ["Ilo", "Slowly. The plank is as wide as my foot and that's all it needs."]]},
+			{"id": "end", "type": "reach", "at": "mordant_end", "r": 4.0, "title": "Everyone", "text": "Come down to the dome door. Nobody is chasing you", "hint": "Mordant",
+				"nudges": [["Ilo", "The painters' dust sheet hangs all the way down. That's a slide, if you squint."]]},
 		],
 		"routes": [
 			{"id": "crowd", "name": "Through the crowd", "plain": true, "hint": "People are walking to the step already. Walk with them", "gate": [{"party": "walkers"}, {"at": Vector3(21.0, 0, 28.0), "r": 5.0, "weight": 90.0}, {"used": "read_yellow"}],
-				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "cook", "pace": "walk", "by": "street"}, {"use": "joss", "pace": "walk", "by": "street"}, {"use": "greta", "pace": "walk", "by": "street"}], "first": [{"to": Vector3(22.4, 6.4, 35.6), "by": "roof", "skip": "party:walkers"}, {"until": "party:walkers", "limit": 120.0}, {"to": Vector3(25.8, 0, 35.4)}, {"follow": "walkers", "limit": 90.0}, {"use": "*", "pace": "walk"}]}},
+				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "cook", "pace": "walk", "by": "street"}, {"use": "joss", "pace": "walk", "by": "street"}, {"use": "greta", "pace": "walk", "by": "street"}], "print": PRINT, "climb": CLIMB, "tie": TIE, "first": [{"to": Vector3(22.4, 6.4, 35.6), "by": "roof", "skip": "party:walkers"}, {"until": "party:walkers", "limit": 120.0}, {"to": Vector3(25.8, 0, 35.4)}, {"follow": "walkers", "limit": 90.0}, {"use": "*", "pace": "walk"}]}},
 			{"id": "roofs", "name": "Over the roofs", "plain": true, "hint": "From the south roof it's one drop and a short run", "gate": [{"at": Vector3(-8.0, 9.6, 35.0), "r": 6.0, "dy": 2.0, "weight": 90.0}, {"used": "read_yellow"}],
-				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "greta", "pace": "walk", "by": "street"}, {"use": "fern", "pace": "walk", "by": "street"}, {"use": "cook", "pace": "walk", "by": "street"}], "first": [{"to": Vector3(-9.0, 9.6, 36.4), "by": "roof"}, {"until": "captain_away", "limit": 60.0}, {"use": "read_yellow"}]}},
+				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "greta", "pace": "walk", "by": "street"}, {"use": "fern", "pace": "walk", "by": "street"}, {"use": "cook", "pace": "walk", "by": "street"}], "print": PRINT, "climb": CLIMB, "tie": TIE, "first": [{"to": Vector3(-9.0, 9.6, 36.4), "by": "roof"}, {"until": "captain_away", "limit": 60.0}, {"use": "read_yellow"}]}},
 			{"id": "stair", "name": "By the dome stair", "plain": false, "hint": "In purple, up the stair and out onto the balcony", "gate": [{"used": "read_balcony"}],
-				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "fern", "pace": "walk", "by": "street"}, {"use": "joss", "pace": "walk", "by": "street"}, {"use": "cook", "pace": "walk", "by": "street"}], "first": [{"dye": Dye.PURPLE, "left": 60.0}, {"use": "read_balcony"}]}},
+				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "fern", "pace": "walk", "by": "street"}, {"use": "joss", "pace": "walk", "by": "street"}, {"use": "cook", "pace": "walk", "by": "street"}], "print": PRINT, "climb": CLIMB, "tie": TIE, "first": [{"dye": Dye.PURPLE, "left": 60.0}, {"use": "read_balcony"}]}},
 		],
 		"exit": Vector3(33.0, 0, 16.4), "letter": -1, "tool": "", "reward": "",
 	}
+
+
+static func _chase(day: int, where: String) -> Dictionary:
+	return {"id": "chase", "days": [day], "type": "take", "thing": "double", "title": "Run", "text": "Every warden wants that cloth. Run it to Tamsin, on the lookout roof %s" % where, "hint": "Tamsin",
+		"say": [["Captain Stitch", "After that... what do we call it? After THAT!"]],
+		"nudges": [["Ilo", "Corners. Crowds. Another coat. I know how this goes."], ["Ilo", "There's a ladder up to her. There's always a ladder."]]}
+
+
+## One thing to press for each square of the cloth.
+static func _patches() -> Array:
+	var out := []
+	for i in BigCloth.ORDER.size():
+		var word: String = PATCHES.find_key(BigCloth.ORDER[i])
+		for day in 3:
+			out.append({"id": "patch_" + word, "days": [day], "at": JOBS.CLOTH_AT[day][0] + BigCloth.spot(i).rotated(Vector3.UP, JOBS.CLOTH_AT[day][1]) + Vector3(0, 1.2, 0), "look": "", "reach": 0.5,
+				"text": "Press your coat on the %s square" % word, "stage": "print", "seconds": 0.7, "needs": {"dye": BigCloth.ORDER[i]}, "refuse": [["Ilo", "This one wants to be %s. I'm not, just now." % word]]})
+	return out
+
+
+## Who comes in for the last act.
+static func _helpers() -> Array:
+	var out := []
+	for day in 3:
+		out.append({"id": "tamsin", "model": "folk_c", "name": "Tamsin", "at": ROOFS[day], "face": "big_cloth", "wears": Dye.NONE, "sight": 0.0, "days": [day]})
+		out.append({"id": "dobbs", "model": "warden", "name": "Warden Dobbs", "at": DOBBS[day][0], "turns": DOBBS[day][1], "days": [day]})
+	return out
 
 
 ## Where each friend is to be found, by day.
@@ -117,6 +183,10 @@ static func _friends() -> Array:
 ## The square is full before the first word is read: a knot of people from each
 ## quarter by its own step, and the curious in front of the dome.
 static func setup(r: MissionRunner) -> void:
+	var at := r.city.marker("big_cloth")
+	var cloth := BigCloth.make(at.origin, at.basis.get_euler().y)
+	r.city.add_child(cloth)
+	r.flags_node["cloth"] = cloth
 	r.crowd.mass.keep_clear = STEPS.map(func(step: String) -> Array: return [r.place(step), 2.2]) \
 			+ (r.def.parties[0].path as Array).map(func(p: Vector3) -> Array: return [p, 1.6])
 	r.crowd.gather(MIDDLE, 27.0, PEOPLE, QUARTERS.values())
@@ -157,14 +227,14 @@ static func _gather(r: MissionRunner, centre: Vector3, radius: float, count: int
 
 
 static func captain_away(r: MissionRunner) -> bool:
-	var n := r.cast.person("captain")
-	var to := (r.place("step_yellow") - n.position) * Vector3(1, 0, 1)
-	return n.gaze.is_finite() and to.normalized().dot(((n.gaze - n.position) * Vector3(1, 0, 1)).normalized()) < 0.3
+	return _looks_away(r, "captain", r.place("step_yellow"))
 
 
 static func entered(r: MissionRunner, id: String) -> void:
-	if r.stage_index(id) >= r.stage_index("first"):
+	var i := r.stage_index(id)
+	if i >= r.stage_index("first"):
 		_friends_come(r)
+	_dress_cloth(r, i)
 	match id:
 		"first":
 			Audio.finale_reset()
@@ -174,6 +244,15 @@ static func entered(r: MissionRunner, id: String) -> void:
 			_heard(r, "yellow")
 			_shut(r, r.flags.get("shut", SHUT[Game.day_index]))
 			r.speak([["Mordant", "Stop that coat! Any coat! That one!"]])
+		"rag":
+			_heard_all(r)
+		"chase":
+			r.crowd.immune_until = r.crowd.now + 4.0 # a start is a start
+			r.crowd.raise_hunt(r.crowd.nearest_warden(r.player.global_position), r.player.coat.dye)
+		"climb", "tie":
+			r.zones.clear()
+			var d: Array = DOBBS[Game.day_index]
+			r.zones.append(MissionZone.new({"id": "paint", "guard": "dobbs", "boxes": [d[2]], "pass": [], "warn": d[3], "patience": 4.0}))
 		"end":
 			r.zones.clear()
 			r.crowd.hunt.give_up()
@@ -189,8 +268,47 @@ static func entered(r: MissionRunner, id: String) -> void:
 			r.speak([["Captain Stitch", "Hats off, lads. It's a warm day."], ["Mordant", "Arrest them! Arrest... which ones?"]])
 
 
+## What the big cloth looks like at this point of the job, also after loading.
+static func _dress_cloth(r: MissionRunner, i: int) -> void:
+	var cloth: BigCloth = r.flags_node["cloth"]
+	for word: String in PATCHES:
+		if r.got.has("patch_" + word):
+			cloth.colour(PATCHES[word])
+	if i > r.stage_index("rag"):
+		cloth.take_down()
+	for n in 2:
+		if r.got.has(["tie_west", "tie_east"][n]):
+			_hang(r, n)
+
+
+static func _hang(r: MissionRunner, half: int) -> void:
+	(r.flags_node["cloth"] as BigCloth).hang(Vector3(-14.4, 18.3, 17.7), Vector3(-1.6, 18.3, 17.7), half)
+
+
+## All four letters: the captain has no side left to shut.
+static func _heard_all(r: MissionRunner) -> void:
+	r.zones.clear()
+	_captain_turns(r, [["mordant_end", 60.0]])
+
+
+static func up_there(r: MissionRunner) -> bool:
+	return r.player.global_position.y > 8.0
+
+
+static func dobbs_away(r: MissionRunner) -> bool:
+	return _looks_away(r, "dobbs", (DOBBS[Game.day_index][2] as Array)[0])
+
+
+static func _looks_away(r: MissionRunner, id: String, at: Vector3) -> bool:
+	var n := r.cast.person(id)
+	var to := (at - n.position) * Vector3(1, 0, 1)
+	return n.gaze.is_finite() and to.normalized().dot(((n.gaze - n.position) * Vector3(1, 0, 1)).normalized()) < 0.3
+
+
 ## Nobody interrupts a letter, not even a warden: whoever has begun may finish.
 static func tick(r: MissionRunner, _dt: float) -> void:
+	if r.stage().get("id", "") == "print" and r.player.global_position.distance_to(r.place("big_cloth")) < 9.0:
+		r.crowd.immune_until = maxf(r.crowd.immune_until, r.crowd.now + 0.3) # so many people round Oda's cloth that nobody sees in
 	if r._holding != null and r._holding.id.begins_with("read_"):
 		r.crowd.immune_until = maxf(r.crowd.immune_until, r.crowd.now + 0.3)
 
@@ -198,6 +316,15 @@ static func tick(r: MissionRunner, _dt: float) -> void:
 ## A letter was read: its side opens. The captain shuts another, until there is
 ## only the one he stands on.
 static func used(r: MissionRunner, id: String) -> void:
+	if id.begins_with("patch_"):
+		(r.flags_node["cloth"] as BigCloth).colour(PATCHES[id.trim_prefix("patch_")])
+	elif id.begins_with("tie_"):
+		_hang(r, int(id == "tie_east"))
+		if r.got.has("tie_west") or r.got.has("tie_east"): # both ends: the whole square changes its mind
+			for q: int in QUARTERS.values():
+				r.crowd.mass.recolour(q, (BigCloth.ORDER as Array)[(q * 2 + 3) % 6])
+	elif id == "double":
+		_off_she_goes(r)
 	if r.stage().id != "rest" or not id.begins_with("read_"):
 		return
 	var side := id.trim_prefix("read_")
@@ -209,6 +336,18 @@ static func used(r: MissionRunner, id: String) -> void:
 		r.speak([["Captain Stitch", "Oh, go on, then. My mum's from the harbour, you know."]])
 	elif side == r.flags.get("shut", "") and not left.is_empty():
 		_shut(r, left[0])
+
+
+## Tamsin runs off as Ilo, with everybody after her.
+static func _off_she_goes(r: MissionRunner) -> void:
+	r.crowd.hunt.give_up()
+	Game.suspicion.reset()
+	r.crowd.net.forget_all()
+	r.crowd.immune_until = r.crowd.now + 14.0
+	var t := r.cast.person("tamsin")
+	if t.look != null and t.look.actor != null:
+		t.look.actor.call(&"set_dye", Dye.NONE, maxi(r.player.coat.dye, 0), 0.6)
+	r.signs.say("They run after Tamsin", "gold", 3.0)
 
 
 ## The captain goes and stands by a step. He looks away now and then, and he

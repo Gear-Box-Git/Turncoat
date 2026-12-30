@@ -2,6 +2,7 @@ extends SceneTree
 ## Walks jobs by bot without pictures and tells what happened, step by step.
 ##   godot --headless --path game --fixed-fps 60 -s res://missions/dev/walk.gd -- <job:day:route[:key=value...]> ...
 ## keys: newcomer=1  limit=<s, 400>  stage=<n>  difficulty=<0..2>  brief=1 (summary only)
+##       live=1 (tells it as it happens)
 
 
 func _initialize() -> void:
@@ -36,8 +37,12 @@ func _main() -> void:
 			l[0].connect(l[1])
 		if o.has("stage"):
 			p.runner.enter(int(o.stage))
+		var told := 0
 		while not p.runner.finished and p.bot.gave_up == "" and p.runner.time < float(o.limit) and p.runner.caught < 12:
 			await physics_frame
+			while o.has("live") and told < p.bot.trace.size():
+				printerr(p.bot.trace[told])
+				told += 1
 		for l: Array in links:
 			l[0].disconnect(l[1])
 		log.append_array(p.bot.trace)

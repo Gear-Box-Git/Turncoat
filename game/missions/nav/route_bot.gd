@@ -22,7 +22,7 @@ extends RefCounted
 ## takes the runner and answers yes or no; "party:<id>" asks if that party
 ## stands at its start.
 
-const PATIENCE := 60 ## plans before giving up
+const PATIENCE := 90 ## plans before giving up
 
 var play: Play
 var r: MissionRunner
