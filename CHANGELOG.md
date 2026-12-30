@@ -23,6 +23,8 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Rain that streaks, rings in the puddles and shines; lantern pools at night; warm, dimmer rooms.
 - People with expressions: eyes turn before heads, faces suit the moment, and there are gestures for calling, folding, pointing, gasping and catching.
 - Life in the street: sellers call to passers-by, washing gets folded on doorsteps, wardens shade their eyes, and whoever sees your coat change gasps, then points.
+- Townspeople wear long and short coats, coat-dresses over plain skirts, and waistcoats with shirt sleeves.
+- Thrown water is clear and breaks into drops. Letting go of a line or rolling out of a drop at the right moment shows in how Ilo moves.
 - Cut sheets that billow down and drape over whoever is below.
 - The Red Dome from inside: sun through its windows, a dark gallery, a lamp in the crown and an eye of sky over the Purple Room table.
 - A benchmark, `Turncoat --measure`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.

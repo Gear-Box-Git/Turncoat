@@ -14,7 +14,7 @@ const QUICK := 30.0 ## rows a second for clips that move the body along
 const SLOW := 10.0
 ## Clips of the player's that nobody in the street ever needs.
 const NOT_HERE: Array[StringName] = [&"awning_bounce", &"balance_idle", &"balance_walk", &"banner_slide", &"crouch_perch", &"cut", &"hang",
-	&"mantle", &"roll", &"shimmy_l", &"shimmy_r", &"slide", &"swing", &"vault", &"wallrun_up", &"jump_start", &"fall", &"land_hard"]
+	&"mantle", &"roll", &"roll_quick", &"soar", &"shimmy_l", &"shimmy_r", &"slide", &"swing", &"vault", &"wallrun_up", &"jump_start", &"fall", &"land_hard"]
 const HOLDS := {&"carry_walk": &"basket", &"carry_idle": &"basket", &"sweep": &"broom", &"throw_water": &"bucket", &"warden_run": &"bucket"}
 
 var model := ""

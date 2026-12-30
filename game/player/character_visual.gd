@@ -19,7 +19,7 @@ const HIPS_REF := 0.9506 ## hip height the clips were made for (Ilo)
 const GAITS: Array[StringName] = [&"walk", &"jog", &"sprint"]
 const CHAINS: Array[String] = ["CoatFL", "CoatFR", "CoatSL", "CoatSR", "CoatBL", "CoatBR", "ScarfL", "ScarfR"]
 ## Clips whose feet are not on the ground below: foot IK keeps out.
-const AIRBORNE: Array[StringName] = [&"jump_start", &"fall", &"roll", &"vault", &"step_up", &"wallrun_up", &"hang", &"shimmy_l", &"shimmy_r",
+const AIRBORNE: Array[StringName] = [&"jump_start", &"fall", &"roll", &"roll_quick", &"soar", &"vault", &"step_up", &"wallrun_up", &"hang", &"shimmy_l", &"shimmy_r",
 	&"mantle", &"climb_up", &"climb_down", &"slide", &"banner_slide", &"swing", &"awning_bounce", &"balance_walk", &"balance_idle", &"sit", &"crouch_perch"]
 const LEG_PARAMS: Array[StringName] = [&"leg_hip_l", &"leg_knee_l", &"leg_foot_l", &"leg_hip_r", &"leg_knee_r", &"leg_foot_r"]
 const LID_REST := 4.0 ## degrees the upper lid is lowered
