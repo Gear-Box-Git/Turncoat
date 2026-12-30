@@ -213,6 +213,13 @@ static func _room(up: Transform3D) -> void:
 	for k in 24:
 		m.ink(up.origin, CityShell.FRIEZE, Dye.color(Dye.PURPLE).lightened(0.12), 0.0, Dye.PURPLE)
 		m._face(_wall(up, k, 0.0, 0.0), -w, w, 4.9, 5.4, z)
+	_carpet(up)
+	for i in 4: # the wall that hides the stair: each quarter's cloth, where the judges can see it
+		_hanging(_wall(up, 11.0 + i, 6.42, 0.0), 1.24, 0.62, 2.86, SIGNS[i])
+	for k: float in [10.5, 11.5, 12.5, 13.5, 14.5]:
+		_sconce(_wall(up, k, 6.44, 1.85))
+	for i in 3:
+		_candelabrum(up * Transform3D(Basis(Vector3.UP, i * 0.7), Vector3(sin(TAU * i / 3 + 0.5) * 1.55, 0.9, cos(TAU * i / 3 + 0.5) * 1.55)))
 	# The Chancellor, by a painter who was paid by the yard.
 	var f := _wall(up, 16.0, 8.02, 0.95)
 	m.ink(up.origin, CityShell.BRASS, GILT)
@@ -279,7 +286,7 @@ static func _pillar(f: Transform3D, dye: int) -> void:
 				return minf(1.0, 0.28 + rim) * 0.95 + 1.0 * noise.get_noise_2d(u * 0.72 + off, v * 2.47), dye)
 	m.cap(f * Transform3D(Basis(), Vector3(0, 3.92, 0)), 0.68, 0.68, 0.7, dye)
 	m.ink(f.origin, CityShell.BRASS, GILT.darkened(0.38).lerp(Color("5f7a68"), 0.3), 0.6)
-	m.lathe(f * Transform3D(Basis(), Vector3(0, 4.5, 0)), PackedVector2Array([Vector2(0.05, 0), Vector2(0.06, 0.15), Vector2(0.2, 0.3), Vector2(0.24, 0.45), Vector2(0.17, 0.62), Vector2(0, 0.7)]), 12)
+	m.lathe(f * Transform3D(Basis(), Vector3(0, 4.5, 0)), _ball(), 28)
 
 
 ## The selvedge stone: older than the dome, and its cloth has no colour.
@@ -294,3 +301,85 @@ static func _old_stone(f: Transform3D) -> void:
 	m.ink(f.origin, CityShell.PLAIN, Color("4a453c"))
 	for i in 5:
 		m._face(f, -0.34, 0.34 - 0.12 * (i % 3), 0.98 - i * 0.13, 1.01 - i * 0.13, 0.176)
+
+
+## A neck and a ball, round enough to look at against the sky.
+static func _ball() -> PackedVector2Array:
+	var out := PackedVector2Array([Vector2(0.09, 0), Vector2(0.06, 0.05), Vector2(0.055, 0.13), Vector2(0.09, 0.18)])
+	for i in range(2, 13):
+		var a := PI * i / 12.0
+		out.append(Vector2(sin(a) * 0.24, 0.42 - cos(a) * 0.24))
+	return out
+
+
+# --- the Purple Room's furnishings ----------------------------------------------
+
+## A round carpet under the table: dark field, a band of the purple sign, a gilt cord and a fringe.
+static func _carpet(up: Transform3D) -> void:
+	var n := 72
+	for e: Array in [[0.6, 3.35, CityShell.LINEN, Color("3a1a52"), 0], [3.35, 3.43, CityShell.LINEN, GILT, 0], [3.43, 4.03, CityShell.FRIEZE, Dye.color(Dye.PURPLE).lerp(Color("5a2038"), 0.25), Dye.PURPLE],
+			[4.03, 4.11, CityShell.LINEN, GILT, 0], [4.11, 4.32, CityShell.LINEN, Color("4a1630"), 0]]:
+		m.ink(up.origin, e[2], e[3], 0.0, e[4])
+		for i in n:
+			_flat(up, TAU * i / n, TAU * (i + 1) / n, e[0], e[1], 0.022)
+	m.ink(up.origin, CityShell.LINEN, Color(0.8, 0.7, 0.5))
+	for i in n * 3:
+		_flat(up, TAU * (i + 0.2) / (n * 3), TAU * (i + 0.75) / (n * 3), 4.32, 4.42, 0.016)
+
+
+## A heavy cloth on a gilt rod, falling in pleats that open towards the hem.
+static func _hanging(f: Transform3D, w: float, y0: float, y1: float, dye: int) -> void:
+	var tint := Dye.color(dye).lerp(Color(0.32, 0.22, 0.2), 0.3)
+	var n := 30
+	var fold := func(u: float, v: float) -> Vector3:
+		return Vector3((u - 0.5) * w * (1.0 + 0.05 * v), lerpf(y1, y0, v) + 0.018 * sin(u * 31.0) * v, 0.07 + (0.018 + 0.034 * v) * sin(u * TAU * 5.0 + 0.5 * v))
+	m.ink(f.origin, CityShell.FRIEZE, tint, 0.0, dye)
+	for i in n:
+		var u0 := float(i) / n
+		var u1 := float(i + 1) / n
+		for j in 3:
+			var v0 := j / 3.0
+			var v1 := (j + 1) / 3.0
+			m.shell.quad(f * fold.call(u0, v1), f * fold.call(u1, v1), f * fold.call(u1, v0), f * fold.call(u0, v0),
+				Vector2(u0 * w, lerpf(y1, y0, v1)), Vector2(u1 * w, lerpf(y1, y0, v1)), Vector2(u1 * w, lerpf(y1, y0, v0)), Vector2(u0 * w, lerpf(y1, y0, v0)))
+	m.ink(f.origin, CityShell.LINEN, GILT)
+	for i in n: # the hem follows the pleats
+		var a: Vector3 = fold.call(float(i) / n, 1.0)
+		var b: Vector3 = fold.call(float(i + 1) / n, 1.0)
+		var drop := Vector3(0, -0.07, 0)
+		m.shell.quad(f * (a + drop), f * (b + drop), f * b, f * a, Vector2(a.x, 0), Vector2(b.x, 0), Vector2(b.x, 0.07), Vector2(a.x, 0.07))
+	m.ink(f.origin, CityShell.BRASS, GILT)
+	m.shell.box(f, Vector3(-w * 0.56, y1 - 0.02, 0.045), Vector3(w * 0.56, y1 + 0.025, 0.09), true)
+	for s: float in [-1.0, 1.0]:
+		m.lathe(f * Transform3D(Basis(Vector3.BACK, -PI * 0.5 * s), Vector3(w * 0.56 * s, y1, 0.068)), PackedVector2Array([Vector2(0.025, 0), Vector2(0.05, 0.03), Vector2(0.045, 0.07), Vector2(0, 0.1)]), 10)
+
+
+static func _candle(f: Transform3D, h: float) -> void:
+	m.ink(f.origin, CityShell.LINEN, Color(0.95, 0.91, 0.8))
+	m.lathe(f, PackedVector2Array([Vector2(0.024, 0), Vector2(0.021, h), Vector2(0, h + 0.004)]), 8)
+	if m.city.day.weather not in ["night", "dusk", "rain"]: # by day nobody wastes wax: only the wick
+		m.ink(f.origin, CityShell.PLAIN, Color(0.08, 0.06, 0.05))
+		m.lathe(f * Transform3D(Basis(), Vector3(0, h, 0)), PackedVector2Array([Vector2(0.004, 0), Vector2(0.003, 0.028), Vector2(0, 0.03)]), 5)
+		return
+	m.ink(f.origin, CityShell.LAMP, Color(1.0, 0.76, 0.36))
+	m.lathe(f * Transform3D(Basis(), Vector3(0, h + 0.015, 0)), PackedVector2Array([Vector2(0, 0), Vector2(0.014, 0.022), Vector2(0.009, 0.045), Vector2(0, 0.075)]), 7)
+
+
+static func _sconce(f: Transform3D) -> void:
+	m.ink(f.origin, CityShell.BRASS, GILT)
+	m.disc(f * Transform3D(Basis(), Vector3(0, 0, 0.02)), 0.11, 16)
+	m.shell.box(f, Vector3(-0.014, -0.03, 0.0), Vector3(0.014, 0.0, 0.2), true)
+	var cup := f * Transform3D(Basis(), Vector3(0, -0.03, 0.2))
+	m.lathe(cup, PackedVector2Array([Vector2(0.015, -0.05), Vector2(0.03, 0.0), Vector2(0.065, 0.03), Vector2(0.06, 0.045), Vector2(0, 0.045)]), 12)
+	_candle(cup * Transform3D(Basis(), Vector3(0, 0.045, 0)), 0.16)
+
+
+static func _candelabrum(f: Transform3D) -> void:
+	m.ink(f.origin, CityShell.BRASS, GILT)
+	m.lathe(f, PackedVector2Array([Vector2(0.11, 0), Vector2(0.1, 0.02), Vector2(0.03, 0.05), Vector2(0.02, 0.12), Vector2(0.036, 0.17), Vector2(0.016, 0.22), Vector2(0.016, 0.34), Vector2(0.045, 0.37), Vector2(0, 0.37)]), 12)
+	m.shell.box(f, Vector3(-0.2, 0.25, -0.01), Vector3(0.2, 0.275, 0.01), true)
+	for x: float in [-0.19, 0.19]:
+		m.lathe(f * Transform3D(Basis(), Vector3(x, 0.27, 0)), PackedVector2Array([Vector2(0.012, 0), Vector2(0.042, 0.03), Vector2(0, 0.03)]), 10)
+		_candle(f * Transform3D(Basis(), Vector3(x, 0.3, 0)), 0.15)
+		m.ink(f.origin, CityShell.BRASS, GILT)
+	_candle(f * Transform3D(Basis(), Vector3(0, 0.37, 0)), 0.18)

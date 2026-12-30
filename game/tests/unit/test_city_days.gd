@@ -118,3 +118,12 @@ func test_every_climb_can_be_climbed() -> void:
 				check(nav.nearest(Vector3(e.pos.x, top_y, e.pos.z) - out * 1.7, 1.3, 2) >= 0, "nowhere to step off the " + what)
 		city.queue_free()
 		await get_tree().process_frame
+
+
+## Each wall detail finds a stretch of wall clear of windows, doors, ladders and banners.
+func test_every_wall_tale_has_room() -> void:
+	for day in 3:
+		WallTales.lost.clear()
+		var city := City.build({"index": day, "wash": [Dye.RED], "weather": "clear", "backdrop": false})
+		eq(WallTales.lost, [] as Array[String], "day %d: no room" % day)
+		city.free()
