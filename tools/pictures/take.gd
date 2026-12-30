@@ -12,7 +12,7 @@ const LARGEST := 390 * 1024 ## bytes
 const SHOTS := {
 	"cloth": {"job": "running_orange", "from": Vector3(-28.8, 9.7, 55.2), "way": Vector3(0, 0, 1), "at": "coat", "more": 0.22,
 		"eye": Vector3(-31.2, 11.4, 64.5), "to": Vector3(-28.0, 10.7, 59.0), "fov": 60.0},
-	"swing": {"job": "running_orange", "from": Vector3(-28.9, 9.7, 60.0), "way": Vector3(0, 0, -1), "jump": 5.5, "at": "swing", "more": 0.35,
+	"swing": {"job": "running_orange", "from": Vector3(-28.9, 9.7, 60.0), "way": Vector3(0, 0, -1), "jump": 5.5, "at": "swing", "more": 0.5,
 		"eye": Vector3(-34.4, 11.5, 50.6), "to": Vector3(-28.6, 10.6, 48.9), "fov": 58.0},
 	"harbour": {"job": "swinging_crane", "from": Vector3(-64.0, 9.7, -46.4), "look": Vector3(-90, 9, -30), "at": 1.0,
 		"eye": Vector3(-61.0, 11.5, -49.5), "to": Vector3(-84, 3, -30), "fov": 65.0},
@@ -21,9 +21,9 @@ const SHOTS := {
 	"stares": {"job": "first_wash", "coat": Dye.BLUE, "from": Vector3(50.0, 0.1, 40.0), "look": Vector3(50, 0, 30), "go": 7.0, "at": 2.0,
 		"eye": Vector3(50.0, 2.6, 34.5), "to": Vector3(50.0, 1.0, 42.0), "fov": 60.0},
 	"hunt": {"job": "running_orange", "coat": Dye.BLUE, "from": Vector3(-30.6, 0.1, 50.0), "way": Vector3(-1, 0, 0), "after": [3.0, 3.6, 4.8], "at": 0.9,
-		"eye": Vector3(-40.5, 1.5, 48.3), "to": Vector3(-33.0, 1.1, 50.2), "fov": 48.0},
-	"finale": {"job": "everyones_colours", "stages": ["red", "blue", "green", "end"], "from": Vector3(-6.0, 0.1, 27.5), "look": Vector3(-8, 0, 20), "at": 0.5,
-		"eye": Vector3(-3.0, 2.6, 33.0), "to": Vector3(-7.5, 3.0, 18), "fov": 62.0},
+		"eye": Vector3(-40.5, 1.5, 48.3), "to": Vector3(-33.0, 1.1, 49.7), "fov": 44.0},
+	"finale": {"job": "everyones_colours", "stages": ["red", "blue", "green", "end"], "from": Vector3(-2.5, 0.1, 25.0), "look": Vector3(-7, 0, 17), "at": 0.5,
+		"eye": Vector3(-1.2, 2.0, 29.5), "to": Vector3(-6.0, 2.7, 16), "fov": 62.0},
 	"play": {"job": "running_orange", "route": "messenger", "at": 20.0},
 }
 

@@ -41,6 +41,8 @@ python3 tools/soak/edges.py ~/godot/godot
 
 Everything must be original or openly licensed. Generated assets come from scripts in `tools/`, so commit the script along with its output. Log every outside source and its licence in [CREDITS.md](CREDITS.md) in the same pull request. Never copy from other games. Never commit passwords, keys or personal details.
 
+The README's pictures come straight from the game. When the look of the city changes, take them again with `python3 tools/pictures/take.py ~/godot/godot`, look at all nine and commit `docs/pictures/`. The moments and cameras are in `tools/pictures/take.gd`.
+
 ## Issues
 
 Use the forms. Each issue gets one type (`bug`, `enhancement`, `documentation`, `balance`, `performance`), an `area:` label, and a `priority:` label once someone has looked at it. The labels are listed in [.github/labels.json](.github/labels.json); after changing that file, run `python3 tools/release/labels.py OWNER/REPO`.
@@ -63,8 +65,9 @@ CI does the same on Windows, Linux and both kinds of Mac for every push to `main
 
 Maintainers only.
 
-1. Run `python3 tools/release/cut.py 1.2.3`. It moves the `Unreleased` lines in `CHANGELOG.md` under the new version and sets the version in `game/project.godot`. Read them through, then open a pull request.
-2. Merge it and wait for CI to pass on `main`.
-3. Tag that commit `v1.2.3` and push the tag. A tag such as `v1.2.3-beta.1` makes a pre-release.
+1. If the look of the game has changed, take the README's pictures again (see above).
+2. Run `python3 tools/release/cut.py 1.2.3`. It moves the `Unreleased` lines in `CHANGELOG.md` under the new version and sets the version in `game/project.godot`. Read them through, then open a pull request.
+3. Merge it and wait for CI to pass on `main`.
+4. Tag that commit `v1.2.3` and push the tag. A tag such as `v1.2.3-beta.1` makes a pre-release.
 
 The workflow stops if the changelog has no section for the version, if tests have not passed on that commit, or if any download fails its clean install. Otherwise it publishes the same files it tested, with checksums.
