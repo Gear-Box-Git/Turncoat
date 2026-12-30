@@ -137,8 +137,15 @@ def build(name):
     is_hand &= sk.v[sk.t].mean(1)[:, 1] < fig.neck_y - 0.05
     hs, hd = sk.keep(~is_hand), sk.keep(is_hand)
 
+    # Buttons and chains of people met face to face stay round.
+    metal = np.isin(body.part, [i for i, (_, s) in enumerate(out.pieces) if s["fabric"] == "metal"])
+
     def lod(b):
-        parts = [decimate(hs, b["head"]), decimate(hd, b["hands"]), _cloth(body, b["cloth"], b.get("option", 0))]
+        parts = [decimate(hs, b["head"]), decimate(hd, b["hands"])]
+        if b.get("metal") and metal.any():
+            parts += [body.keep(metal), _cloth(body.keep(~metal), b["cloth"] - int(metal.sum()), 0)]
+        else:
+            parts.append(_cloth(body, b["cloth"], b.get("option", 0)))
         for m in extra:
             if m is look.get("curl_mesh"):
                 n = int(b.get("curls", 0)) // 4 * 4

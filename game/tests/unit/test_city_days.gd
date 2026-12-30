@@ -89,3 +89,32 @@ func test_red_and_yellow_hang_wet_at_home() -> void:
 				for c: Dictionary in l.cloths:
 					n += int(c.dye == e[1] and i in c.get("days", []))
 			check(n >= 4, "%s day %d: only %d sheets wet whatever the wash" % [e[0], i, n])
+
+
+## Every ladder, trellis and net on a building starts where somebody can stand, be it a street, a
+## roof or a beam, and ends where they can step off. A white strip on it promises as much.
+func test_every_climb_can_be_climbed() -> void:
+	for day in 3:
+		var city := City.build({"index": day, "wash": [Dye.RED, Dye.YELLOW, Dye.BLUE], "weather": "clear", "backdrop": false})
+		add_child(city)
+		for i in 3:
+			await get_tree().physics_frame
+		var nav := CityNav.new(city)
+		nav.refresh()
+		var beams := []
+		for l in city.layouts:
+			beams.append_array(l.beams)
+		for l in city.layouts:
+			for e: Dictionary in l.climbs:
+				if not e.has("building"):
+					continue
+				var b: Dictionary = city._building(e.building)
+				var out := LayoutKit.normal(e.side)
+				var foot: Vector3 = e.pos + out * 0.9
+				var top_y := CityBuilding.height(b) + (0.0 if b.roof == "flat" else 0.9)
+				var what := "%s of %s at %s, day %d" % [e.kind, e.building, e.pos, day]
+				check(nav.nearest(foot, 1.0, 1) >= 0 or beams.any(func(t: Dictionary) -> bool:
+					return Geometry3D.get_closest_point_to_segment(foot, t.a, t.b).distance_to(foot) < 1.6), "nowhere to stand under the " + what)
+				check(nav.nearest(Vector3(e.pos.x, top_y, e.pos.z) - out * 1.7, 1.3, 2) >= 0, "nowhere to step off the " + what)
+		city.queue_free()
+		await get_tree().process_frame

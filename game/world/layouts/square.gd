@@ -30,9 +30,10 @@ static func data() -> Dictionary:
 	for e: Array in [[12, -16.6, 0.0], [12, -7.4, PI], [7.4, -12, -PI * 0.5]]:
 		k.spot("sit", Vector3(e[0], 0, e[1]), e[2])
 	k.patrol([Vector2(-8, 21), Vector2(8, 20), Vector2(6, -4), Vector2(-22, -4), Vector2(-24, 20)])
-	k.patrol([Vector2(5, -6), Vector2(14, -18), Vector2(20, -2)])
+	k.patrol([Vector2(5, -6), Vector2(14, -18), Vector2(12, -9)]) # not by the ways out: whoever is caught there comes back to be caught again
 	k.flow(Vector2(0, -90), Vector2(0, 90), 2.0)
 	k.flow(Vector2(-60, 0), Vector2(90, 0), 2.0)
+	k.wall(21.8, 0.9, 21.8, 6.4, 2.4) # out of sight of the square by the way into the market
 	k.marker("square", Vector3(12, 0, -5.5), PI)
 	k.marker("square_dome_front", Vector3(-8, 0, 23), 0.0)
 	k.marker("edge_yellow", Vector3(24, 0, 2), -PI * 0.5)
@@ -72,4 +73,4 @@ static func _days(k: LayoutKit) -> void:
 		k.spot("group", Vector3(-17.5, 0, 25.6), 0.0, {"count": 4})
 		k.spot("group", Vector3(16.4, 0, 21.0), 0.0, {"count": 3})
 		k.patrol([Vector2(-24, 8), Vector2(-24, 24), Vector2(-8, 24), Vector2(0, 26)])
-		k.patrol([Vector2(24, 0), Vector2(5, -6), Vector2(-8, -8)]))
+		k.patrol([Vector2(-8, -8), Vector2(5, -6), Vector2(0, -18)]))

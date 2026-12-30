@@ -292,9 +292,9 @@ def ladder():
     """3.2 m ladder leaning into -z at the top; flat against z=0."""
     m = M(26)
     for s in (-1, 1):
-        m.box(s * .24 - .03, s * .24 + .03, 0, 3.3, .04, .1, PLANK, WARM)
-    for i in range(10):
-        m.tube([(-.24, .25 + .32 * i, .07), (.24, .25 + .32 * i, .07)], .02, 6, PLANK, WARM, caps=False)
+        m.box(s * .24 - .03, s * .24 + .03, 0, 3.3, .04, .1, PLANK, lin("e0c79a"))
+    for i in range(10):  # rungs worn pale: the sign for "Ilo can climb this"
+        m.tube([(-.24, .25 + .32 * i, .07), (.24, .25 + .32 * i, .07)], .024, 6, PLANK, lin("fff0cc"), caps=False)
     return m
 
 

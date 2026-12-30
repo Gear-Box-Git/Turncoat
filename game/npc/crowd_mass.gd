@@ -121,6 +121,7 @@ func recolour(quarter: int, dye: int) -> void:
 	for b in people:
 		if b.quarter == quarter and b.wears != dye:
 			_dyes.append([_now + minf(b.pos.distance_to(crowd.player_pos) * 0.08, 2.0) + _rng.randf() * 0.3, b, dye])
+	_dyes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 
 
 ## How much the people about p are in the way, 0..1.

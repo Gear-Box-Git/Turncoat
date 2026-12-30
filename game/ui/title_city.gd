@@ -18,8 +18,11 @@ const DAY := {"index": 0, "wash": [Dye.YELLOW, Dye.RED, Dye.BLUE], "weather": "c
 const SHOT_TIME := 18.0
 const PEOPLE := 34
 const NEAR := 42.0 ## people are only put this close to what a shot looks at
-const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water"]
-const PATIENCE := 8000 ## ms to wait for the builder when leaving
+const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water",
+	&"water_low", &"boat", &"boat_out", &"cloth", &"contact", &"eye"] ## all of them: a shader with an #include, first read on a thread, waits for the next frame, and when the game closes there is none
+const PATIENCE := 30000 ## ms to wait for the builder when leaving: the game must not close under it
+const ANSWER := 2000 ## us of answering the builder without a break
+const NAP := 50 ## us between; some systems make this many times longer
 const SETTLE := 4 ## frames drawn behind the cover, so that the first look is smooth
 
 ## from, to: the camera's slow way. look: what it keeps in view. The left third
@@ -42,11 +45,16 @@ var ilo: HubFigure
 var shot := 0
 static var _stuck: Array[Thread] = [] ## builders that never came back; kept so that they are not freed while running
 
+## The renderer that stands in when there is no window crashes when two threads
+## make textures or meshes at once, so there the city is built on this one.
+static var on_thread := DisplayServer.get_name() != "headless"
+
 var _thread: Thread
 var _warm := -1 ## next of MATERIALS to fetch
 var _t := 0.0
 var _asked := false
 var _live := false
+var _quitting := false
 var _culling := false
 var _quarter := 0
 
@@ -73,9 +81,12 @@ func _at_work() -> bool:
 func _prepare() -> void:
 	if _warm < MATERIALS.size():
 		CityMaterials.get_mat(MATERIALS[_warm])
+	elif not on_thread:
+		_made(maker.call(DAY))
 	else:
 		_thread = Thread.new()
 		_thread.start(maker.bind(DAY))
+		get_tree().auto_accept_quit = false # closing the window waits as well
 	_warm += 1
 
 
@@ -85,9 +96,8 @@ func _process(dt: float) -> void:
 		return
 	if _at_work() and not _thread.is_alive():
 		var made: Variant = _thread.wait_to_finish()
-		if made is City:
-			city = made
-			ready_to_show.emit()
+		get_tree().auto_accept_quit = true
+		_made(made)
 	if not _live:
 		return
 	_t += dt
@@ -95,6 +105,15 @@ func _process(dt: float) -> void:
 	if _t >= SHOT_TIME and not _asked:
 		_asked = true
 		cut_wanted.emit()
+
+
+func _made(it: Variant) -> void:
+	if it is City:
+		city = it
+	if _quitting:
+		get_tree().quit()
+	elif it is City:
+		ready_to_show.emit()
 
 
 ## Puts everything into the scene, a little each frame.
@@ -172,19 +191,46 @@ func _aim() -> void:
 	cam.look_at_from_position((s.from as Vector3).lerp(s.to, k), s.look)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit()
+
+
+## Leave the game: at once, or when the builder is done. The game runs on until
+## then, because whatever the builder waits for comes with the next frame.
+func quit() -> void:
+	if _at_work():
+		_quitting = true
+	else:
+		get_tree().quit()
+
+
 func _exit_tree() -> void:
 	close()
+
+
+## Wait for a builder. It stops some two thousand times to have this thread
+## draw something, so a nap after every answer would add up: at 5 ms each, which
+## a Mac may well make of one, to 9 seconds. False if it is still not done.
+static func answer(builder: Thread, nap: int) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while builder.is_alive() and Time.get_ticks_msec() - t0 < PATIENCE:
+		var till := Time.get_ticks_usec() + ANSWER
+		while builder.is_alive() and Time.get_ticks_usec() < till:
+			RenderingServer.force_sync()
+		OS.delay_usec(nap)
+	return not builder.is_alive()
 
 
 ## Safe while the city is still being built: waits for it, then throws it away.
 func close() -> void:
 	_live = false
 	if _at_work():
+		get_tree().auto_accept_quit = true
 		var t0 := Time.get_ticks_msec()
-		while _thread.is_alive() and Time.get_ticks_msec() - t0 < PATIENCE:
-			RenderingServer.force_sync()
-			OS.delay_msec(1)
-		if _thread.is_alive():
+		var done := answer(_thread, NAP)
+		print_verbose("TitleCity: waited %d ms for the builder" % (Time.get_ticks_msec() - t0))
+		if not done:
 			push_warning("TitleCity: the builder did not finish in time")
 			_stuck.append(_thread)
 		else:
