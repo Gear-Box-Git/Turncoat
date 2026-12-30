@@ -39,4 +39,37 @@ static func data() -> Dictionary:
 	k.marker("edge_red", Vector3(-26, 0, 2), PI * 0.5)
 	k.marker("edge_blue", Vector3(-26, 0, -4), PI * 0.5)
 	k.marker("edge_green", Vector3(4, 0, -24), 0.0)
+	_days(k)
 	return k.d
+
+
+## White sheets dry on the square: no dye in them, but a coat can change behind one.
+static func _washing(k: LayoutKit, a: Vector3, b: Vector3) -> void:
+	for p: Vector3 in [a, b]:
+		k.prop("pole", p.x, p.z, 0.0, 0.0, {"h": 3.0, "solid": true})
+	k.line(a + Vector3.UP * 2.85, b + Vector3.UP * 2.85, [[Dye.NONE], [Dye.NONE]], {"h": 2.2, "w": 2.5})
+
+
+static func _days(k: LayoutKit) -> void:
+	DayKit.on(k, 0, func() -> void: # quiet: sheets by the green side, a stall by the trees
+		_washing(k, Vector3(-19.5, 0, -20.5), Vector3(-13.5, 0, -20.5))
+		k.stall("c", 17.4, 24.6, 180.0, {"dye": Dye.YELLOW})
+		k.spot("group", Vector3(-17.5, 0, 25.6), 0.0, {"count": 3})
+		k.spot("sweep", Vector3(10.0, 0, -20.6))
+		k.patrol([Vector2(-22, -4), Vector2(-8, -8), Vector2(5, -6)]))
+	DayKit.on(k, 1, func() -> void: # windy: washing on the market side, goods under cover
+		_washing(k, Vector3(15.6, 0, 7.4), Vector3(21.4, 0, 7.4))
+		k.stall("cloth", -14.6, -21.6, 0.0, {"dye": Dye.BLUE})
+		k.prop("crate", -11.6, -21.8, 0.0, 14.0)
+		k.prop("crate", -11.5, -21.7, 0.8, -8.0, {"scale": 0.8})
+		k.spot("group", Vector3(19.0, 0, -11.8), 0.0, {"count": 4})
+		k.patrol([Vector2(-8, -8), Vector2(0, -26), Vector2(0, -50)]))
+	DayKit.on(k, 2, func() -> void: # busy: stalls from every quarter
+		_washing(k, Vector3(-19.5, 0, -20.5), Vector3(-13.5, 0, -20.5))
+		k.stall("b", 17.4, 24.6, 180.0, {"dye": Dye.YELLOW})
+		k.stall("a", 12.0, -21.8, 0.0, {"dye": Dye.GREEN})
+		k.stall("cloth", -10.4, -21.8, 0.0, {"dye": Dye.BLUE})
+		k.spot("group", Vector3(-17.5, 0, 25.6), 0.0, {"count": 4})
+		k.spot("group", Vector3(16.4, 0, 21.0), 0.0, {"count": 3})
+		k.patrol([Vector2(-24, 8), Vector2(-24, 24), Vector2(-8, 24), Vector2(0, 26)])
+		k.patrol([Vector2(24, 0), Vector2(5, -6), Vector2(-8, -8)]))
