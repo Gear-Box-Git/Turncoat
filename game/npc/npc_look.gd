@@ -4,6 +4,13 @@ extends Node3D
 ## own one; it is drawn wherever it stands. CrowdFigures draws most people from
 ## baked poses, and lends a real CharacterVisual to the few who are close.
 
+## What each quarter puts on, as CharacterVisual.WEAR has it: shawls, first cut, shirt sleeves, dyed aprons.
+const HABITS: Array[Vector4] = [
+	Vector4(0.45, 0.50, 0.35, 0.25), # the market: white aprons
+	Vector4(0.75, 0.25, 0.10, 0.55), # the courts
+	Vector4(0.35, 0.75, 0.50, 0.40), # the harbour
+	Vector4(0.30, 0.60, 0.60, 0.20), # the gardens: sleeves up
+]
 const FOLK: Array[String] = ["folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]
 const STORY: Array[String] = ["oda", "mordant", "judge"] ## met face to face: the full figure
 const BLEND := 0.25
@@ -39,6 +46,8 @@ var before := 0.0 ## row the last clip was left at
 var blend := 1.0 ## how far from there to the present one
 var bake: PoseBake
 var row_in_people := -1
+var home := -1 ## the quarter whose habits this person dresses by
+var fitted := false ## false: CrowdFigures has to choose the clothes again
 var dressed := false ## false: CrowdFigures has to write the colours again
 var carrying := false
 var armed := false ## a warden with a bucket at the ready
@@ -58,6 +67,7 @@ var _mood: StringName = &""
 func build(who: String, wears: int, seed_id: int) -> void:
 	model = who
 	number = seed_id
+	home = Quarter.DYES.find(wears)
 	_rng.seed = hash(seed_id)
 	set_dye(wears, wears)
 	clip_t = _rng.randf() * 4.0
@@ -107,9 +117,22 @@ func set_dye(from: int, to: int, how_far := 1.0) -> void:
 		_colour_actor()
 
 
+## Moved to another quarter, out of sight: dresses as they do there.
+func settle(quarter: int) -> void:
+	if quarter != home:
+		home = quarter
+		fitted = false
+		if actor and model not in STORY:
+			actor.vary(number, wear())
+
+
+func wear() -> Vector4:
+	return CharacterVisual.WEAR if home < 0 else HABITS[home]
+
+
 ## The dye as this person's coat shows it: new, faded in the sun, or dyed deep.
 static func cloth(of_dye: int, who: int) -> Color:
-	var age := fposmod(0.21 + who * 0.445042, 1.0) * 2.0 - 1.0 ## -1 twice dyed, 1 long in the sun
+	var age := fposmod(0.21 + who * 0.414214, 1.0) * 2.0 - 1.0 ## -1 twice dyed, 1 long in the sun
 	var to: Array = FADED[of_dye] if age > 0.0 else DEEP[of_dye]
 	return Dye.color(of_dye).lerp(Color(to[0]), float(to[1]) * absf(age))
 
@@ -243,7 +266,7 @@ func lend(v: CharacterVisual) -> void:
 	add_child(v)
 	v.transform = Transform3D.IDENTITY
 	if v.has_method(&"vary") and model not in STORY:
-		v.vary(number)
+		v.vary(number, wear())
 	if model != "warden":
 		_colour_actor()
 	v.play(clip, 0.0, clip_speed)

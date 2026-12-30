@@ -76,10 +76,10 @@ func hand(clip: StringName, t: float) -> Transform3D:
 	return (a[int(x)] as Transform3D).interpolate_with(a[int(x) + 1], x - int(x))
 
 
-## What vary(n) makes of this model: the shader values and the size.
-func person(n: int) -> Dictionary:
+## What vary(n, wear) makes of this model: the shader values and the size.
+func person(n: int, wear := CharacterVisual.WEAR) -> Dictionary:
 	if template.has_method(&"vary"):
-		template.vary(n)
+		template.vary(n, wear)
 	var m: MeshInstance3D = template.find_child("LOD1", true, false)
 	var out := {"scale": (template.get_child(0) as Node3D).scale * (CHILD_SIZE if model.ends_with(CHILD) else 1.0)}
 	for p: StringName in [&"look_skin", &"look_hair", &"look_cloth"]:
