@@ -14,3 +14,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Original score, sound and voices.
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
 - Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.
+- The title plays over the live city, and a short first-run page sets text size, brightness, quality and difficulty.
+- Pick the flask's dye at home; tool counts, keys and the wax timer sit under the coat meter.
+- The job map lists each way in, letters and rewards, and Oda has advice for every job.
+- Menus on a gamepad: a steady stick, held directions repeat, and the right stick scrolls.
