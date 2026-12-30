@@ -117,7 +117,7 @@ func _beam_under(p: Vector3) -> Array:
 			for ends: Array in [[e.a, e.b], [e.b, e.a]]:
 				var way := (ends[1] - ends[0] as Vector3).normalized()
 				var n := nav.nearest(ends[0] - way * 1.3 - Vector3.UP * 0.4, 1.4, 1)
-				if n >= 0:
+				if n >= 0 and CityLinks.on_to(nav, ends[0], way):
 					return [n, {"to": ends[0] + way * 0.7, "radius": 0.4}]
 		for e: Dictionary in l.climbs:
 			var top := Vector3(e.pos.x, e.pos.y + e.size.y, e.pos.z)

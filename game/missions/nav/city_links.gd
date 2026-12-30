@@ -69,10 +69,17 @@ static func _climb(nav: CityNav, city: City, e: Dictionary) -> void:
 
 static func _beam(nav: CityNav, a: Vector3, b: Vector3) -> void:
 	var way := (b - a).normalized()
+	if not on_to(nav, a, way) or not on_to(nav, b, -way):
+		return
 	var p := _by(nav, a - way * 1.3)
 	var q := _by(nav, b + way * 1.3)
 	nav.add_link(p, q, a.distance_to(b) / 2.4 + 0.8, "beam", {"a": a + way * 0.7, "b": b - way * 0.7})
 	nav.add_link(q, p, a.distance_to(b) / 2.4 + 0.8, "beam", {"a": b - way * 0.7, "b": a + way * 0.7})
+
+
+## Can one step on at this end? Some beams run into a blank wall.
+static func on_to(nav: CityNav, end: Vector3, way: Vector3) -> bool:
+	return nav.clear(end + way * 0.7 + Vector3.UP * 1.2, end - way * 1.3 + Vector3.UP * 1.2)
 
 
 static func _by(nav: CityNav, p: Vector3) -> int:

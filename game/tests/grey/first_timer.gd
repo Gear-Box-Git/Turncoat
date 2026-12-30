@@ -484,6 +484,11 @@ func _use_goal(id: String, pace := "jog") -> Dictionary:
 	var p := r.player
 	var stand: Vector3 = r.place(t.data.stand) if t.data.has("stand") else t.global_position
 	_wanted = id
+	for x in range(-2, 3): # who sees a thing sees the ground it stands on
+		for z in range(-2, 3):
+			var n := seen.nearest(stand + Vector3(x, 0, z), 1.6, 0)
+			if n >= 0:
+				seen.note(n)
 	var plan := planner.to_point(p.global_position, stand, {"dy": 1.6, "reach": 2, "keep": p.coat.dye, "pace": pace})
 	if not plan.ok:
 		return {}

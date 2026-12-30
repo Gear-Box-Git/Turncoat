@@ -1,7 +1,8 @@
 extends RefCounted
 ## 8. Tamsin Quill wrote every forgery, behind bars. The regulars at the jail
 ## know three ways in between them. She walks out by the streets while Ilo keeps
-## the wardens looking up, and her pens are in another guard loft each day.
+## the wardens looking up, and her pens are in another guard loft each day. With
+## them she writes one true letter, and Ilo picks who gets it.
 
 const R := Dye.RED
 const O := Dye.ORANGE
@@ -82,6 +83,12 @@ static func data() -> Dictionary:
 				"lines": [["Pip", "My kite's on top of there. And my shoe. The shoe was to get the kite."], ["Ilo", "By this ladder?"], ["Pip", "Well, not by the stairs. Mum's on the stairs."]]},
 			{"id": "wil", "on": "wil", "text": "Look where Wil is looking", "stage": "eyes", "again": true,
 				"lines": [["Wil", "Best view in the courts. Fifty rungs. I counted forty-nine and then it was tea."]]},
+			{"id": "to_gran", "on": "gran", "text": "Give Widow Ash the letter", "stage": "true",
+				"lines": [["Widow Ash", "\"Thank you for the bread. The seeds were the best part.\" Oh. So it was her."], ["Ilo", "She asks if you'll have tea."], ["Widow Ash", "I'll bring a loaf."]]},
+			{"id": "to_sorrel", "on": "sorrel", "text": "Give Sorrel the letter", "stage": "true",
+				"lines": [["Runner Sorrel", "For me? I carry these. I don't get them."], ["Ilo", "You do now."], ["Runner Sorrel", "I'm going to read it walking. Slowly."]]},
+			{"id": "to_bram", "on": "bram", "text": "Give Bram the letter", "stage": "true",
+				"lines": [["Tiler Bram", "\"Sorry about the skylight. All five times.\" ...Five?"], ["Ilo", "You may want to go and look."], ["Tiler Bram", "Best customer I ever had."]]},
 			{"id": "wall", "at": Vector3(-63.4, 1.2, 60.0), "look": "", "reach": 0.9, "text": "Read the scratches on the wall", "moment": true, "found": "Letter scrap",
 				"lines": [["Ilo", "\"Dear anyone. The commas are wrong on purpose. T.Q.\""]]},
 			{"id": "view", "at": Vector3(-58.6, 16.8, 62.4), "look": "", "reach": 1.2, "text": "Count the wardens", "moment": true, "found": "The view from the south tower",
@@ -113,6 +120,9 @@ static func data() -> Dictionary:
 			{"id": "escort", "type": "escort", "person": "tamsin", "to": Vector3(-26.6, 0, 1.6), "at": "edge_red", "r": 5.0, "title": "Her own hand", "text": "Bring Tamsin her pens, where the courts meet the square", "hint": "Tamsin",
 				"say": [["Ilo", "She'll be at the square by now, being nobody in particular."]],
 				"nudges": [["Ilo", "Back towards the dome. The end of the wide street."]]},
+			{"id": "true", "type": "gather", "of": ["to_gran", "to_sorrel", "to_bram"], "need": 1, "title": "A true one", "text": "One sheet, one letter. Who at the jail should have it: the widow, the runner or the tiler?", "hint": "One of the regulars",
+				"say": [["Tamsin", "One clean sheet. The first true thing I've written in nine years."], ["Ilo", "Who's it for?"], ["Tamsin", "One of the three who were kind for no reason. You've met them. You choose."]],
+				"nudges": [["Ilo", "They're where I left them. They're regulars, that's the point of them."], ["Ilo", "Every warden round the jail knows this coat by now. Another one, then."]]},
 		],
 		"routes": [
 			{"id": "visitor", "name": "As a visitor", "plain": false, "hint": "Red, with bread", "gate": [{"at": "jail_door", "r": 3.0}, {"carry": "basket"}],
@@ -138,7 +148,7 @@ static func entered(r: MissionRunner, id: String) -> void:
 	var t: MissionCast.Party = r.cast.parties["tamsin"]
 	if id == "eyes":
 		r.calm_until = r.crowd.now + 8.0
-	elif id in ["pens", "escort"] and t.gone == 0.0 and t.rest < INF: # taken up again from here: she has been walking
+	elif id in ["pens", "escort", "true"] and t.gone == 0.0 and t.rest < INF: # taken up again from here: she has been walking
 		t.gone = t.length * 0.7
 		t.rest = 0.0
 		t.folk[0].place(t.at(t.gone))
