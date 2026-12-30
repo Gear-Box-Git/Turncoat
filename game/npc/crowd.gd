@@ -13,6 +13,7 @@ signal splashed(pos: Vector3, hit: bool) ## for water effects and sound
 const NEAR := 28.0
 const MID := 60.0
 const FAR_EVERY := 4
+const CELL := 1.2 ## metres; people further apart than this never need to know of each other
 const HIGH := 2.4 ## metres above the street that count as a roof
 const WARDEN_SHOUT := 14.0
 const FOLK_SHOUT := 7.0
@@ -36,6 +37,8 @@ var people: Array[Npc] = []
 var wardens: Array[Warden] = []
 var by_id: Dictionary = {}
 var positions := PackedVector3Array()
+var _cells: Dictionary[Vector2i, int] = {} ## first person of each square of the street
+var _next := PackedInt32Array() ## the next one in the same square, or -1
 var rng := RandomNumberGenerator.new()
 var seed_value := 1
 var now := 0.0
@@ -141,11 +144,17 @@ func step(dt: float) -> void:
 	_space = get_world_3d().direct_space_state
 	_read_player(dt)
 	positions.resize(people.size())
+	_next.resize(people.size())
+	_cells.clear()
 	for i in people.size():
 		if not auto:
 			people[i].force_update_transform() ## outside the physics loop nobody flushes these
 		people[i]._slot = i
-		positions[i] = people[i].position
+		var at := people[i].position
+		positions[i] = at
+		var cell := Vector2i(floori(at.x / CELL), floori(at.z / CELL))
+		_next[i] = _cells.get(cell, -1)
+		_cells[cell] = i
 	for i in people.size():
 		var n := people[i]
 		if n.lod == Npc.Lod.FAR:
@@ -175,6 +184,20 @@ func step(dt: float) -> void:
 		_slow_tick()
 	last_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	cost_ms = lerpf(cost_ms, last_ms, 0.05)
+
+
+## Indices in `people` of everybody who may be within CELL of p, seen from above.
+func around(p: Vector3) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var x := floori(p.x / CELL)
+	var z := floori(p.z / CELL)
+	for cx in range(x - 1, x + 2):
+		for cz in range(z - 1, z + 2):
+			var i: int = _cells.get(Vector2i(cx, cz), -1)
+			while i >= 0:
+				out.append(i)
+				i = _next[i]
+	return out
 
 
 ## --- the player ------------------------------------------------------------
@@ -400,8 +423,12 @@ func _on_wanted_changed(dye: int) -> void:
 ## --- housekeeping ----------------------------------------------------------
 
 func _slow_tick() -> void:
+	var eye := player_pos
+	var cam := get_viewport().get_camera_3d() if player == null else null
+	if cam:
+		eye = cam.global_position ## the title and the benchmark have nobody to be near to
 	for n in people:
-		var d := n.distance_to_player() if player else 0.0
+		var d := n.position.distance_to(eye) if player or cam else 0.0
 		n.lod = Npc.Lod.NEAR if d < NEAR else (Npc.Lod.MID if d < MID else Npc.Lod.FAR)
 		if n is Warden and n.state != Warden.State.PATROL:
 			n.lod = Npc.Lod.NEAR

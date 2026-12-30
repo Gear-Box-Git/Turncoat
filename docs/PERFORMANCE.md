@@ -24,6 +24,8 @@ The table in `game/world/quality.gd` is the only place these are set.
 | --- | --- | --- | --- | --- |
 | Meant for | older built-in graphics | built-in graphics | GTX 1660 and alike | faster cards |
 | Sun shadow | 2 passes, 40 m, 2048, hard | 2 passes, 60 m, 2048, soft | 4 passes, 110 m, 4096, soft | 4 passes, 160 m, 6144, softer with distance |
+| Sun shadow seen from the roofs | 80 m | 110 m | 110 m | 160 m |
+| Darker corners | painted in | painted in | SSAO | SSAO, SSIL |
 | Room lamp shadows | none | none | 2048 | 4096 |
 | Edges | FXAA | FXAA | 2x MSAA | 4x MSAA |
 | Slanted textures | 2x | 4x | 8x | 8x |
@@ -45,6 +47,8 @@ Draw calls (seen + shadow) at the middle of each part of the benchmark, 1080p, w
 
 Triangles run from 0.4 to 1.2 million seen, the same at every level. Shadows add 0.1 to 0.35 million at levels 0 and 1, and up to 1.2 million at level 2. The market and night rows of level 2 were taken a step to one side of the others. `tools/city/view.gd` with `{"bench": 1}` counts a level again.
 
+People add most in the shadow passes. With the benchmark's 86, level 2 draws 464 + 362 in the market and 447 + 552 at the Red Dome.
+
 ## What was cut, and why
 
 - **SSAO at Medium.** Props already have painted contact patches, so it cost a pass and three buffers for little.
@@ -53,6 +57,30 @@ Triangles run from 0.4 to 1.2 million seen, the same at every level. Shadows add
 - **Shadow edges that soften with distance at High.** They search the shadow map twice for every pixel. Very high keeps them.
 - **Full-size reflections and SSAO at High.** Half size looks the same on wet stone.
 - **Rings in puddles at Low and Medium.** Two layers of cells for every wet pixel.
+
+## What Low and Medium do instead
+
+None of this is a full-screen pass.
+
+- **A soft dark patch under everybody within 32 m** (`FootShadows`), up to 48 in one draw call, at every level. Without it people hovered in the shade and in rain.
+- **Painted corners.** Without SSAO the city's own shaders darken walls under ledges, and paving along the foot of walls. `Weather` turns it on through the `corners` value.
+- **A longer sun shadow above 8 m.** From a roof the streets used to have no shadows at all on Low, because the nearest one is further than 40 m away. The reach goes back 2 m lower, so that it does not flicker between the two on a ledge.
+- **A longer fade at the end of the shadow**, so that shadows do not pop in as you walk.
+
+## The processor
+
+`godot --headless --fixed-fps 60 --path game -s "$PWD/tools/city/cpu.gd"` puts the benchmark's 86 people in the market and times frames with one thing switched off at a time. Compare only runs on one computer: the numbers below are from a shared four-core machine, and wander by about 0.2 ms.
+
+| Dearest five, ms a frame | Before | Now |
+| --- | --- | --- |
+| Crowd: walking, thinking, seeing | 1.4 | 0.7 |
+| Figures: posing the skeletons | 1.0 | 0.9 |
+| Cloth: swing, wetness, detail | 0.5 | 0.35 |
+| Cloth: being touched | 0.25 | 0.2 |
+| Sound | 0.25 | 0.25 |
+| A whole frame, without drawing | 3.4 | 2.8 |
+
+Only the crowd was changed; the other rows moved by chance. Two things made the difference. People find their neighbours in a grid of 1.2 m squares and no longer compare themselves with all 86. And with no player, on the title and in the benchmark, the camera decides who is near, where everybody used to count as near. In a job only the first helps.
 
 ## Keeping it at 60
 

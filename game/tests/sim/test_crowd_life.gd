@@ -198,3 +198,37 @@ func test_articles_agree_with_the_colour() -> void:
 	eq(Barks.fill("Seen a {dye} coat? A {Dye} one?", Dye.ORANGE), "Seen an orange coat? An Orange one?")
 	eq(Barks.fill("Seen a {dye} coat?", Dye.NONE), "Seen a plain coat?")
 	eq(Barks.fill("Seen a {dye} coat?", -1), "Seen a strange coat?")
+
+
+## Neighbours come from a grid of squares: it must never miss one.
+func test_everyone_close_by_is_found() -> void:
+	var r := CrowdRig.make(self)
+	r.town(4)
+	await r.ready_up()
+	r.crowd.spawner.populate(80, 6)
+	r.step()
+	var crowd := r.crowd
+	var pairs := 0
+	for p in crowd.positions:
+		var found := crowd.around(p)
+		check(found.size() < crowd.positions.size(), "it looks only nearby")
+		for i in crowd.positions.size():
+			var d := crowd.positions[i] - p
+			if Vector2(d.x, d.z).length() <= Crowd.CELL:
+				pairs += 1
+				check(i in found, "somebody %.2f m away is found" % Vector2(d.x, d.z).length())
+	check(pairs > crowd.positions.size(), "some of them stand together")
+
+
+func test_with_no_player_the_camera_says_who_is_near() -> void:
+	var r := CrowdRig.make(self, false)
+	r.town(4)
+	await r.ready_up()
+	var n := r.folk(r.at(1, 1))
+	var cam := Camera3D.new()
+	r.add_child(cam)
+	cam.make_current()
+	for far: Array in [[0.5, Npc.Lod.NEAR], [1.2, Npc.Lod.MID], [2.5, Npc.Lod.FAR]]:
+		cam.global_position = n.position + Vector3(Crowd.NEAR * far[0], 0, 0)
+		r.crowd._slow_tick()
+		eq(n.lod, far[1], "seen from %.0f m" % (Crowd.NEAR * far[0]))
