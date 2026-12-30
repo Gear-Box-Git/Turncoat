@@ -8,6 +8,7 @@ extends RefCounted
 ## without its way simply has none. test_mission_defs.gd asks for the rest.
 
 const LOW := 3.0 ## metres below the goal that count as not up there yet
+const NEAR := 16.0 ## from a roof this near one can see the way oneself
 const NEXT := 13.0 ## metres from which the next ladder up counts as the next one
 
 const FEET := {
@@ -93,7 +94,7 @@ static func feet(goal: Vector3) -> Array:
 ## in height, or on the way up a ladder.
 static func next(goal: Vector3, from: Vector3, climbing: bool) -> Vector3:
 	var way := feet(goal)
-	if way.is_empty() or from.y > goal.y - LOW:
+	if way.is_empty() or from.y > goal.y - LOW and Vector2(goal.x - from.x, goal.z - from.z).length() < NEAR: # as high, but over the street, is not there
 		return goal
 	var i := 0
 	for k in range(1, way.size()): # only from the roofs next to it: another roof as high is no nearer
