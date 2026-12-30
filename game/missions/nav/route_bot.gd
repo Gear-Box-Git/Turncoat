@@ -48,6 +48,8 @@ var _was_held := false
 var _after := 0.0 ## the goals are done, the stage is not
 var _stuck := 0.0
 var _dangle := 0.0
+var _hop := false
+var _hot := 0.0 ## seconds spent waiting in the coat they are after
 
 
 func _init(p_play: Play, route_id: String) -> void:
@@ -82,6 +84,8 @@ func _note(s: String) -> void:
 
 
 func _restart(_pos := Vector3.ZERO) -> void:
+	_hot = 0.0
+	_hop = false
 	peer = Vector3.INF
 	_bot = null
 	_going = false
@@ -197,8 +201,14 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 			_next()
 	elif g.has("until") and not g.has("steps"):
 		_limit -= dt
+		_hot = _hot + dt if Game.suspicion.matches(p.coat.dye) else 0.0
 		if _ask(g.until) and not Game.suspicion.matches(p.coat.dye):
 			_next()
+		elif _hot > 10.0: # nobody waits with a warden underneath
+			_note("too hot here")
+			_restart()
+			if not _goals[0].has("hot"):
+				_goals.push_front({"other": true, "hot": true})
 		elif _limit <= 0.0:
 			_note("waited in vain")
 			_restart()
@@ -206,7 +216,11 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 		_bot.fill(i, p, dt)
 		_hurry(i, p)
 		if _bot.done:
-			if _bot.error == "":
+			if _hop: # down from the perch: now plan
+				_hop = false
+				_bot = null
+				_going = false
+			elif _bot.error == "":
 				_next()
 			else:
 				_failed(p)
@@ -296,8 +310,25 @@ func _plan(plan: Dictionary, what: String) -> void:
 	_bot.max_falls = 0
 
 
+## Off a mast or a pole's end, where no plan can begin.
+func _get_down(at: Vector3) -> bool:
+	if at.y < 3.0 or planner._start(at) >= 0:
+		return false
+	for way: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var n := planner.nav.nearest(Vector3(at.x, 0.0, at.z) + way * 2.4, 0.6, 1)
+		if n >= 0:
+			_hop = true
+			_bot = BotDriver.along([{"to": planner.nav.pos(n), "via": "drop", "radius": 1.6}])
+			_bot.max_falls = 0
+			return true
+	return false
+
+
 func _begin(g: Dictionary, p: Player) -> void:
 	var at := p.global_position
+	planner.nav.refresh()
+	if _get_down(at):
+		return
 	## the coat they are after keeps to the roofs
 	var shy := p.coat.dye == Dye.NONE or Game.suspicion.matches(p.coat.dye)
 	var opt := {"by": g.get("by", "roof" if shy else ""), "pace": g.get("pace", "jog"), "keep": g.get("keep", p.coat.dye), "banned": _banned, "radius": g.get("r", 0.6)}
@@ -308,6 +339,8 @@ func _begin(g: Dictionary, p: Player) -> void:
 			_next()
 			return
 		_plan(planner.to_dye(at, g.dye, p.coat, opt), "dye " + Dye.label(g.dye))
+	elif g.has("hot") and not Game.suspicion.matches(p.coat.dye):
+		_next()
 	elif g.has("other"):
 		var best := {}
 		for d: int in Dye.PRIMARIES:
@@ -325,7 +358,7 @@ func _begin(g: Dictionary, p: Player) -> void:
 	elif g.has("use"):
 		var id: String = r.goal_thing() if g.use == "*" else g.use
 		var t := r.thing(id)
-		if r.got.has(id):
+		if r.got.has(id) or r.moments.has(id):
 			_next()
 			return
 		var spot: Variant = g.get("stand", t.data.get("stand"))

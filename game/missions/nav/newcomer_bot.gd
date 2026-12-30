@@ -50,6 +50,8 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 		i.interact_held = false
 		i.let_go = false
 		return
-	if _going and _gi < _goals.size() and (_goals[_gi].has("wait") or _goals[_gi].has("until") or _goals[_gi].has("scan")):
+	if r.stage().get("type", "") == "listen" and _gi >= _goals.size(): # hearing people out
+		stood += dt
+	elif _going and _gi < _goals.size() and (_goals[_gi].has("wait") or _goals[_gi].has("until") or _goals[_gi].has("scan")):
 		stood += dt
 	super(i, node, dt)
