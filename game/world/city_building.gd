@@ -16,6 +16,8 @@ const NEXT_DOOR := 7.0 ## metres within which two houses are neighbours
 const STYLES := {"a": Vector2(1.0, 1.4), "b": Vector2(0.95, 1.8), "c": Vector2(1.1, 1.75)}
 const COURSE := [Vector2(0, -0.2), Vector2(0.09, -0.14), Vector2(0.2, -0.08), Vector2(0.2, 0.0), Vector2(0, 0.02)]
 const CORNICE := [Vector2(0, -0.36), Vector2(0.07, -0.32), Vector2(0.07, -0.28), Vector2(0.2, -0.23), Vector2(0.24, -0.18), Vector2(0.38, -0.14), Vector2(0.38, 0.0), Vector2(0, 0.0)]
+## The same under tiles: its top falls with the roof, or it would come up through the lowest course.
+const CORNICE_TILED := [Vector2(0, -0.36), Vector2(0.07, -0.32), Vector2(0.07, -0.28), Vector2(0.2, -0.25), Vector2(0.24, -0.21), Vector2(0.36, -0.19), Vector2(0.36, -0.15), Vector2(0, 0.02)]
 
 var shell: CityShell
 var batch: CityBatch
@@ -305,7 +307,7 @@ func _bands() -> void:
 					solids.box(xf * Transform3D(Basis(), Vector3(s * hw, fl * FH - 0.06, 0)), Vector3(0.4, 0.14, hd * 2 + 0.4), &"stone")
 				continue
 			solids.box(xf * Transform3D(Basis(), Vector3(0, fl * FH - 0.06, 0)), Vector3(hw * 2 + 0.4, 0.14, hd * 2 + 0.4), &"stone")
-	shell.moulding(xf, hw, hd, h, CORNICE)
+	shell.moulding(xf, hw, hd, h, CORNICE if d.roof == "flat" else CORNICE_TILED)
 	if detail:
 		solids.box(xf * Transform3D(Basis(), Vector3(0, h - 0.08, 0)), Vector3(hw * 2 + 0.76, 0.16, hd * 2 + 0.76), &"stone")
 	# Painted band under the cornice carries the quarter's colour and pattern.

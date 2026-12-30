@@ -86,7 +86,7 @@ void fragment() {
 	} else {
 		o = special_surf(layer, uv, uv, tint, inst.a, 1, wpos);
 		if (layer == L_GLASS && min(COLOR.r, min(COLOR.g, COLOR.b)) > 0.99) { // a window, not a bottle or a lantern
-			window_surf(o, vec2(UV.x, 1.0 - UV.y), normalize(wpos - CAMERA_POSITION_WORLD), normalize(wnorm), inst.a, wpos, -VERTEX.z);
+			SPECULAR = window_surf(o, vec2(UV.x, 1.0 - UV.y), normalize(wpos - CAMERA_POSITION_WORLD), normalize(wnorm), inst.a, wpos, -VERTEX.z);
 		}
 	}
 	if (rock == 0.0) {
