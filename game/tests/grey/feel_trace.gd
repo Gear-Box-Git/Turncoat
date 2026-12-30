@@ -3,6 +3,8 @@ extends Node
 ##   godot --headless --fixed-fps 60 --path game res://tests/grey/feel_trace.tscn --
 ##       --out=/tmp/a.csv [--job=ledger --day=0 --route=<id>] [--seconds=120]
 ##       [--shot=/tmp/a.png@12.5]  (drop --headless for pictures)
+##       [--tour=0]  run for fun over the roofs of a quarter (0 yellow, 1 red,
+##       2 blue, 3 green), always to the next roof that is a fair way off
 ## Without a job the bot runs the grey course. Nobody touches the look stick, so
 ## the camera is judged on what it does by itself.
 ## Read the file with tools/feel/report.py.
@@ -16,6 +18,7 @@ var _player: Player
 var _rig: CameraRig
 var _over: Callable
 var _t := 0.0
+var _tour := -1
 
 
 func _ready() -> void:
@@ -27,10 +30,11 @@ func _ready() -> void:
 			"seconds": _limit = float(v)
 			"job", "route": _cfg[k] = v
 			"day": _cfg[k] = int(v)
+			"tour": _tour = int(v)
 			"shot": _shots.append([v.get_slice("@", 0), float(v.get_slice("@", 1))])
 	if not _shots.is_empty(): # software rendering is slow: draw only what is kept
 		get_window().disable_3d = true
-	if _cfg.has("job"):
+	if _cfg.has("job") or _tour >= 0:
 		await _city()
 	else:
 		_course()
@@ -61,6 +65,10 @@ func _city() -> void:
 	_player = p.player
 	_rig = p.rig
 	_over = func() -> bool: return p.runner.finished or p.bot.gave_up != ""
+	if _tour >= 0:
+		p.runner.set_physics_process(false)
+		p.player.driver = RoofTour.make(p, _tour)
+		_over = func() -> bool: return false
 
 
 func _run() -> void:

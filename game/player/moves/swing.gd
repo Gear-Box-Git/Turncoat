@@ -149,7 +149,7 @@ func _ripe() -> bool:
 func _release(r: float) -> void:
 	var s := signf(_wants.dot(_out))
 	var v := absf(_omega) * r
-	var flat := maxf(v * cos(_theta) * 1.12 + 1.6, 5.0)
+	var flat := maxf(v * cos(_theta) * 1.12 + 1.6, 5.0) + T.CHAIN_SPEED * p.chain.level
 	var way := _wants
 	if p.intent.dir.length() > 0.3 and p.intent.dir.normalized().dot(_wants) > 0.6:
 		way = p.intent.dir.normalized()
