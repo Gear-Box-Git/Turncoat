@@ -28,6 +28,8 @@ class Outfit:
         if isinstance(trim, tuple):  # distances measured before a rim was added
             trim = _carry(trim[0], trim[1], m.v)
         T.tint(m, h, None if trim is None else 1 - np.minimum(trim, 0.1) / 0.1, 1.0 if dye else 0.0)
+        if kw.get("fall"):
+            m.c[:, 3] = 0  # falling cloth: build_cast turns this into its bearing
         self.pieces.append((m, dict(fabric=fabric, color=color, dye=dye, slot=slot, detail=detail) | kw))
         return m
 

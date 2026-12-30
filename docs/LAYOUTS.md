@@ -79,8 +79,15 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 ## What the builder gives back
 
-`streets` (`StreetGraph`, bent round obstacles, with roof nodes, beams and climbs), `roof_links` `[{a, b, kind walk/climb/jump/beam, gap, rise}]`, `marker(id)`, `has_marker(id)`, `markers()`, `cloths()`, `spots()`, `flows()`, `perches()`, `buildings()`, `occupied(point, grow)`, `is_wet(entry)`, `weather.change(look, seconds, wind)`, `fx.splash(at, velocity, dye)`, `fx.drip(...)`, `City.render_stats()`, `build_ms`.
+`streets` (`StreetGraph`, bent round obstacles, with roof nodes, beams and climbs), `roof_links` `[{a, b, kind walk/climb/jump/beam, gap, rise}]`, `marker(id)`, `has_marker(id)`, `markers()`, `cloths()`, `spots()`, `flows()`, `perches()`, `buildings()`, `occupied(point, grow)`, `is_wet(entry)`, `weather.change(look, seconds, wind)`, `fx.splash(at, velocity, dye)`, `fx.drip(...)`, `City.render_stats()`, `build_ms`, `indoors(point)`, and `light_at(point)`: 1 in daylight, about 0.1 in the dark between lanterns at night, up to 1 beside one.
 
 ## Looks
 
-`tools/city/textures.py` and `foliage.py` paint the textures, `build_kit.py` builds the pieces with Blender's Python module. Run `godot --headless --path game --import` afterwards. All pieces share the layers in `shaders/city_common.gdshaderinc`; near windows, tiles and ridges swap to flat twins beyond 44 m.
+`tools/city/textures.py` and `foliage.py` paint the textures, `build_kit.py` builds the pieces with Blender's Python module. Run `godot --headless --path game --import` afterwards. All pieces share the layers in `shaders/city_common.gdshaderinc`; near windows, tiles and ridges swap to flat twins beyond 44 m. `CityMaterials.set_env` reaches every city material: `wetness`, `rain`, `night`, `wind`, `boost` (bold patterns). `tools/city/view.gd` takes stills of chosen views in any weather and quality.
+
+| Quality | Shadows | Adds |
+| --- | --- | --- |
+| 0 low | 45 m, hard | 900 rain streaks |
+| 1 medium | 75 m | contact shadows (SSAO) |
+| 2 high | 110 m, room lamps cast | glow; screen reflections, only while it is wet |
+| 3 ultra | 160 m | reflections always, bounced light, volumetric haze |

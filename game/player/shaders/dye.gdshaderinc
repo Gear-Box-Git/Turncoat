@@ -47,6 +47,11 @@ float dye_pattern(int id, vec2 p) {
 	return 0.0;
 }
 
+// The poster-bright dye colours of the interface, as wool holds them outdoors.
+float dye_wool(int id) {
+	return id == 0 ? 0.92 : (id == 2 ? 0.84 : 0.64);
+}
+
 // Thread colour that shows on the dye in shade as well as sun.
 vec3 dye_thread(vec3 dye) {
 	float l = dot(dye, vec3(0.3, 0.59, 0.11));
