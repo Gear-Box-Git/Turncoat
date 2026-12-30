@@ -46,7 +46,7 @@ python3 tools/release/smoke.py dist
 
 `build.py` makes all three downloads in `dist/`. `smoke.py` unpacks the one for your computer into an empty folder with an empty home, starts it twice, checks that the save lasts, opens every packed file and lets a bot play the first job to its end. Add `--picture` to check drawing too.
 
-CI does the same on Windows, Linux and both kinds of Mac for every push to `main`. The builds are kept for a week on the [Release workflow](https://github.com/gear-box-git/turncoat/actions/workflows/release.yml) page.
+CI does the same on Windows, Linux and both kinds of Mac for every push to `main` and every pull request that touches release files. Pull requests that touch `game/audio`, `game/autoload` or `game/ui` get the Linux part. The builds are kept for a week on the [Release workflow](https://github.com/gear-box-git/turncoat/actions/workflows/release.yml) page.
 
 ## Release
 

@@ -60,7 +60,7 @@ static func data() -> Dictionary:
 			{"id": "balcony", "name": "Over the balcony", "plain": true, "hint": "A ladder on the east side, and judges who admire a portrait", "gate": [{"at": "dome_ladder_top", "r": 3.0}],
 				"bot": {"seal": [{"to": "dome_ladder"}, {"to": "dome_ladder_top"}, {"until": "backs_turned", "limit": 150.0}, {"use": "*"}]}},
 			{"id": "loud", "name": "At a run, in orange", "plain": false, "hint": "Through the front door, before anybody has finished gasping", "gate": [{"at": "dome_door", "r": 3.0}, {"dye": O}],
-				"bot": {"seal": [{"dye": O, "left": 60.0}, {"use": "*", "pace": "sprint"}]}},
+				"bot": {"seal": [{"dye": O, "left": 60.0}, {"to": Vector3(-8.0, 0, 21.5), "pace": "sprint"}, {"use": "*", "pace": "sprint"}]}},
 		],
 		"exit": Vector3(-26, 0, 2), "letter": Quarter.GREEN, "tool": "", "reward": "",
 	}

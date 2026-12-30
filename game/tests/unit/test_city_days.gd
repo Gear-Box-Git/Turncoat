@@ -1,0 +1,91 @@
+extends TestCase
+## The three washing days of the Yellow and Red quarters and the square: what
+## `variants` adds must be as sound as the quarter itself, and no two days alike.
+
+const NAMES: Array[String] = ["square", "yellow", "red"]
+
+
+func _day(n: String, i: int) -> Dictionary:
+	var l: Dictionary = (load("res://world/layouts/%s.gd" % n) as GDScript).call(&"data")
+	var v: Dictionary = l.variants.get(i, {})
+	for key: String in v:
+		check(l.has(key), "%s day %d adds unknown list %s" % [n, i, key])
+		(l[key] as Array).append_array(v[key])
+	return l
+
+
+func test_every_day_is_its_own() -> void:
+	for n in NAMES:
+		var seen := {}
+		for i in 3:
+			var l: Dictionary = (load("res://world/layouts/%s.gd" % n) as GDScript).call(&"data")
+			var v: Dictionary = l.variants.get(i, {})
+			check(not v.is_empty(), "%s has nothing of its own on day %d" % [n, i])
+			var h := hash(v)
+			check(not seen.has(h), "%s: day %d repeats another" % [n, i])
+			seen[h] = true
+			if n != "square":
+				for key: String in ["lines", "stalls", "spots"]:
+					check(v.has(key), "%s day %d changes no %s" % [n, i, key])
+
+
+func test_lines_of_the_day_hang_on_something() -> void:
+	for i in 3:
+		var all: Array[Dictionary] = []
+		for n in NAMES:
+			all.append(_day(n, i))
+		var rects := []
+		var poles := []
+		var bars := []
+		for l in all:
+			for b: Dictionary in l.buildings:
+				rects.append([CityGraph.rect_of(b).grow(0.7), CityBuilding.ridge_height(b) + 4.0])
+			poles.append_array(l.props.filter(func(p: Dictionary) -> bool: return p.kind in ["pole", "lamp_post"]))
+			bars.append_array(l.beams + l.spars)
+		for l in all:
+			for e: Dictionary in l.lines:
+				for p: Vector3 in [e.a, e.b]:
+					var held := rects.any(func(r: Array) -> bool: return (r[0] as Rect2).has_point(Vector2(p.x, p.z)) and p.y <= r[1]) \
+						or poles.any(func(q: Dictionary) -> bool: return Vector2(q.pos.x - p.x, q.pos.z - p.z).length() < 1.5) \
+						or bars.any(func(t: Dictionary) -> bool: return Geometry3D.get_closest_point_to_segment(p, t.a, t.b).distance_to(p) < 0.2)
+					check(held, "day %d: line end hangs in the air at %s" % [i, p])
+				for c: Dictionary in e.cloths:
+					check(c.w > 0.8, "day %d: sheet too narrow at %s" % [i, e.a])
+
+
+func test_streets_and_spots_stay_clear_every_day() -> void:
+	for i in 3:
+		var c := City.build({"index": i, "wash": [Dye.YELLOW, Dye.RED], "backdrop": false})
+		add_child(c)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var space := c.get_world_3d().direct_space_state
+		var ball := SphereShape3D.new()
+		ball.radius = 0.28
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = ball
+		q.collision_mask = 1
+		eq(c.streets.islands() >= 1, true)
+		for k in c.streets.node_count():
+			var p := c.streets.pos[k]
+			if c.streets.roof[k] or p.z < -26.0:
+				continue
+			q.transform = Transform3D(Basis(), p + Vector3.UP * 0.9)
+			check(space.intersect_shape(q, 1).is_empty(), "day %d: street blocked at %s" % [i, p])
+		for s: Dictionary in c.spots():
+			if s.quarter in [Quarter.YELLOW, Quarter.RED] and s.kind in ["stall", "sweep"]:
+				q.transform = Transform3D(Basis(), s.pos + Vector3.UP * 0.9)
+				check(space.intersect_shape(q, 1).is_empty(), "day %d: no room to stand for %s at %s" % [i, s.kind, s.pos])
+		c.queue_free()
+		await get_tree().physics_frame
+
+
+## Each primary a day has hanging wet can be reached in both quarters or next door.
+func test_red_and_yellow_hang_wet_at_home() -> void:
+	for i in 3:
+		for e: Array in [["yellow", Dye.YELLOW], ["red", Dye.RED]]:
+			var n := 0
+			for l: Dictionary in _day(e[0], i).lines:
+				for c: Dictionary in l.cloths:
+					n += int(c.dye == e[1] and i in c.get("days", []))
+			check(n >= 4, "%s day %d: only %d sheets wet whatever the wash" % [e[0], i, n])
