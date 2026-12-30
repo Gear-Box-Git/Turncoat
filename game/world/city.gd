@@ -343,6 +343,38 @@ func _climb_look(e: Dictionary, batch: CityBatch) -> void:
 		for i in n:
 			var s := 0.85 + 0.25 * randf()
 			batch.put(StringName(e.green), Transform3D(bs * Basis.from_scale(Vector3(s, sc.y, 1.0)), e.pos + bs * Vector3(randf_range(-0.2, 0.2), i * e.size.y / n, 0.02)), Color(1, 1, 1, randf()))
+	# a strip of undyed cloth tied at the side: this can be climbed
+	var edge: float = e.size.x * 0.5 - (0.13 if e.kind == "ladder" else 0.04)
+	var ups: Array[float] = [minf(2.5, e.size.y * 0.6), e.size.y - 0.35]
+	if e.size.y > 7.0:
+		ups.append(e.size.y * 0.5)
+	for y: float in ups:
+		_rag(Transform3D(bs, e.pos + bs * Vector3(edge, y, 0.0)))
+
+
+## A knot and two tails of white cloth with a dark stripe woven in, like a tea towel, so it
+## stands out from pale walls by day and dark ones by night. Part of the shell: no draw call.
+func _rag(xf: Transform3D) -> void:
+	shell.aim(xf.origin)
+	var white := Color(1.0, 0.99, 0.95)
+	shell.ink(CityShell.LINEN, white)
+	shell.box(xf, Vector3(-0.12, -0.09, -0.16), Vector3(0.12, 0.1, 0.13), true)
+	for t: Array in [[-0.05, -0.26, 1.15, 0.12], [0.08, 0.3, 0.9, 0.17]]: # x at the knot, x at the hem, length, depth
+		var cuts: Array[float] = [0.0, 0.3, 0.58, 0.7, 0.82, 0.9, 1.0]
+		for k in cuts.size() - 1:
+			shell.ink(CityShell.LINEN, Color("1d2740") if k in [2, 4] else white)
+			var a := _rag_edge(xf, t, cuts[k])
+			var b := _rag_edge(xf, t, cuts[k + 1])
+			var v := Vector2(0, (cuts[k + 1] - cuts[k]) * float(t[2]))
+			var u := Vector2(0.3, 0)
+			shell.quad(b[0], b[1], a[1], a[0], v, v + u, u, Vector2.ZERO)
+			shell.quad(b[1], b[0], a[0], a[1], v + u, v, Vector2.ZERO, u)
+
+
+static func _rag_edge(xf: Transform3D, t: Array, u: float) -> Array[Vector3]:
+	var mid := Vector3(lerpf(t[0], t[1], u), -0.04 - u * float(t[2]), float(t[3]) + 0.08 * sin(u * 4.0))
+	var half := Vector3(0.1 + 0.07 * u, 0.04 * u, 0.03 * u)
+	return [xf * (mid - half), xf * (mid + half)]
 
 
 func _hang(e: Dictionary) -> void:

@@ -72,11 +72,11 @@ static func _overhead(k: LayoutKit) -> void:
 	k.climb("r3", N, -30.5, "ladder", 0.8)
 	k.climb("r5", N, -45.0, "trellis", 1.6, {"green": "ivy_a"})
 	k.climb("r6", W, 43.5, "ladder", 0.8)
+	k.climb("r6", N, -29.6, "trellis", 1.6, {"green": "ivy_a"}) # for whoever misses the jump from r3
 	k.climb("r7", N, -14.6, "trellis", 1.8, {"green": "vine_a"})
 	k.climb("r9", W, 12.2, "trellis", 1.6, {"green": "ivy_a"})
 	k.climb("r11", E, 30.8, "ladder", 0.8)
 	k.climb("r14", N, -67.0, "trellis", 1.6, {"green": "ivy_a"})
-	k.climb("r12", N, -63.0, "ladder", 0.8, {"base": 6.4})
 	k.climb("campanile", N, -74, "ladder", 0.8, {"base": 9.6})
 	k.climb("jail", W, 64.5, "ladder", 0.8)
 	k.climb("r18", O, -83.2, "trellis", 1.6, {"green": "vine_a"})
@@ -85,7 +85,6 @@ static func _overhead(k: LayoutKit) -> void:
 	k.climb("r26", E, 77.6, "ladder", 0.8)
 	k.climb("r27", O, -30.8, "ladder", 0.8)
 	k.climb("r30", W, 83.4, "trellis", 1.6, {"green": "ivy_a"})
-	k.climb("r17", O, -55, "ladder", 0.8, {"base": 6.4})
 	k.beam("r9", "campanile", -73.0, {"y": 10.35})
 	k.beam("campanile", "r14", -74.0, {"y": 9.95})
 	k.beam("r4", "r12", 25.0, {"y": 13.0, "over": 0.3})
@@ -120,7 +119,7 @@ static func _cloth(k: LayoutKit) -> void:
 	k.cross("r29", "r30", 87.0, "low", [[R]])
 	k.roof_line("r1", "z", -33.0, [[R], [R]])
 	k.roof_line("r3", "z", -33.0, [[R], [R, DAILY]])
-	k.roof_line("r5", "x", 40.0, [[R], [R]])
+	k.roof_line("r5", "x", 41.7, [[R], [R]]) # between the beam and the swing from r15
 	k.roof_line("r7", "x", 38.5, [[R], [R], [R]])
 	k.roof_line("r11", "x", 27.0, [[R], [R]])
 	k.roof_line("r15", "z", -58.0, [[R], [R]])
@@ -166,7 +165,7 @@ static func _street_level(k: LayoutKit) -> void:
 			["crate", -33.8, 66.2, 30, 0.8], ["barrel", -20.0, 65.4, 0], ["sack", -20.8, 66.0, 0], ["crate", -80.6, 68.0, 0], ["crate", -80.8, 81.6, 22], ["barrel", -64.6, 67.4, 0], ["pot_lemon", -81.2, 24.4, 0], ["pot_lemon", -81.2, 27.8, 0],
 			["pot_ivy", -65.0, 23.6, 0], ["pot_ivy", -65.0, 27.4, 0], ["pot_herb", -28.2, 11.5, 0], ["pot_lemon", -28.2, 6.5, 0], ["pot_lemon", -8.0, 32.2, 0], ["pot_lemon", -12.2, 32.2, 0], ["pot_ivy", -47.0, 60.8, 0], ["topiary", -69.0, 35.0, 0], ["topiary", -28.1, 14.0 - 0.3, 0], ["topiary", -28.1, 18.4, 0], ["topiary", -46.9, 9.0, 0], ["topiary", -53.1, 9.0, 0], ["topiary", -35.6, 46.9, 0], ["topiary", -45.2, 46.9, 0]]:
 		k.prop(e[0], e[1], e[2], e[4] if e.size() > 4 else 0.0, e[3])
-	for e: Array in [["r3", "vat", 1.8, 3.8, 0, R], ["r7", "vat", -3.8, 3.6, 0, R], ["r7", "vat", 3.6, 3.6, 0, Y], ["r24", "vat", 3.6, 3.0, 0, R], ["r11", "vat", -3.0, -3.8, 0, R], ["r20", "vat", 3.0, 3.0, 0, R]]:
+	for e: Array in [["r3", "vat", -2.4, 3.6, 0, R], ["r7", "vat", -3.8, 3.6, 0, R], ["r7", "vat", 3.6, 3.6, 0, Y], ["r24", "vat", 3.6, 3.0, 0, R], ["r11", "vat", -3.0, -3.8, 0, R], ["r20", "vat", 3.0, 3.0, 0, R]]:
 		k.on_roof(e[0], e[1], e[2], e[3], e[4], {"dye": e[5]})
 	for e: Array in [["r1", "crate", 2.2, 3.6, 12], ["r1", "barrel", -2.4, -3.6, 0], ["r5", "crate", -4.2, 4.6, 0], ["r5", "crate", 4.0, -4.6, 25], ["r5", "basket_cloth", 1.0, 1.6, 0], ["r9", "crate", 3.6, -3.6, 0], ["r12", "barrel", 3.6, 4.2, 0],
 			["r12", "crate", -3.6, 4.0, 10], ["r12", "pot_ivy", -3.8, -4.4, 0], ["r15", "crate", -2.6, 4.2, 0], ["r15", "barrel", 2.8, -4.4, 0], ["jail", "crate", 5.6, 4.4, 14], ["jail", "barrel", -5.8, -4.6, 0], ["r17", "crate", 1.6, 3.4, 0],

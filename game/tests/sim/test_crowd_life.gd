@@ -179,3 +179,55 @@ func test_cut_line_buries_whoever_is_under_it() -> void:
 	await r.run(1.0)
 	eq(under.state, Warden.State.BURIED)
 	check(clear.state != Warden.State.BURIED, "six metres off is safe")
+
+
+## "An orange coat", never "a orange coat", in every line there is.
+func test_articles_agree_with_the_colour() -> void:
+	var wrong := RegEx.create_from_string("(?i)\\b(a [aeiou]|an [^aeiou])")
+	var colours := []
+	for line_set: Dictionary in ([Barks.LINES, Barks.BY_DYE] + Barks.LOCAL):
+		for key: StringName in line_set:
+			var lines: Variant = line_set[key]
+			for line: String in (lines if lines is Array else lines.values().reduce(func(a: Array, b: Array) -> Array: return a + b)):
+				for dye in range(-1, 7):
+					if line.contains("{"):
+						var said := Barks.fill(line, dye)
+						check(wrong.search(said) == null and not said.contains("{"), said)
+						colours.append(dye)
+	check(colours.size() > 200, "%d lines" % colours.size())
+	eq(Barks.fill("Seen a {dye} coat? A {Dye} one?", Dye.ORANGE), "Seen an orange coat? An Orange one?")
+	eq(Barks.fill("Seen a {dye} coat?", Dye.NONE), "Seen a plain coat?")
+	eq(Barks.fill("Seen a {dye} coat?", -1), "Seen a strange coat?")
+
+
+## Somebody brought round the corner has heard only what was said where they are now.
+func test_moved_people_bring_no_rumour() -> void:
+	var r := CrowdRig.make(self)
+	r.street(160)
+	await r.ready_up()
+	var n := r.folk(Vector3(4, 0, 0))
+	r.step()
+	r.crowd.net.tell(n.id, Dye.BLUE)
+	n.become(Quarter.YELLOW)
+	n.place(Vector3(80, 0, 0))
+	eq(r.crowd.net.knows(n.id), -1, "forgets when it becomes somebody else")
+	r.crowd.net.shout(Vector3(4, 0, 0), Dye.BLUE, 7.0)
+	eq(r.crowd.net.knows(n.id), -1, "and does not hear a shout from the old place")
+	r.crowd.net.shout(Vector3(80, 0, 0), Dye.BLUE, 7.0)
+	eq(r.crowd.net.knows(n.id), Dye.BLUE, "but does hear one from here")
+
+
+## A job showing the coat it starts with is no change of colour.
+func test_the_starting_coat_is_not_a_change() -> void:
+	var r := CrowdRig.make(self)
+	r.street(40)
+	await r.ready_up()
+	r.warden(Vector3(16, 0, 0), Vector3.ZERO, true)
+	r.player.position = Vector3(8, 0, 0)
+	r.player.coat.set_dry(Dye.YELLOW)
+	Game.suspicion.reset()
+	r.step()
+	Events.coat_changed.emit(Dye.YELLOW, Dye.YELLOW, false, r.player.position)
+	eq(Game.suspicion.level, Suspicion.Level.CALM)
+	Events.coat_changed.emit(Dye.YELLOW, Dye.BLUE, false, r.player.position)
+	check(Game.suspicion.level != Suspicion.Level.CALM, "a real one, in front of a warden, is")
