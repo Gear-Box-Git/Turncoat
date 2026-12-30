@@ -14,6 +14,7 @@ var _players: Dictionary = {}
 var _level: Dictionary = {}
 var _bird := 6.0
 var _gust := 0.0
+var _bell := 25.0
 
 
 func targets() -> Dictionary:
@@ -63,10 +64,22 @@ func advance(dt: float, listener: Vector3) -> void:
 			p.volume_db = linear_to_db(now)
 	if place == "city" and not raining:
 		_birds(dt, listener)
+	if place == "city" and quarter == 1:
+		_tower_bell(dt, listener)
 
 
 func level(bed: String) -> float:
 	return _level.get(bed, 0.0)
+
+
+## The red tower counts out the clerks' day.
+func _tower_bell(dt: float, listener: Vector3) -> void:
+	_bell -= dt
+	if _bell > 0.0 or pool == null:
+		return
+	_bell = randf_range(55.0, 95.0)
+	var tower := Vector3(-59, 17, 25)
+	pool.at("courts_bell", listener + (tower - listener).limit_length(120.0), -6.0, 1.0, &"Ambience")
 
 
 func _birds(dt: float, listener: Vector3) -> void:
