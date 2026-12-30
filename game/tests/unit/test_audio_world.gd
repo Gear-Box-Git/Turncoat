@@ -5,6 +5,7 @@ const STEP := 1.0 / 60.0
 
 
 class FakeCrowd extends Node3D:
+	var mass: RefCounted
 	signal splashed(pos: Vector3, hit: bool)
 	var people: Array[Node3D] = []
 
@@ -20,6 +21,16 @@ class FakeCrowd extends Node3D:
 
 class FakeLoad extends Node3D:
 	var still := true
+	var stop := 0
+	var stops := [{"seconds": 4.0}]
+
+
+class FakeMass extends RefCounted:
+	var people: Array = []
+
+
+class Stander extends RefCounted:
+	var pos := Vector3.ZERO
 
 
 class FakePlayer extends Node3D:
@@ -93,6 +104,114 @@ func test_crane_moves_and_stops() -> void:
 	l.free()
 	j.advance(STEP, null)
 	check(true, "and may vanish")
+
+
+func test_crane_rattles_before_it_leaves() -> void:
+	var j := JobCues.new()
+	var e := _ear()
+	j.pool = e
+	var l := FakeLoad.new()
+	add_child(l)
+	j.enter(l, &"SwingLoad")
+	for i in 150:
+		j.advance(STEP, null)
+	eq(e.heard.size(), 0, "2.5 s of 4 are quiet")
+	for i in 80:
+		j.advance(STEP, null)
+	eq(e.heard, ["crane_ready"] as Array[String], "once, in time to jump")
+	l.still = false
+	j.advance(STEP, null)
+	l.still = true
+	for i in 235:
+		j.advance(STEP, null)
+	eq(e.heard.count("crane_ready"), 2, "and at the next stop")
+
+
+func test_a_letter_on_the_wind_flutters() -> void:
+	var j := JobCues.new()
+	var e := _ear()
+	j.pool = e
+	var t := MissionThing.make({"id": "x", "look": "letter"})
+	add_child(t)
+	j.enter(t, &"MissionThing")
+	var id := "paper%d" % t.get_instance_id()
+	for i in 5:
+		j.advance(STEP, null)
+		e.advance(STEP)
+	near(e.loop_level(id), 0.0, 0.01, "lies still")
+	for i in 30:
+		t.position.x += 12.0 * STEP
+		j.advance(STEP, null)
+		e.advance(STEP)
+	check(e.loop_level(id) > 1.0, "flies: %.2f" % e.loop_level(id))
+	for i in 60:
+		j.advance(STEP, null)
+		e.advance(STEP)
+	near(e.loop_level(id), 0.0, 0.01, "landed")
+
+
+func test_words_say_more_than_looks() -> void:
+	for c: Array in [["lantern", "Put out the lamp", "lamp_out"], ["", "Hoist the storm flag", "flag_hoist"], ["crate", "Lift the lid", "lid"],
+			["basket_cloth", "Wave a tablecloth", "dry_flap"], ["", "Read the stone by the fountain", ""], ["", "Read the scratches on the wall", ""], ["letter", "Read the notice", "letter"]]:
+		eq(JobCues.sound_of({"id": "x", "look": c[0], "text": c[1]}), c[2], c[1])
+
+
+func test_the_square_shuffles_aside() -> void:
+	var c := CrowdCues.new()
+	var e := _ear()
+	c.pool = e
+	var f := FakeCrowd.new()
+	var m := FakeMass.new()
+	f.mass = m
+	for i in 40:
+		var s := Stander.new()
+		s.pos = Vector3(i % 8, 0, i / 8.0)
+		m.people.append(s)
+	add_child(f)
+	c.enter(f)
+	for i in 60:
+		c.advance(STEP, Vector3.ZERO, 0)
+	eq(c.parting, 0.0, "nobody stirs")
+	for i in 30:
+		for s: Stander in m.people.slice(0, 6):
+			s.pos.z -= STEP
+		c.advance(STEP, Vector3.ZERO, 0)
+	eq(c.parting, 1.0, "six step aside")
+	for i in 30:
+		c.advance(STEP, Vector3.ZERO, 0)
+	eq(c.parting, 0.0, "and stand again")
+
+
+func test_rain_from_under_a_roof() -> void:
+	var a: Node = load("res://audio/audio_director.gd").new()
+	add_child(a)
+	a.set_process(false)
+	var p := FakePlayer.new()
+	add_child(p)
+	p.global_position = Vector3(500, 0, 500)
+	var roof := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	roof.add_child(shape)
+	add_child(roof)
+	roof.global_position = Vector3(500, 3, 500)
+	for i in 3:
+		await get_tree().physics_frame
+	a._player = p
+	a.air.place = "city"
+	a._look_up(1.0)
+	eq(a.air.covered, false, "nobody asks while it is dry")
+	a.air.raining = true
+	a._look_up(1.0)
+	eq(a.air.covered, true, "under the porch")
+	for i in 240:
+		a.air.advance(STEP, Vector3.ZERO)
+	near(a.air.level("rain_eaves"), 1.0, 0.01, "the eaves drip")
+	check(a.air._players["rain"].volume_db < -10.0, "and the rain is outside")
+	p.global_position.x += 5.0
+	a._look_up(1.0)
+	eq(a.air.covered, false, "out in it")
+	a._player = null
 
 
 func test_feet_murmur_and_water() -> void:

@@ -6,6 +6,7 @@ const BUSES: Array[StringName] = [&"Music", &"Sfx", &"Voice", &"Ambience", &"Rev
 ## settings key: buses it moves
 const VOLUMES := {"vol_master": [&"Master"], "vol_music": [&"Music"], "vol_sfx": [&"Sfx", &"Ambience"], "vol_voice": [&"Voice"]}
 ## size, damping, wet for each place
+const ROOF := 7.0 ## metres above the head at which a roof still keeps the rain off
 const ROOMS := {"yellow": [0.35, 0.6, 0.20], "red": [0.65, 0.45, 0.32], "blue": [0.5, 0.65, 0.22], "green": [0.4, 0.7, 0.16],
 	"attic": [0.25, 0.75, 0.14], "dome": [0.95, 0.3, 0.55]}
 const UI_NAMES := {"accept": "confirm", "ok": "confirm", "select": "confirm", "no": "error", "cancel": "back", "change": "toggle",
@@ -43,6 +44,7 @@ var _settings: Node
 var _game: Node
 var _player: Node3D
 var _paused := false
+var _roof_in := 0.0
 var _speed := 0.0
 var _tick := 0
 var _scene := 0 ## instance id
@@ -211,6 +213,19 @@ func _process(dt: float) -> void:
 	f.cutoff_hz = lerpf(f.cutoff_hz, 900.0 if _paused else 20000.0, minf(1.0, dt * 6.0))
 
 
+## Is there a roof over the player's head? Only asked while it rains.
+func _look_up(dt: float) -> void:
+	_roof_in -= dt
+	if _roof_in > 0.0:
+		return
+	_roof_in = 0.15
+	air.covered = false
+	if air.raining and air.place == "city":
+		var from := _player.global_position + Vector3.UP
+		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.UP * ROOF, 1)
+		air.covered = not _player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
 ## The title and the laundry have music of their own, and nobody to ask for it.
 func _follow_scene() -> void:
 	var s := get_tree().current_scene
@@ -288,6 +303,7 @@ func _follow_player(dt: float) -> void:
 	# rises in a second, holds through a landing or a corner
 	box.speed = lerpf(box.speed, _speed, 1.0 - exp(-dt * (1.6 if _speed > box.speed else 0.45)))
 	air.height = maxf(0.0, _player.global_position.y)
+	_look_up(dt)
 	var pos := _player.global_position
 	pool.loop("air", "air_loop", smoothstep(6.0, 16.0, _speed) * 0.9, null, 0.85 + _speed * 0.025)
 	pool.loop("coat", "coat_loop", smoothstep(4.5, 8.0, _speed) * 0.7, null, 0.8 + _speed * 0.03)
