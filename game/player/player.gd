@@ -44,6 +44,7 @@ var clock := 0.0
 var visual_offset := Vector3.ZERO ## smooths small teleports, decays to zero
 var busy := 0.0 ## seconds left in a bow, stumble, cut, being caught
 var pose := PlayerPose.new()
+var chain := RunChain.new()
 var grounded_for := 0.0
 var line_lock := {} ## SwingLine instance id -> clock when it may be grabbed again
 var catch_after := 0.0
@@ -100,6 +101,7 @@ func _ready() -> void:
 	coat.expired.connect(func(d: int) -> void: Events.coat_expired.emit(d))
 	coat.wet_time = Game.tune("wet_time")
 	coat.drain_scale = Game.tune("drain")
+	jumped.connect(func(kind: StringName) -> void: chain.jumped(kind, global_position))
 	_visual = PlayerVisual.new()
 	add_child(_visual)
 	go(&"air")
@@ -161,6 +163,7 @@ func warp(t: Transform3D) -> void:
 	visual_offset = Vector3.ZERO
 	busy = 0.0
 	carry_speed = 0.0
+	chain.reset()
 	fall_ref = t.origin.y
 	_near.clear()
 	_near_at.clear()
@@ -248,7 +251,10 @@ func moves(move: StringName) -> MoveState:
 func set_state(s: StringName) -> void:
 	if state == s:
 		return
+	if state == &"air":
+		chain.landed(self)
 	state = s
+	chain.entered(s)
 	Events.player_state.emit(s)
 
 
@@ -311,6 +317,11 @@ func near(group: StringName) -> Array:
 		if is_instance_valid(n) and (n as Node).is_inside_tree() and (n as Node).is_in_group(group):
 			live.append(n)
 	return live
+
+
+## The fastest the legs go now: a sprint, and more in a long chain of moves.
+func top_speed() -> float:
+	return T.SPRINT + T.CHAIN_SPEED * chain.level
 
 
 ## A clean take-off: velocity is set, the air move starts, height is remembered.
@@ -383,6 +394,7 @@ func _physics_process(dt: float) -> void:
 	_check_stuck(dt)
 	_remember_safe(dt)
 	_footsteps(dt)
+	chain.tick(self, dt)
 	pose.update(self, _move, dt)
 	pose_info = pose.info
 
