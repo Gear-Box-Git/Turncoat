@@ -20,7 +20,9 @@ permissions:
   contents: read
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  # On main a run is finished even when the next merge is waiting; only the
+  # newest one waiting is kept.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -70,10 +72,11 @@ jobs:
               only=linux
             fi
           fi
+          # The Intel Mac gets no --window: the engine aborts there on opening one.
           if [ "$only" = linux ]; then
             echo "machines=[$linux]" >> "$GITHUB_OUTPUT"
           else
-            echo "machines=[$linux,{\"os\":\"windows-2025\",\"args\":\"--window\"},{\"os\":\"macos-15\",\"args\":\"--window\"},{\"os\":\"macos-15-intel\",\"args\":\"--window\"}]" >> "$GITHUB_OUTPUT"
+            echo "machines=[$linux,{\"os\":\"windows-2025\",\"args\":\"--window\"},{\"os\":\"macos-15\",\"args\":\"--window\"},{\"os\":\"macos-15-intel\"}]" >> "$GITHUB_OUTPUT"
           fi
           echo "only=$only" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
