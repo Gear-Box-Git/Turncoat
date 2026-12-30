@@ -43,7 +43,7 @@ func test_bad_values_fall_back() -> void:
 	_put("[settings]\nfov=\"wide\"\ntext_scale=9.0\nquality=-3\nvsync=1\nvol_master=nan\ndifficulty=1.0\nbindings=[1,2]\nshake=inf\n")
 	s.load_file()
 	eq(s.get_v("fov"), 70.0, "wrong type")
-	eq(s.get_v("text_scale"), 1.6, "too big")
+	eq(s.get_v("text_scale"), 2.0, "too big")
 	eq(s.get_v("quality"), 0, "too small")
 	eq(s.get_v("vsync"), true, "number for a switch")
 	eq(s.get_v("vol_master"), 0.9, "nan")
@@ -77,6 +77,8 @@ func test_unwritable_path() -> void:
 
 
 func test_every_default_binding_is_sound() -> void:
+	for r: Array in Bindings.LIST:
+		check(r[2] != "", "%s has a key" % r[0])
 	for dev in 2:
 		for a in Bindings.actions():
 			var t := Bindings.default_token(a, dev)

@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 // Gulls, bees, butterflies and drips. All movement is here, so a whole flock is one draw.
 // COLOR.a: how far out on a wing a point is. INSTANCE_CUSTOM: x seed, y kind, z amount.
-// kind 0 gull (z: 0 folded, 1 flying), 1 bee, 2 butterfly, 3 drip (z: metres it falls).
+// kind 0 gull (z: 0 folded, 1 flying), 1 bee, 2 butterfly, 3 drip (z: metres it falls), 4 moth.
 // Bees and butterflies wander within the size of their instance.
 uniform float wind = 0.3;
 uniform float night = 0.0;
@@ -23,15 +23,15 @@ void vertex() {
 		vec3 shut = vec3(side * (0.075 + 0.02 * out_), VERTEX.y + 0.02 - 0.05 * out_, 0.02 + VERTEX.z * 0.5 + out_ * 0.3);
 		VERTEX = mix(VERTEX, mix(shut, open, amount), step(0.001, out_));
 		VERTEX.y += (1.0 - amount) * 0.012 * sin(t * 1.3);
-	} else if (kind < 3) {
-		float rate = kind == 1 ? 1.0 : 0.45;
+	} else if (kind != 3) {
+		float rate = kind == 2 ? 0.45 : 1.0;
 		vec3 way = vec3(sin(t * 1.9 * rate) + 0.4 * sin(t * 5.3 * rate), 0.5 * sin(t * 2.7 * rate + seed) + 0.12 * sin(t * 11.0 * rate), cos(t * 1.5 * rate + seed) + 0.4 * sin(t * 4.1 * rate));
 		float turn = atan(cos(t * 1.9 * rate), -sin(t * 1.5 * rate + seed));
 		float flap = sin(t * (kind == 1 ? 90.0 : 17.0)) * 0.8 + 0.35;
 		vec3 p = VERTEX;
 		p.xy = mix(p.xy, vec2(p.x * cos(flap), abs(p.x) * sin(flap) + p.y), out_);
 		p.xz = mat2(vec2(cos(turn), -sin(turn)), vec2(sin(turn), cos(turn))) * p.xz;
-		float awake = (1.0 - smoothstep(0.2, 0.6, night)) * (1.0 - smoothstep(0.1, 0.4, rain)) * move;
+		float awake = (kind == 4 ? smoothstep(0.3, 0.7, night) : 1.0 - smoothstep(0.2, 0.6, night)) * (1.0 - smoothstep(0.1, 0.4, rain)) * move;
 		// larger than life, or nobody would see them at 1080p
 		VERTEX = p * (kind == 1 ? 2.1 : 1.6) * awake / max(length(MODEL_MATRIX[0].xyz), 0.01) + way * 0.6;
 	} else {

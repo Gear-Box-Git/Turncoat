@@ -38,7 +38,8 @@ func build() -> void:
 	cv.add_child(sc)
 	var inner := UiKit.vbox(18)
 	sc.add_child(UiKit.grow(inner))
-	var row := UiKit.hbox(20)
+	var big := UiKit.scale() > 1.3 # the days then go below each other, so that each fits the page
+	var row: BoxContainer = UiKit.vbox(14) if big else UiKit.hbox(20)
 	inner.add_child(UiKit.grow(row))
 	var best: Dictionary = Save.data.jobs.get(job.id, {}).get("best", {})
 	for i in mini(3, job.days.size()):
@@ -48,16 +49,16 @@ func build() -> void:
 			if best.has(k):
 				text += "\nBest time %s" % UiKit.clock(best[k])
 				break
-		var c := ChoiceCard.make(d.wet, d.name, text, _pick.bind(i), i == Game.day_index, true)
+		var c := ChoiceCard.make(d.wet, d.name, text, _pick.bind(i), i == Game.day_index, not big)
 		row.add_child(c)
 		_cards.append(c)
-	for i in _cards.size():
+	for i in (0 if big else _cards.size()):
 		_cards[i].focus_neighbor_left = _cards[i].get_path_to(_cards[posmod(i - 1, _cards.size())])
 		_cards[i].focus_neighbor_right = _cards[i].get_path_to(_cards[(i + 1) % _cards.size()])
 	var done := JobBook.is_done(job.id)
 	if done:
 		if _mode == Game.Mode.STORY:
-			_mode = Game.Mode.REPLAY
+			_mode = Game.Mode.TIME_TRIAL if Game.mode == Game.Mode.TIME_TRIAL else Game.Mode.REPLAY
 		var m := OptionRow.choice("How to play", "", [[Game.Mode.REPLAY, "Play it again"], [Game.Mode.TIME_TRIAL, "Against the clock"]], _mode)
 		m.value_changed.connect(func(x: Variant) -> void: _mode = x)
 		inner.add_child(m)

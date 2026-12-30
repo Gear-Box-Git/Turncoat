@@ -2,7 +2,8 @@ class_name Talk
 extends UiScreen
 ## Talking to Oda. Lines come from assets/ui/oda.json; each entry is
 ##   {"id", "when": {...}, "lines": [[speaker, text], ...]}
-## `when` may hold done_min, done_max, tool, mix, next_job, done_job. The first
+## `when` may hold done_min, done_max, tool, mix, next_job, done_job,
+## and found: a secret, as kept in Save.data.heard. The first
 ## entry not yet heard that fits is used; after that, the `again` ones by turns.
 
 const DATA := "res://assets/ui/oda.json"
@@ -53,6 +54,8 @@ static func fit(w: Dictionary) -> bool:
 	if w.has("mix") and not Save.data.mixes.has(Dye.from_name(w.mix)):
 		return false
 	if w.has("done_job") and not JobBook.is_done(w.done_job):
+		return false
+	if w.has("found") and not Save.data.heard.has(w.found):
 		return false
 	return not w.has("next_job") or Game.job_id == w.next_job
 

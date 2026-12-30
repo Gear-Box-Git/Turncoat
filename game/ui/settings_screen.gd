@@ -5,8 +5,8 @@ extends UiScreen
 const TABS := ["Game", "Picture", "Sound", "Controls", "Accessibility"]
 const PAGES := [
 	["difficulty", "hold_run", "hold_slide", "look_sens", "invert_y", "vibration", "hud_labels", "route_lines"],
-	["fullscreen", "vsync", "quality", "render_scale", "fov", "brightness", "shake"],
-	["vol_master", "vol_music", "vol_sfx", "vol_voice", "subtitles"],
+	["fullscreen", "vsync", "quality", "render_scale", "hold_60", "fov", "brightness", "shake"],
+	["vol_master", "vol_music", "vol_sfx", "vol_voice", "run_notes", "subtitles"],
 	[], # the controls have rows of their own
 	["text_scale", "subtitles", "patterns_boost", "colour_filter", "filter_strength", "timing_assist", "hold_run", "hold_slide", "shake"],
 ]
@@ -14,6 +14,9 @@ const FILTERS := [[0, "Off"], [1, "Adjust: red-weak"], [2, "Adjust: green-weak"]
 	[4, "Preview: red-blind"], [5, "Preview: green-blind"], [6, "Preview: blue-blind"]]
 const HOLD := [[true, "Hold"], [false, "Toggle"]]
 
+const BENCH := "res://bench/benchmark.gd"
+
+var from_title := false ## nothing is running that measuring would throw away
 var tab := 0
 var _tabs: Array[Button] = []
 var _scroll: UiScroll
@@ -106,7 +109,12 @@ func show_tab(i: int) -> void:
 	if i == 3:
 		_controls()
 	for key: String in PAGES[i]:
-		_row(key)
+		if Settings.DEFAULTS.has(key):
+			_row(key)
+	if i == 1 and from_title and ResourceLoader.exists(BENCH):
+		var b := UiKit.button("Measure this computer", _measure)
+		b.focus_entered.connect(_about.bind(b.text, "A minute and a half through the busiest places of the city, then the numbers and the quality that suits this computer."))
+		_list.add_child(b)
 	_list.add_child(UiKit.button("Put this page back to normal", _reset_tab))
 	_about(TABS[i], ["How the game plays.", "Window and picture quality.", "How loud each thing is.",
 		"Pick a box, then press the new key or button. A clash is always asked about, never made silently.",
@@ -156,6 +164,7 @@ func _row(key: String) -> void:
 		"quality": _choice(key, "Quality", "Shadows and smooth edges. Lower it if the game stutters.",
 				[[0, "Low"], [1, "Medium"], [2, "High"], [3, "Very high"]])
 		"render_scale": _slide(key, "Sharpness", "Draws the city smaller and stretches it. The text stays sharp.", 0.05)
+		"hold_60": _toggle(key, "Keep it at 60", "Lowers the sharpness for a moment when the picture falls behind 60 frames a second.")
 		"fov": _slide(key, "Width of view", "How much you see to the sides.", 5.0, "°")
 		"brightness": _slide(key, "Brightness", "Set it so that you can still tell the dark coats apart in the shade.", 0.05)
 		"shake": _slide(key, "Camera shake", "0% keeps the camera still on landings.", 0.1)
@@ -163,6 +172,7 @@ func _row(key: String) -> void:
 		"vol_music": _slide(key, "Music", "", 0.05)
 		"vol_sfx": _slide(key, "Sounds", "Steps, cloth, rain and the city.", 0.05)
 		"vol_voice": _slide(key, "Voices", "What people say, whisper and shout.", 0.05)
+		"run_notes": _toggle(key, "Notes while running", "A clean run plucks a tune. Off leaves only the moves themselves.")
 		"subtitles": _toggle(key, "Subtitles", "Who speaks, what they say, and an arrow when they are out of view.")
 		"text_scale": _slide(key, "Text size", "Makes every word in the game bigger.", 0.1)
 		"patterns_boost": _toggle(key, "Bold patterns", "Every dye has its own pattern. This makes them strong enough to read without the colour.")
@@ -172,6 +182,11 @@ func _row(key: String) -> void:
 				[[0, "Off"], [1, "Some"], [2, "Plenty"]])
 		"pad_glyphs": _choice(key, "Button names", "Which controller the prompts are drawn for.",
 				[[0, "Automatic"], [1, "Xbox"], [2, "PlayStation"]])
+
+
+func _measure() -> void:
+	Settings.save_file()
+	(load(BENCH) as GDScript).call(&"start", "res://ui/title.tscn")
 
 
 func _controls() -> void:
