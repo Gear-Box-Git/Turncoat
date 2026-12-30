@@ -194,3 +194,15 @@ func test_mixer_keeps_up_with_fast_frames() -> void:
 			q.volume_db = -30.0 + sin(i * 0.1)
 		await get_tree().process_frame
 	check(true, "still here")
+
+
+## A playback still held by the mixer when the game ends is reported as a leak.
+func test_nothing_is_left_playing_when_the_game_ends() -> void:
+	var a: Node = load("res://audio/audio_director.gd").new()
+	add_child(a)
+	var p: AudioStreamPlayer = a.pool.flat("murmur_loop")
+	var held := weakref(p.get_stream_playback())
+	check(held.get_ref() != null, "playing")
+	remove_child(a)
+	check(held.get_ref() == null, "let go")
+	a.free()

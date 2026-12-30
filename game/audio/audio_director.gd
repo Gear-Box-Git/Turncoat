@@ -13,6 +13,7 @@ const UI_NAMES := {"accept": "confirm", "ok": "confirm", "select": "confirm", "n
 ## scene: [track, place, how loud the vats simmer]. A job sets its own.
 const SCENES := {"res://ui/title.tscn": ["title", "none", 0.0], "res://hub/laundry.tscn": ["hub", "attic", 0.45]}
 const QUICK := 8000 ## microseconds: frames shorter than this can overtake the mixer
+const LAST_MIX := 500 ## milliseconds to wait for the mixer when the game ends
 ## mission_event ids that make a sound. Others are ignored.
 const MISSION_STINGS := {&"job_complete": "complete", &"complete": "complete", &"job_failed": "failure", &"failed": "failure",
 	&"letter_taken": "letter", &"letter_delivered": "letter", &"delivered": "letter"}
@@ -68,6 +69,22 @@ func _ready() -> void:
 				"quarter_entered", "objective_changed", "mission_event", "callout", "subtitle", "weather_changed", "checkpoint"]:
 			if ev.has_signal(s):
 				ev.connect(s, Callable(self, "_on_" + s))
+
+
+## The mixer lets go of a stopped sound only after its next mix. Leaving sooner strands what
+## was playing, and Godot reports "resources still in use at exit".
+func _exit_tree() -> void:
+	var held: Array[WeakRef] = []
+	for p in find_children("*", "", true, false):
+		if not (p is AudioStreamPlayer or p is AudioStreamPlayer3D):
+			continue
+		if p.call("has_stream_playback"):
+			held.append(weakref(p.call("get_stream_playback")))
+		p.call("stop")
+		p.set("stream", null)
+	var give_up := Time.get_ticks_msec() + LAST_MIX
+	while Time.get_ticks_msec() < give_up and held.any(func(w: WeakRef) -> bool: return w.get_ref() != null):
+		OS.delay_msec(5)
 
 
 # --- public ----------------------------------------------------------------
