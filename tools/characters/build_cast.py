@@ -1,0 +1,184 @@
+"""Build every figure: python3 build_cast.py [names...]
+Writes <name>.glb and its textures into game/assets/characters."""
+import json
+import os
+import sys
+import time
+
+import numpy as np
+from PIL import Image
+from scipy.spatial import cKDTree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import atlas
+import cast
+import fabric
+import glb
+import hair
+import imports
+import rig
+import skin
+import tailor as T
+from mesh import Mesh, decimate, join
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../game/assets/characters")
+SKIN, CLOTH, HAIR, EYE = 0, 1, 2, 3
+MATS = ["skin", "cloth", "hair", "eye"]
+
+
+def save(img, path, quality=90):
+    a = np.clip(np.asarray(img) * 255 + 0.5, 0, 255).astype(np.uint8)
+    Image.fromarray(a).save(path, quality=quality, method=6, exact=True)
+
+
+def swatch(color, fab="linen"):
+    """A tiny flat chart: distant models point skin and hair at it."""
+    v = np.array([[0, 0, 0], [0.03, 0, 0], [0.03, 0.03, 0], [0, 0.03, 0]]) + [0, -5, 0]
+    m = Mesh(v, [[0, 1, 2], [0, 2, 3]], rig.one("Hips", 4))
+    m.uv2 = v[m.t][..., :2] - [0, -5]
+    return T.tint(m, dye=0), dict(fabric="flat", color=color, dye=False)
+
+
+def paint_cloth(fig, pieces, size, ao_of):
+    meshes, specs = [], []
+    for m, s in pieces:
+        m = m.copy()
+        m.part[:] = 0
+        meshes.append(m)
+        specs.append(s)
+    # join() numbers the parts, so part == piece index.
+    big = join(meshes)
+    boost = np.array([s.get("density", 1.0) for s in specs])[big.part]
+    scale = atlas.pack(big, size, 3, boost)
+    r = atlas.Raster(big, size)
+    p, n, c = r.at(big.v), r.at(big.normals()), r.at(big.c)
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    uv = r.corner(big.uv2)
+    edge = fabric.border_distance(r, scale)
+    ao = np.clip(r.at(ao_of(big.v))[:, 0], 0, 1)
+    part = big.part[r.tri[r.hit]]
+    N = len(p)
+    rgb, code, ro, me, h = np.zeros((N, 3)), np.zeros(N), np.full(N, 0.8), np.zeros(N), np.zeros(N)
+    for i, s in enumerate(specs):
+        k = part == i
+        if not k.any():
+            continue
+        if s["fabric"] == "flat":
+            rgb[k] = s["color"]
+            continue
+        rgb[k], code[k], ro[k], me[k], h[k] = fabric.paint(fig, s, p[k], n[k], uv[k], c[k], ao[k], edge[k])
+    alb = np.concatenate([fabric.to_srgb(r.full(rgb)), r.full(code)[..., None]], -1)
+    nm = r.normal_map(r.full(h), 1 / scale)
+    orm = np.stack([r.full(0.25 + 0.75 * ao), r.full(ro), r.full(me)], -1)
+    return big, alb, nm, orm, scale
+
+
+def build(name):
+    t0 = time.time()
+    fig, out, look = cast.CAST[name]()
+    size = look.get("size", 1024)
+    cloth_hi = join([m for m, _ in out.pieces])
+    head, throat = fig.head_mesh()
+    hands = [fig.hand_mesh(s) for s in ("Left", "Right")]
+    hairm = look.get("hair_mesh")
+    solids = [cloth_hi, head, throat] + hands + ([hairm] if hairm is not None and look.get("hair_ao", True) else [])
+    whole = join(solids)
+    occ = atlas.occlusion(whole, look.get("ao_rays", 28))
+    tree = cKDTree(whole.v)
+    ao_of = lambda v: occ[tree.query(v)[1]][:, None]
+
+    sk, alb, nm, orm = skin.bake(fig, look["skin"], size, ao_of)
+    sk.mat[:] = SKIN
+    base = f"{OUT}/{name}"
+    save(alb, base + "_skin_albedo.webp", 92)
+    save(nm, base + "_skin_normal.webp", 92)
+    save(orm, base + "_skin_orm.webp", 88)
+
+    sw_skin = swatch(np.array(look["skin"]["tone"]) * 0.92)
+    sw_hair = swatch(np.array(look["hair_color"]) * 0.9)
+    n0 = len(out.pieces)
+    big, alb, nm, orm, scale = paint_cloth(fig, out.pieces + [sw_skin, sw_hair], size, ao_of)
+    save(alb, base + "_cloth_albedo.webp", 90)
+    save(nm, base + "_cloth_normal.webp", 90)
+    save(orm, base + "_cloth_orm.webp", 86)
+    dot = [big.uv[big.part == n0 + i].reshape(-1, 2).mean(0) for i in (0, 1)]
+    cloth = big.keep(big.part < n0)
+    cloth.mat[:] = CLOTH
+    # Pieces that can fall off (the helmet) are a mesh of their own near by.
+    loose = np.isin(cloth.part, [i for i, (_, s) in enumerate(out.pieces) if s.get("loose")])
+    body = cloth.keep(~loose) if loose.any() else cloth
+
+    eyes = join([fig.eye_mesh("Left"), fig.eye_mesh("Right")])
+    eyes.uv2 = eyes.uv.copy()
+    eyes.mat[:] = EYE
+    extra = [m for m in (hairm, look.get("curl_mesh")) if m is not None]
+    if look.get("lashes", True):
+        extra.append(hair.lashes(fig))
+    for m in extra:
+        m.mat[:] = HAIR
+
+    B = look["budget"]
+    is_hand = sk.w[:, [i for i, b in enumerate(rig.NAMES) if "Left" in b or "Right" in b]].sum(1)[sk.t].min(1) > 0.5
+    is_hand &= sk.v[sk.t].mean(1)[:, 1] < fig.neck_y - 0.05
+    hs, hd = sk.keep(~is_hand), sk.keep(is_hand)
+
+    def lod(b):
+        parts = [decimate(hs, b["head"]), decimate(hd, b["hands"]), _cloth(body, b["cloth"])]
+        for m in extra:
+            if m is look.get("curl_mesh"):
+                n = int(b.get("curls", 0)) // 4 * 4
+                if n:
+                    parts.append(m.keep(np.arange(len(m.t)) < n))
+            elif len(m.t) and b.get("hair", 0):
+                share = b["hair"] * len(m.t) / max(sum(len(x.t) for x in extra if x is not look.get("curl_mesh")), 1)
+                if share > 12:
+                    parts.append(decimate(m, int(share)))
+        parts.append(decimate(eyes, b.get("eyes", 400)))
+        return join(parts)
+
+    lods = [("LOD0", lod(B[0])), ("LOD1", lod(B[1]))]
+    if loose.any():
+        lods.append(("Helmet", decimate(cloth.keep(loose), B[0]["loose"])))
+    # The farthest model is one surface: skin and hair use flat swatches.
+    far = [decimate(hs, B[2]["head"]), decimate(hd, B[2]["hands"]), _cloth(cloth, B[2]["cloth"])]
+    if hairm is not None:
+        hl = hairm.keep(hairm.c[hairm.t, 1].min(1) >= hairm.c[:, 1].max() - 0.05) if len(hairm.t) else hairm
+        far.append(decimate(hl, B[2]["hair"]))
+    for m, d in zip(far, (dot[0], dot[0], None, dot[1])):
+        m.mat[:] = CLOTH
+        if d is not None:
+            m.uv[:] = d
+            m.c[:, 2] = 0
+    lods.append(("LOD2", join(far)))
+    stats = glb.write(f"{base}.glb", name, lods, MATS, rig.NAMES, rig.PARENT, fig.J)
+    info = {"height": fig.height, "hips": round(float(fig.J[0][1]), 4), "eye": [round(float(x), 4) for x in fig.eye],
+            "hair": [round(float(x), 4) for x in look["hair_color"]], "iris": look.get("iris", [0.10, 0.05, 0.02]),
+            "chains": bool(look.get("chains", True)), "scarf": bool(look.get("scarf", False)), "tris": stats}
+    write_info(name, info)
+    print(f"{name}: {stats} {scale:.0f} px/m {time.time() - t0:.0f}s", flush=True)
+
+
+def _cloth(m, tris):
+    return decimate(m, tris)
+
+
+def write_info(name, info):
+    """cast_data.gd: plain constants, so exports need no extra file filters."""
+    path = f"{OUT}/cast_data.gd"
+    d = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            d = json.loads(f.read().split("const CAST := ")[1])
+    d[name] = info
+    with open(path, "w") as f:
+        f.write("extends RefCounted\n## Written by tools/characters/build_cast.py. Do not edit.\n\nconst CAST := ")
+        f.write(json.dumps(dict(sorted(d.items())), indent="\t") + "\n")
+
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    if not os.path.exists(f"{OUT}/hair.webp") or "--hair" in sys.argv:
+        hair.texture(f"{OUT}/hair.webp")
+    for n in [a for a in sys.argv[1:] if a[0] != "-"] or list(cast.CAST):
+        build(n)
+    imports.write(OUT)
