@@ -1,5 +1,5 @@
 """Blue quarter, the harbour: concertina over bowed bass, a rolling 6/8 in A minor (eighth = 198)."""
-from score import Song
+from score import CHASE_EQ, Song
 
 A = """A4:1 E5!:2 D#5:1 E5:1 G5:1 | F#5:1 E5:1 D5:2 C5:1 B4:1 | C5:1 G5!:2 F#5:1 G5:1 B5:1 | A5:1 G5:1 E5:4 |
 A4:1 E5:1 A5!:2 G5:1 F5:1 | E5:1 F5:1 E5:1 D5:1 C5:1 D5:1 | D#5:1 E5:1 C5:1 B4:1 G#4:1 B4:1 | A4:5 r:1"""
@@ -85,7 +85,7 @@ def chase():
     s.figure(c, "pizz", ["B", 0, 0, "B", 0, 1, "B", 0, 0, "B", 1, 2], .5, 45, 60, 0, 56, vel=.7, gain=.65, ring=.7, count=3, pan=-.15)
     s.pad(c, "bow", 57, 76, 3, 0, 56, vel=.6, gain=.55, players=3, join=False, trem=14, attack=.06, send=.3)
     s.stabs(c, "brass", [(0, 1.2), (2.5, .5), (4, .8)], 45, 62, 3, 0, 56, vel=.6, gain=.42, send=.4)
-    return s.finish(c, -20, .9)
+    return s.finish(c, -20, .9, eq=CHASE_EQ)
 
 
 STEMS = dict(bed=bed, rhythm=rhythm, lead=lead, speed=speed, suspicion=suspicion, chase=chase)

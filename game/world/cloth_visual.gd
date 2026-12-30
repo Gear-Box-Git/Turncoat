@@ -9,7 +9,6 @@ const GRID := Vector2i(26, 20)
 const MAX_SIMS := 3
 const SIM_RANGE := 26.0
 const SHADOW_RANGE := 45.0
-const SHADER := preload("res://world/shaders/cloth.gdshader")
 
 static var _mesh: ArrayMesh
 static var _mesh_far: ArrayMesh
@@ -17,7 +16,6 @@ static var _sims := 0
 
 var cloth: Cloth
 var _mi: MeshInstance3D
-var _mat: ShaderMaterial
 var _swing := Vector2.ZERO ## metres at the hem: across the face, along it
 var _swing_v := Vector2.ZERO
 var _part := 0.0 ## how far the sheet is pushed open, and where
@@ -40,31 +38,26 @@ func setup(c: Cloth) -> void:
 	if _mesh == null:
 		_mesh = _grid_mesh(GRID)
 		_mesh_far = _grid_mesh(Vector2i(14, 5))
-	_mat = ShaderMaterial.new()
-	_mat.shader = SHADER
-	_mat.set_shader_parameter(&"t_noise", CityMaterials.noise())
-	_mat.set_shader_parameter(&"t_albedo", load(CityMaterials.TEX + "city_albedo.png"))
-	_mat.set_shader_parameter(&"t_surface", load(CityMaterials.TEX + "city_surface.png"))
-	_mat.set_shader_parameter(&"seed", _seed)
 	_mi = MeshInstance3D.new()
 	_mi.mesh = _mesh
-	_mi.material_override = _mat
+	_mi.material_override = CityMaterials.get_mat(&"cloth")
 	add_child(_mi)
+	_put(&"seed", _seed)
 	var len := c.size.y
 	var mode := 0
 	if c.kind == "awning":
 		mode = 2
 		len = Vector2(c.size.y, (c as Awning).sink).length()
 		_mi.transform = (c as Awning).canvas() * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.06, -len * 0.5))
-		_mat.set_shader_parameter(&"striped", (c as Awning).striped)
+		_put(&"striped", (c as Awning).striped)
 	elif c.kind == "banner":
 		mode = 1
-	_mat.set_shader_parameter(&"size", Vector2(c.size.x, len))
-	_mat.set_shader_parameter(&"mode", mode)
-	_mat.set_shader_parameter(&"dye", c.dye)
+	_put(&"size", Vector2(c.size.x, len))
+	_put(&"mode", mode)
+	_put(&"dye", c.dye)
 	_mi.custom_aabb = AABB(Vector3(-c.size.x * 0.6, -len - 0.5, -1.3), Vector3(c.size.x * 1.2, len + 0.8, 2.6))
 	_wet = 1.0 if c.wet else 0.0
-	_mat.set_shader_parameter(&"wet", _wet)
+	_put(&"wet", _wet)
 	set_process(true)
 
 
@@ -116,7 +109,7 @@ func _follow_rope() -> void:
 	var y := Vector3(line.point(t - half).y, line.point(t).y, line.point(t + half).y) - Vector3.ONE * at.y
 	if not y.is_equal_approx(_rope):
 		_rope = y
-		_mat.set_shader_parameter(&"rope", y)
+		_put(&"rope", y)
 
 
 func _wake_sim() -> bool:
@@ -128,8 +121,19 @@ func _wake_sim() -> bool:
 		return false
 	_sim = ClothSim.new(cloth.size, _seed)
 	_sims += 1
-	_mat.set_shader_parameter(&"sim_tex", _sim.texture)
+	_own_material()
 	return true
+
+
+func _put(key: StringName, v: Variant) -> void:
+	_mi.set_instance_shader_parameter(key, v)
+
+
+## A sheet with a simulation reads its own texture, so it leaves the shared draw.
+func _own_material() -> void:
+	var m := CityMaterials.get_mat(&"cloth").duplicate() as ShaderMaterial
+	m.set_shader_parameter(&"sim_tex", _sim.texture)
+	_mi.material_override = m
 
 
 func _end_sim() -> void:
@@ -137,7 +141,8 @@ func _end_sim() -> void:
 		_sim = null
 		_sims -= 1
 	_blend = 0.0
-	_mat.set_shader_parameter(&"sim_mix", 0.0)
+	_put(&"sim_mix", 0.0)
+	_mi.material_override = CityMaterials.get_mat(&"cloth")
 
 
 func _exit_tree() -> void:
@@ -156,7 +161,7 @@ func drop() -> void:
 		if _sim == null:
 			_sim = ClothSim.new(cloth.size, _seed)
 			_sims += 1
-			_mat.set_shader_parameter(&"sim_tex", _sim.texture)
+			_own_material()
 		var lumps := PackedVector3Array()
 		for n in get_tree().get_nodes_in_group(&"npc"):
 			var l := to_local((n as Node3D).global_position)
@@ -164,7 +169,7 @@ func drop() -> void:
 				lumps.append(l + Vector3.UP * 0.35)
 				lumps.append(l + Vector3.UP * 0.8)
 		_sim.release(_floor, lumps)
-		create_tween().tween_property(_mat, ^"shader_parameter/rope", Vector3.ZERO, 0.4)
+		create_tween().tween_method(func(v: Vector3) -> void: _put(&"rope", v), _rope, Vector3.ZERO, 0.4)
 		_mi.custom_aabb = AABB(Vector3(-cloth.size.x, _floor - 0.5, -cloth.size.y - 1.0), Vector3(cloth.size.x * 2, -_floor + 1.0, cloth.size.y * 2 + 2.0))
 	else:
 		var tw := create_tween()
@@ -188,7 +193,7 @@ func _process(dt: float) -> void:
 	var w := 1.0 if cloth.wet else 0.0
 	if _wet != w:
 		_wet = move_toward(_wet, w, dt * 0.5)
-		_mat.set_shader_parameter(&"wet", _wet)
+		_put(&"wet", _wet)
 	if cloth.wet and _drip == null and cloth.kind != "awning":
 		_drip = DyeFx.hem_drips(self, cloth)
 	if _drip != null:
@@ -199,8 +204,8 @@ func _process(dt: float) -> void:
 		_swing += _swing_v * dt
 		_swing = _swing.clampf(-cloth.size.y * 0.6, cloth.size.y * 0.6)
 		_part = move_toward(_part, 0.0, dt * 0.9)
-		_mat.set_shader_parameter(&"swing", _swing)
-		_mat.set_shader_parameter(&"part", Vector3(_part_at.x, _part_at.y, _part * signf(_swing_v.x + _swing.x + 0.0001)))
+		_put(&"swing", _swing)
+		_put(&"part", Vector3(_part_at.x, _part_at.y, _part * signf(_swing_v.x + _swing.x + 0.0001)))
 	if _sim == null:
 		return
 	_calm += dt
@@ -210,7 +215,7 @@ func _process(dt: float) -> void:
 		_end_sim()
 		return
 	_sim.step(dt, cloth.wet, CityMaterials.env("wind"))
-	_mat.set_shader_parameter(&"sim_mix", smoothstep(0.0, 1.0, _blend))
+	_put(&"sim_mix", smoothstep(0.0, 1.0, _blend))
 	if _down and _sim.done():
 		_sim = null
 		_sims -= 1

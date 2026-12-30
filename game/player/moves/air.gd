@@ -159,7 +159,7 @@ func _try_runup(d: Vector3) -> void:
 		return
 	var feet := p.global_position
 	var h := p.probe.ray(feet + UP * 0.9, feet + UP * 0.9 + d * (T.RADIUS + 0.2))
-	if h.is_empty() or h.normal == Vector3.ZERO or absf(h.normal.y) > 0.25 or h.normal.dot(d) > -0.75:
+	if h.is_empty() or h.normal == Vector3.ZERO or absf(h.normal.y) > 0.25 or h.normal.dot(d) > -T.WALL_FACE:
 		return
 	var limit := minf(_start_y + T.RUNUP_RISE, feet.y + 1.5)
 	if limit < feet.y + 0.1 or p.probe.ledge(feet, d, T.REACH_UP, limit + T.REACH_UP - feet.y, 0.35) == null:
