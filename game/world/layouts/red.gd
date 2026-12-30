@@ -48,7 +48,7 @@ static func _houses(k: LayoutKit) -> void:
 	k.house("r16", -92, 54, -82, 66, 4, "gable_z", {"doors": [{"side": N, "at": 0.0}]})
 	k.house("jail", -78, 54, -64, 66, 3, "flat", {"parapet": 0.8, "hollow": 1, "tint": "b9a592", "inner": "b3a48e", "paint": "4a4e55", "win": "a", "shutters": false, "wear": 0.4, "chimneys": [],
 		"doors": [{"side": O, "at": 0.0, "kind": "b", "open": true}, {"side": N, "at": 4.0}]})
-	k.house("r17", -60, 54, -54, 64, 5, "flat", {"parapet": 0.9, "win": "c", "doors": [{"side": E, "at": 0.0}]})
+	k.house("r17", -60, 54, -54, 64, 5, "flat", {"parapet": 0.9, "win": "c", "chimneys": [], "doors": [{"side": E, "at": 0.0}]})
 	k.house("r18", -92, 70, -82, 80, 3, "flat", {"doors": [{"side": E, "at": 0.0, "kind": "b"}]})
 	k.house("r19", -92, 84, -80, 92, 4, "gable_x", {"doors": [{"side": N, "at": 2.0}]})
 	k.house("r20", -76, 82, -66, 92, 4, "flat", {"carpet": true, "doors": [{"side": N, "at": 0.0, "kind": "b"}]})

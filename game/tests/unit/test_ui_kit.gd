@@ -75,7 +75,7 @@ func test_flask_is_filled_and_remembered() -> void:
 	eq(v.find_children("*", "ChoiceCard", true, false).size(), 3, "only what a vat holds")
 	_card(v, "Blue").pressed.emit()
 	await _frames(3)
-	eq([Game.flask_dye, Save.data.flask, Game.start_dye], [Dye.BLUE, Dye.BLUE, Dye.YELLOW], "flask only")
+	eq([Game.flask_dye, Save.data.flask, Game.start_dye], [Dye.BLUE, Dye.BLUE, Dye.NONE], "flask only")
 	check(hub.ui.child == null, "back in the room")
 	Game.flask_dye = Dye.YELLOW
 	Laundry.recall()
@@ -160,8 +160,8 @@ func test_first_run_walks_through_and_is_not_seen_again() -> void:
 	f.auto = false
 	add_child(f)
 	await _frames(3)
-	eq(get_viewport().gui_get_focus_owner(), f.first(), "ready to change")
-	(f.first() as OptionRow).nudge(1)
+	eq(get_viewport().gui_get_focus_owner(), f._next, "one press goes on")
+	(f._list.get_child(0) as OptionRow).nudge(1)
 	near(Settings.get_v("text_scale"), 1.1, 0.001, "applies at once")
 	var ended := [false]
 	f.closed.connect(func() -> void: ended[0] = true)

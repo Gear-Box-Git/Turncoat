@@ -181,6 +181,9 @@ class Page extends UiScreen:
 		Loading.go(Title.HUB, "The laundry", "Home, between jobs")
 
 	func _slots(fresh: bool) -> void:
+		if fresh and range(Save.SLOTS).all(func(i: int) -> bool: return not Save.slot_info(i).used and not Save.slot_info(i).lost):
+			_chosen(0, true) # nothing to choose between
+			return
 		var s := Slots.new()
 		s.fresh = fresh
 		s.chosen.connect(_chosen)

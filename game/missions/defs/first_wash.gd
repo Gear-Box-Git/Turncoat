@@ -8,7 +8,7 @@ static func data() -> Dictionary:
 	return {
 		"id": "first_wash", "title": "First wash", "quarter": Quarter.YELLOW,
 		"blurb": "Merchant Pell keeps a ledger upstairs in the market house. Somebody is paying for forged letters, and Pell writes everything down.",
-		"start": "home_yellow",
+		"start": "home_yellow", "start_at": [Vector3(28.0, 6.45, 9.4), Vector3(31.0, 6.45, 11.1)], # the wet sheet hangs on the way to the first goal
 		"brief": [["Oda", "Pell's ledger. Upstairs desk, market house."], ["Ilo", "And if they ask what I'm doing there?"],
 			["Oda", "Wear yellow and carry something. Nobody questions a basket."]],
 		"closing": [["Oda", "Forty letters. Ink, paper, wax. Paid by the Chancellor."], ["Ilo", "Mordant bought forty letters from himself?"],

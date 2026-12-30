@@ -386,7 +386,29 @@ func test_controller_lost_over_the_pause_menu() -> void:
 	check(not get_tree().paused, "and still works")
 
 
+## Nothing but A, from the first morning at home to the first job.
+func test_a_newcomer_only_needs_one_button() -> void:
+	Save.data.heard = []
+	var hub: Laundry = load("res://hub/laundry.tscn").instantiate()
+	add_child(hub)
+	await _frames(6)
+	eq(_focus(), hub.ui.button("oda"), "Oda first")
+	for id: String in ["days", "vats", "mixes", "tools"]:
+		check(hub.ui.button(id) == null, "no sign yet for " + id)
+	await _press(A)
+	for i in 8:
+		if hub.ui.child == null:
+			break
+		await _press(A)
+	eq(_focus(), hub.ui.button("go"), "then the door")
+	await _press(JOY_BUTTON_X)
+	check(hub.ui.child == null, "no vats yet")
+	hub.queue_free()
+
+
 func test_hub_start_to_finish() -> void:
+	Save.data.jobs["first_wash"] = {"best": {}, "unseen": false, "routes": [], "done": true}
+	Game.job_id = "before_noon"
 	var hub: Laundry = load("res://hub/laundry.tscn").instantiate()
 	add_child(hub)
 	await _frames(6)
