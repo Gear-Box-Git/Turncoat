@@ -26,7 +26,7 @@ def flow(path):
     slow, start, breaks = None, rows[0]["t"], []
     runs = []
     for i, r in enumerate(rows):
-        if v3(r) < SLOW:
+        if v3(r) < SLOW and i < len(rows) - 1:
             if slow is None:
                 slow = i
         elif slow is not None:

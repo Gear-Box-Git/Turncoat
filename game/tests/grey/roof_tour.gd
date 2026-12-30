@@ -5,7 +5,7 @@ extends RefCounted
 ## another way. Shows how long a run lasts before something stops it.
 
 const STARTS := ["home_yellow", "home_red", "home_blue", "home_green"]
-const NEAR := 14.0
+const NEAR := 10.0
 const FAR := 45.0
 
 var play: Play
@@ -17,6 +17,7 @@ var _banned := {}
 var _back := 0.0
 var _push := Vector3.ZERO
 var _lost := 0
+var _rest := 0.0
 
 
 static func make(p: Play, quarter: int) -> RoofTour:
@@ -35,26 +36,27 @@ static func make(p: Play, quarter: int) -> RoofTour:
 
 func _next(from: Vector3) -> void:
 	bot = null
+	_rest = 0.5
 	var able := left.filter(func(q: Vector3) -> bool: return q.distance_to(from) > NEAR and q.distance_to(from) < FAR)
 	able.sort_custom(func(a: Vector3, b: Vector3) -> bool: return _worth(a, from) < _worth(b, from))
-	able = able.slice(mini(_lost, maxi(0, able.size() - 1)))
-	_lost = 0
-	for k in mini(6, able.size()):
-		var to: Vector3 = able[k]
-		var plan := planner.to_point(from, to, {"by": "roof", "pace": "sprint", "dy": 2.5, "reach": 4, "banned": _banned})
+	for k in mini(3, able.size()):
+		var to: Vector3 = able[(_lost + k) % able.size()]
+		var plan := planner.to_point(from, to, {"by": "roof", "pace": "sprint", "dy": 4.0, "reach": 4, "banned": _banned, "most": 30.0})
 		if not plan.ok:
 			left.erase(to)
+			been.append(to)
 			continue
-		if (plan.steps as Array).any(func(s: Dictionary) -> bool: return s.has("to") and s.to.y < 2.0):
-			if k < 5:
-				continue
 		been.append(to)
-		if been.size() > 8:
-			left.append(been.pop_front())
 		left.erase(to)
+		_lost = 0
 		bot = BotDriver.along(plan.steps.slice(0, -1) if plan.steps.size() > 1 else plan.steps) # the last one is the middle of the roof
 		bot.max_falls = 0
-		return
+		break
+	if bot == null: # hemmed in: shuffle along and look again
+		_back = 0.4
+		_push = Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * 0.5
+	while been.size() > 10:
+		left.append(been.pop_front())
 
 
 ## Onwards rather than back.
@@ -81,6 +83,8 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 			_back -= dt
 			i.dir = _push
 			i.let_go = p.state in [&"hang", &"swing"] and _back < 0.1
+		elif _rest > 0.0 and bot == null:
+			_rest -= dt
 		elif p.state in [&"ground", &"balance", &"slide"]:
 			_next(p.global_position)
 		elif p.state in [&"hang", &"swing"]:

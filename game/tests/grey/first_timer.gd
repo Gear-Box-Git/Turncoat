@@ -77,6 +77,7 @@ var _rest_t := 0.0
 var _seen_n := 0
 var _stage_id := ""
 var _loose := 0.0
+var _boxed := 0 ## times in a row there was nowhere to go
 var _deaf := 0 ## waits in earshot without a word heard
 var _heard_n := 0
 var _wanted := "" ## what it is about to use
@@ -647,10 +648,14 @@ func _go_closer(p: Player, target: Vector3) -> void:
 	if not way.ok or (way.chain as Array).is_empty():
 		_try_less(seen.pos(way.end) if way.ok else p.global_position)
 		stages[_stage_id].back += 1
+		_boxed += 1
+		if _boxed > 3 and _leap_of_faith(p, target):
+			return
 		_scan = rng.randf_range(1.2, 3.0)
 		_scan_dir = 1.0 if rng.randf() < 0.5 else -1.0
 		_do("think", [{"think": true}])
 		return
+	_boxed = 0
 	if _staleness(seen.pos(way.end)) > 0.5:
 		stages[_stage_id].back += 1
 	_goal_at = seen.pos(way.end)
@@ -660,6 +665,29 @@ func _go_closer(p: Player, target: Vector3) -> void:
 		_scan_dir = 1.0 if rng.randf() < 0.5 else -1.0
 	_note("heads for %s, marker at %s" % [_goal_at.snappedf(0.1), target.snappedf(0.1)])
 	_do("go", [{"steps": steps}])
+
+
+## Up a mast with no way on that it knows: jump for something in sight.
+func _leap_of_faith(p: Player, target: Vector3) -> bool:
+	var best := Vector3.INF
+	var best_w := INF
+	for k: int in seen.seen:
+		var q := seen.pos(k)
+		var off := q - p.global_position
+		var flat := Vector2(off.x, off.z).length()
+		if flat < 2.0 or flat > 9.0 or off.y > 0.8 or off.y < -9.0:
+			continue
+		var w := q.distance_to(target) / 3.0 + TRIED * _staleness(q) + flat
+		if w < best_w:
+			best_w = w
+			best = q
+	if not best.is_finite():
+		return false
+	_boxed = 0
+	_goal_at = best
+	_note("jumps for %s" % best.snappedf(0.1))
+	_do("go", [{"steps": [{"to": best, "via": "jump", "pace": "sprint", "radius": 1.5}]}])
+	return true
 
 
 ## Off to one side, up if there is an up, until nobody minds any more.
