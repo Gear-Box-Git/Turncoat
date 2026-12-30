@@ -157,7 +157,9 @@ func drop() -> void:
 		return
 	_down = true
 	if cloth.kind != "awning":
-		_floor = to_local(Vector3(global_position.x, cloth._ground_below(), global_position.z)).y + 0.03
+		var area := Rect2(-cloth.size.x * 0.65, -cloth.size.y * 0.65, cloth.size.x * 1.3, cloth.size.y * 1.3)
+		var ground := _ground_grid(area)
+		_floor = Array(ground).min()
 		if _sim == null:
 			_sim = ClothSim.new(cloth.size, _seed)
 			_sims += 1
@@ -168,12 +170,28 @@ func drop() -> void:
 			if absf(l.x) < cloth.size.x * 0.5 + 0.6 and absf(l.z) < 1.6 and l.y < 0.0:
 				lumps.append(l + Vector3.UP * 0.35)
 				lumps.append(l + Vector3.UP * 0.8)
-		_sim.release(_floor, lumps)
+		_sim.release(ground, area, lumps)
 		create_tween().tween_method(func(v: Vector3) -> void: _put(&"rope", v), _rope, Vector3.ZERO, 0.4)
 		_mi.custom_aabb = AABB(Vector3(-cloth.size.x, _floor - 0.5, -cloth.size.y - 1.0), Vector3(cloth.size.x * 2, -_floor + 1.0, cloth.size.y * 2 + 2.0))
 	else:
 		var tw := create_tween()
 		tw.tween_property(_mi, ^"rotation:x", 0.12, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+## What lies under the sheet, in its own space: street, crates, awnings.
+func _ground_grid(area: Rect2) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var space := get_world_3d().direct_space_state
+	var n := ClothSim.GROUND
+	var base := to_local(Vector3(global_position.x, cloth._ground_below(), global_position.z)).y
+	for j in n.y:
+		for i in n.x:
+			var l := area.position + area.size * Vector2(i, j) / Vector2(n - Vector2i.ONE)
+			var from := to_global(Vector3(l.x, -cloth.size.y * 0.6, l.y))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 40.0, 1))
+			var h := to_local(hit.position).y if hit else base # no hit: the ray began inside a wall
+			out.append(h if h < base + 1.3 else base) # it slips off beams and awnings, and settles on crates
+	return out
 
 
 func _process(dt: float) -> void:
