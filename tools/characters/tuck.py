@@ -98,6 +98,35 @@ class Glb:
             x = np.minimum(np.maximum(x, a["min"]), a["max"]).astype("<f4")  # points only move inwards, so the bounds still hold
         self.raw[self.at + v["byteOffset"]:self.at + v["byteOffset"] + x.nbytes] = x.tobytes()
 
+    def replace(self, prim, attributes, faces):
+        """Other arrays for one surface; everything is packed anew."""
+        want = {i: x for (k, x), i in zip(((k, attributes[k]) for k in prim["attributes"]), prim["attributes"].values())}
+        want[prim["indices"]] = faces.reshape(-1, 1)
+        acc, views, buf = self.js["accessors"], self.js["bufferViews"], bytearray()
+        for i, a in enumerate(acc):
+            v = views[a["bufferView"]]
+            x = want.get(i)
+            if x is None:
+                d = bytes(self.raw[self.at + v["byteOffset"]:self.at + v["byteOffset"] + v["byteLength"]])
+            else:
+                x = x.astype(self.KINDS[a["componentType"]])
+                a["count"], d = len(x), x.tobytes()
+                if "min" in a:
+                    a["min"], a["max"] = [float(q) for q in x.min(0)], [float(q) for q in x.max(0)]
+            buf += b"\0" * (-len(buf) % 4)
+            v["byteOffset"], v["byteLength"] = len(buf), len(d)
+            buf += d
+        buf += b"\0" * (-len(buf) % 4)
+        self.js["buffers"][0]["byteLength"] = len(buf)
+        self.pack(buf)
+
+    def pack(self, buf):
+        js = json.dumps(self.js, separators=(",", ":")).encode()
+        js += b" " * (-len(js) % 4)
+        self.raw = bytearray(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(buf)) + struct.pack("<II", len(js), 0x4E4F534A)
+                             + js + struct.pack("<II", len(buf), 0x004E4942) + bytes(buf))
+        self.at = 28 + len(js)
+
     def models(self):
         """(name, skin accessor, skin points, triangles, hair points, triangles) of each model with hair."""
         for m in self.js["meshes"]:
@@ -139,8 +168,84 @@ def mark_under(g):
                 g.put(i, c)
 
 
+def round_helmet(g, around=12):
+    """Thinned to the farthest model, the warden's helmet crumpled and hair came through
+    it, and the spyglass shows that model up close. Lay a clean dome and brim of few
+    triangles over the full helmet instead."""
+    mesh = {m["name"]: m["primitives"] for m in g.js["meshes"]}
+    if "Helmet" not in mesh or g.js["asset"].get("extras", {}).get("round_helmet"):
+        return
+    a = {k: g.array(i) for k, i in mesh["Helmet"][0]["attributes"].items()}
+    tri = g.array(mesh["Helmet"][0]["indices"]).reshape(-1, 3).astype(int)
+    v = a["POSITION"].astype(float)
+    lo = v[tri].min(1)
+    wide = np.hypot(v[:, 0], v[:, 2] - v[:, 2].mean())
+    brim_y = np.median(v[wide > np.quantile(wide, 0.97), 1])
+    shell = tri[lo[:, 1] > brim_y - 0.035]  # without the strap
+    edge = v[np.unique(shell)]
+    mid = np.array([(edge[:, 0].min() + edge[:, 0].max()) / 2, brim_y + 0.012, (edge[:, 2].min() + edge[:, 2].max()) / 2])
+    p = v[shell]
+    rows = []  # (points, triangles they lie on, shares) from the brow of the dome to the brim
+    turn = np.linspace(0, 2 * np.pi, around, endpoint=False)
+    for up in (89.9, 62, 36, 14):
+        c = np.cos(np.radians(up))
+        d = np.stack([np.sin(turn) * c, np.full(around, np.sin(np.radians(up))), -np.cos(turn) * c], 1)
+        k, dist, share = _hits(mid, d, p)
+        rows.append((mid + d * dist[:, None], k, share))
+    rel = v - mid
+    who = np.unique(shell)
+    rim = []
+    for t in turn:  # the farthest corner that way
+        rim.append(who[np.argmax(rel[who, 0] * np.sin(t) - rel[who, 2] * np.cos(t))])
+    parts = {k: [] for k in a}
+    for pts, k, share in rows:
+        for name, x in a.items():
+            if name in ("JOINTS_0", "WEIGHTS_0", "COLOR_0"):
+                parts[name].append(x[shell[k][:, 0]])
+            else:
+                y = (x[shell[k]].astype(float) * share[..., None]).sum(1)
+                if name == "NORMAL":
+                    y /= np.linalg.norm(y, axis=1, keepdims=True)
+                if name == "TANGENT":
+                    y[:, 3] = x[shell[k][:, 0], 3]
+                parts[name].append(y)
+        parts["POSITION"][-1] = pts
+    for name, x in a.items():
+        parts[name].append(x[rim])
+    inner = {k: x[-1].copy() for k, x in parts.items()}  # under the brim, back to the brow
+    inner["POSITION"] = mid + (inner["POSITION"] - mid) * [0.66, 0, 0.66] + [0, 0.004, 0]
+    inner["NORMAL"] = np.tile([0.0, -1.0, 0.0], (around, 1))
+    for k in parts:
+        parts[k].append(inner[k])
+    size = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) * (p[:, :, 1].min(1) > mid[1] + 0.03)
+    for name in ("TEXCOORD_0", "TEXCOORD_1"):  # plain brass from the dome: its picture is in pieces
+        parts[name] = [np.tile(a[name][shell[size.argmax()]].mean(0), (len(x), 1)) for x in parts[name]]
+    new = []
+    for r in range(len(parts["POSITION"]) - 1):
+        for i in range(around):
+            j = (i + 1) % around
+            q = [r * around + i, r * around + j, (r + 1) * around + i, (r + 1) * around + j]
+            new += ([] if r == 0 else [[q[0], q[1], q[2]]]) + [[q[1], q[3], q[2]]]
+    new = np.array(new)
+    far = mesh["LOD2"][0]
+    old = {k: g.array(i) for k, i in far["attributes"].items()}
+    ot = g.array(far["indices"]).reshape(-1, 3).astype(int)
+    box = a["TEXCOORD_0"].min(0) - 1e-3, a["TEXCOORD_0"].max(0) + 1e-3
+    uv = old["TEXCOORD_0"][ot]
+    crumpled = ((uv > box[0]) & (uv < box[1])).all((1, 2)) & (old["COLOR_0"][ot, 1] == 0).all(1) & (old["POSITION"][ot][:, :, 1].min(1) > brim_y - 0.03)
+    whole = {k: np.vstack([old[k], np.vstack(parts[k]).astype(old[k].dtype)]) for k in old}
+    whole["COLOR_0"][len(old["COLOR_0"]):] = old["COLOR_0"][ot[crumpled][0, 0]]
+    faces = np.vstack([ot[~crumpled], new + len(old["POSITION"])])
+    used, inv = np.unique(faces, return_inverse=True)
+    g.js["asset"].setdefault("extras", {})["round_helmet"] = True
+    g.replace(far, {k: x[used] for k, x in whole.items()}, inv.reshape(-1, 3))
+    print(f"far helmet: {crumpled.sum()} crumpled triangles out, {len(new)} in")
+
+
 def mend(path, only_look=False):
     g = Glb(path)
+    if not only_look:
+        round_helmet(g)
     names = [n["name"] for n in g.js["nodes"]]
     parent = {c: i for i, n in enumerate(g.js["nodes"]) for c in n.get("children", [])}
     head, i = np.zeros(3), names.index("Head")
