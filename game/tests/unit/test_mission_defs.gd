@@ -77,7 +77,7 @@ func test_stages_and_things_fit() -> void:
 				check(t.get("found", "") != "" and not t.get("lines", []).is_empty(), "%s %s is worth finding" % [d.id, t.id])
 		check(d.things.filter(func(t: Dictionary) -> bool: return t.get("moment", false)).size() >= 3, "%s small moments" % d.id)
 		for z: Dictionary in d.zones:
-			for i in 3:
+			for i: int in z.get("days", [0, 1, 2]):
 				check(_there(d.people, z.guard, i), "%s day %d: %s has no guard" % [d.id, i, z.id])
 
 
