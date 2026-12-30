@@ -10,11 +10,18 @@ func _enter_tree() -> void:
 	_quality = Settings.get_v("quality")
 	_shake = Settings.get_v("shake")
 	Settings.set_v("quality", 2)
+	TitleCity.on_thread = false
 
 
 func _exit_tree() -> void:
 	Settings.set_v("quality", _quality)
 	Settings.set_v("shake", _shake)
+
+
+## Takes its time without touching the renderer, so that it may run on a thread here.
+static func slow(_day: Dictionary) -> Node:
+	OS.delay_msec(300)
+	return Node3D.new()
 
 
 static func broken(_day: Dictionary) -> City:
@@ -91,7 +98,9 @@ func test_leaving_during_the_build() -> void:
 		t.queue_free()
 		await _frames(3)
 		check(Game.city == null, "left after %d frames" % wait)
+	TitleCity.on_thread = true
 	var t := Title.new()
+	t.maker = slow
 	add_child(t)
 	check(await _until(func() -> bool: return t.live._at_work()), "the builder starts")
 	var t0 := Time.get_ticks_msec()
@@ -103,7 +112,9 @@ func test_leaving_during_the_build() -> void:
 
 ## Neither the button nor closing the window may pull the tree from under the builder.
 func test_quitting_waits_for_the_builder() -> void:
+	TitleCity.on_thread = true
 	var t := Title.new()
+	t.maker = slow
 	add_child(t)
 	check(await _until(func() -> bool: return t.live._at_work()), "the builder starts")
 	check(not get_tree().auto_accept_quit, "the window does not close by itself")

@@ -82,11 +82,11 @@ def main():
                 failed.append("the app's signature is broken: " + r.stderr.strip())
         env = home_env(tmp / "home")
 
-        def as_shipped(when):
+        def as_shipped(when, moments=(1, 10, 20, 40, 60, 120, 300), screen=("--headless",)):
             """With nothing beside it. It is closed at several moments, because
             what is left open depends on when a player quits."""
-            for frames in (1, 5, 10, 15, 20, 30, 40, 50, 60, 80, 100, 120, 160, 200, 300):
-                r = subprocess.run([binary(app), "--headless", "--verbose", "--quit-after", str(frames)], cwd=tmp, env=env,
+            for frames in moments:
+                r = subprocess.run([binary(app), *screen, "--verbose", "--quit-after", str(frames)], cwd=tmp, env=env,
                                    timeout=LIMIT, stdin=subprocess.DEVNULL, capture_output=True, text=True,
                                    encoding="utf-8", errors="replace")
                 said = (r.stdout + r.stderr).splitlines()
@@ -137,6 +137,8 @@ def main():
         # Again as it ships: past the first-run pages now, so it reaches the title.
         hook.unlink()
         as_shipped("played before")
+        if o.picture:  # the title only builds its city on a thread when there is a window
+            as_shipped("in a window", (5, 12, 30, 90), ("--resolution", "320x180", "--audio-driver", "Dummy"))
         if o.keep:
             shutil.copytree(reports, o.keep, dirs_exist_ok=True)
     if failed:

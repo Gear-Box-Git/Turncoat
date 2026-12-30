@@ -45,6 +45,10 @@ var ilo: HubFigure
 var shot := 0
 static var _stuck: Array[Thread] = [] ## builders that never came back; kept so that they are not freed while running
 
+## The renderer that stands in when there is no window crashes when two threads
+## make textures or meshes at once, so there the city is built on this one.
+static var on_thread := DisplayServer.get_name() != "headless"
+
 var _thread: Thread
 var _warm := -1 ## next of MATERIALS to fetch
 var _t := 0.0
@@ -77,6 +81,8 @@ func _at_work() -> bool:
 func _prepare() -> void:
 	if _warm < MATERIALS.size():
 		CityMaterials.get_mat(MATERIALS[_warm])
+	elif not on_thread:
+		_made(maker.call(DAY))
 	else:
 		_thread = Thread.new()
 		_thread.start(maker.bind(DAY))
@@ -91,13 +97,7 @@ func _process(dt: float) -> void:
 	if _at_work() and not _thread.is_alive():
 		var made: Variant = _thread.wait_to_finish()
 		get_tree().auto_accept_quit = true
-		if made is City:
-			city = made
-		if _quitting:
-			get_tree().quit()
-			return
-		if made is City:
-			ready_to_show.emit()
+		_made(made)
 	if not _live:
 		return
 	_t += dt
@@ -105,6 +105,15 @@ func _process(dt: float) -> void:
 	if _t >= SHOT_TIME and not _asked:
 		_asked = true
 		cut_wanted.emit()
+
+
+func _made(it: Variant) -> void:
+	if it is City:
+		city = it
+	if _quitting:
+		get_tree().quit()
+	elif it is City:
+		ready_to_show.emit()
 
 
 ## Puts everything into the scene, a little each frame.
