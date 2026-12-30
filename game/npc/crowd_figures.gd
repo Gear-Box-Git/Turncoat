@@ -192,7 +192,7 @@ func draw(dt: float) -> void:
 		if not l.dressed:
 			_dress(l)
 		l.owed += dt
-		if l.away < CALM or l.actor or l.pinned or i % 2 == _beat: ## farther off every other frame will do
+		if l.away < CALM or l.actor or l.pinned or i % 2 == _beat or not l.at.is_finite(): ## farther off every other frame will do
 			l.advance(l.owed)
 			l.owed = 0.0
 			var now := l.get_global_transform_interpolated()

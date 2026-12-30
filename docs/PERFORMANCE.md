@@ -71,6 +71,46 @@ None of this is a full-screen pass.
 
 ## The processor
 
+### Whole jobs
+
+`python3 tools/perf/jobs.py --godot <godot>` exports the game and lets the bot play all ten jobs in it, day 1, three times each, with a stopwatch on every frame. `--jobs under_glass --passes 1` is a quick look, `--read --out <folder>` prints the table again. It takes about 50 minutes one job at a time, or half that with `--at-once 2`.
+
+It counts everything the processor does in a frame while playing: scripts, physics, people, figures, HUD and sound. **It does not count** handing the picture to the graphics card, compiling shaders, or loading. Those need a real card. The bot's own thinking is taken out.
+
+A job runs the same way every time, frame by frame. So each part of a frame counts with its fastest of three times, which drops what the shared machine was doing besides. A single run on it shows a 99th percentile of 12 to 14 ms for the same frames.
+
+The aim is a 99th percentile under 6 ms and no frame over 25 ms. **It is not scaled.** The machine is a four-core share of a server processor at about 3.8 GHz, near a mid-range desktop, so its times are held to the aim as they are. The script also times a fixed piece of work once a second (0.076 ms at best here), to compare another computer with this one.
+
+| ms a frame | Median before | now | 99th before | now | Worst before | now |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| first_wash | 4.3 | 4.2 | 7.1 | 6.9 | 15.4 | 11.9 |
+| before_noon | 4.1 | 4.0 | 6.4 | 6.6 | 10.9 | 11.9 |
+| swinging_crane | 4.4 | 4.1 | 7.1 | 6.6 | 12.6 | 11.8 |
+| letter_writer | 4.5 | 4.3 | 7.1 | 6.9 | 12.0 | 12.0 |
+| hidden_book | 4.5 | 4.0 | 7.5 | 6.5 | 15.6 | 14.4 |
+| purple_room | 4.5 | 4.1 | 7.4 | 6.3 | 14.3 | 12.8 |
+| under_glass | 4.6 | 4.1 | 7.6 | 6.3 | 15.0 | 11.2 |
+| high_wind | 4.4 | 3.9 | 7.4 | 6.5 | 11.8 | 10.1 |
+| running_orange | 4.7 | 4.1 | 7.9 | 6.4 | 16.0 | 12.4 |
+| everyones_colours | 6.1 | 5.1 | 11.6 | 10.2 | 17.0 | 14.8 |
+| **All ten** | 4.5 | 4.1 | 8.1 | 6.8 | 17.0 | 14.8 |
+
+Before and now are the same jobs, those of pull request 61, without and with the cheaper crowd. The hitch is well inside its aim. **The 99th percentile is not there yet.** The last job is a draft whose bot gets stuck after two minutes and dyes sheet after sheet, so its row says more about dyeing than about the job.
+
+What made the crowd cheaper: a real figure stays in the tree and is no longer moved from person to person (0.6 ms down to 0.04 each time); people behind the camera or beyond 28 m walk every other step; nobody is drawn behind the camera; the rumour is worked out only while there is one.
+
+The dearest frames now, and whose they are:
+
+| ms | Where | What was running |
+| ---: | --- | --- |
+| 14.8 | last job, 95.8 s, on a roof by the market (-11.6, 9.6, 35.8) | a sheet is dyed: new drips are made, 2 to 8 ms by themselves (`DyeFx`) |
+| 14.4 | hidden_book, 86.3 s (27.9, 2.3, -64) | the job moves on: saving, a new goal, two signs |
+| 13.7 | hidden_book, 28.4 s (26.6, 0, -38.4) | dyed in sight of someone: drips, a speech bubble, the hunt starts |
+| 12.8 | purple_room, 186.2 s (-8.8, 9.6, 10.9) | the job moves on and the weather changes with it |
+| 12.4 | running_orange, 99.8 s (-64.5, 0, 40.7) | dyed in sight of someone, two speech bubbles |
+
+### One part at a time
+
 `godot --headless --fixed-fps 60 --path game -s "$PWD/tools/city/cpu.gd"` puts the benchmark's 86 people in the market and times frames with one thing switched off at a time. Compare only runs on one computer: the numbers below are from a shared four-core machine, and wander by about 0.2 ms.
 
 | Dearest five, ms a frame | Before | Now |
