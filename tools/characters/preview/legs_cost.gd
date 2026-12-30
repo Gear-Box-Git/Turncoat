@@ -52,4 +52,21 @@ func _run() -> void:
 		render.sort()
 		frame.sort()
 		print("legs %s: animate and pose all 80 %.0f us, renderer %.0f us (medians)" % ["on " if on else "off", frame[30], render[30]])
+	# As the game runs them: far people less often, near ones with faces and looks.
+	for v in people:
+		v.set_process(false)
+		if v.has_method(&"look_towards"):
+			v.call(&"look_towards", cam.global_position)
+	for z: float in [4.0, -12.0]: # everybody in view, then from the middle of the crowd
+		cam.position.z = z
+		await process_frame
+		var sum := 0.0
+		for k in 240:
+			t = Time.get_ticks_usec()
+			for v in people:
+				v._process(1.0 / 60.0)
+			sum += Time.get_ticks_usec() - t
+			if k % 10 == 0:
+				await process_frame
+		print("a frame of the game, all 80, camera at %d: %.0f us on average" % [z, sum / 240.0])
 	quit()

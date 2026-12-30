@@ -136,6 +136,15 @@ def paint(fig, spec, p, n, uv, c, ao, edge):
         h += 0.0005 * dents
         streak = noise3(p * [1, 9, 1], 30, 6, 2)
         rough += 0.05 * streak
+        if spec.get("links"):  # a chain: flat oval links, a small ring between
+            q = np.abs((uv[:, 1] / spec["links"]) % 1 - 0.5) * 2  # 0 the middle of a link, 1 between two
+            x = np.cos(uv[:, 0] * 2 * np.pi)
+            big_ = 1 - (np.abs(np.hypot(q * 1.12, x) - 0.72) / 0.27) ** 2
+            small = 1 - (np.hypot((q - 1) * 2.6, x * 1.6) / 0.8) ** 2
+            ring = np.clip(np.maximum(big_, small), 0, 1) ** 0.5
+            h += 0.0022 * ring
+            rgb *= (0.10 + 0.90 * smoothstep(0.1, 0.6, ring))[:, None]
+            rough += 0.3 * (1 - ring)
     code = np.zeros(N)
     if spec["dye"]:
         code = 0.5 + 0.5 * np.clip(c[:, 1], 0, 1)
