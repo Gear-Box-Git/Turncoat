@@ -9,7 +9,7 @@ extends RefCounted
 ##   broom   origin between the hands, +Y up the shaft, twigs at the bottom
 ##   bucket  origin in the hand on the bail, body hanging along -Y, bail in YZ
 
-const KINDS: Array[StringName] = [&"basket", &"broom", &"bucket"]
+const KINDS: Array[StringName] = [&"basket", &"broom", &"bucket", &"apple"]
 const BROOM_DOWN := 1.16 ## from between the hands to the tips of the twigs
 const BROOM_UP := 0.34
 const BAIL := 0.17 ## from the grip on the bail down to the rim
@@ -35,6 +35,7 @@ static func mesh(kind: StringName) -> Mesh:
 			&"basket": _basket(b)
 			&"broom": _broom(b)
 			&"bucket": _bucket(b)
+			&"apple": _apple(b)
 			_:
 				push_error("NpcProps: no such thing as a " + kind)
 				return null
@@ -70,6 +71,8 @@ static func place(kind: StringName, sk: Skeleton3D, clip: StringName = &"", time
 			return Transform3D(_frame(Vector3.UP, across), (l + r) * 0.5 + Vector3(0, 0.022, -0.01))
 		&"broom":
 			return _place_broom(l, r)
+		&"apple":
+			return Transform3D(Basis.IDENTITY, r + Vector3(0, 0.02, -0.02))
 	if clip == &"throw_water":
 		return _place_throw(l, r, time)
 	return _hang(r)
@@ -131,6 +134,16 @@ static func _place_throw(l: Vector3, r: Vector3, t: float) -> Transform3D:
 
 
 ## --- the things ------------------------------------------------------------
+
+static func _apple(b: Build) -> void:
+	for ring in 5:
+		for i in 8:
+			var at := func(k: int, j: int) -> Vector3:
+				var up := PI * k / 5.0
+				return Vector3(sin(up) * cos(TAU * j / 8.0), cos(up) * 0.92, sin(up) * sin(TAU * j / 8.0)) * 0.042
+			var mid: Vector3 = at.call(ring, i) + at.call(ring + 1, i + 1)
+			b.quad(at.call(ring, i), at.call(ring, i + 1), at.call(ring + 1, i + 1), at.call(ring + 1, i), b.vary(Color("b8322a"), 0.12), mid)
+
 
 ## Oval, woven of split willow, with fruit and a loaf on a cloth.
 static func _basket(b: Build) -> void:
