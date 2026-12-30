@@ -3,6 +3,8 @@ extends RefCounted
 ## The things of a job: what Ilo picks up, hands over, unseals or carries, and the
 ## crate on its hook. Reads the running job; jobs need not know that it is there.
 
+signal reads(seconds: float) ## something is about to be read aloud
+
 const LOOKS := {"letter": "letter", "basket": "basket", "basket_cloth": "basket", "sack": "basket", "brick": "scrape", "jug": "glasshouse"}
 const CRANE := "crane" ## reach key
 const ROPE_GAP := 1.7 ## seconds between creaks of a load that is moving
@@ -74,7 +76,16 @@ static func sound_of(d: Dictionary) -> String:
 	return ""
 
 
+## Words in quotation marks are read from paper.
+static func aloud(text: String) -> bool:
+	return text.begins_with("\"")
+
+
 func _on_used(t: Node3D) -> void:
-	var s := sound_of(t.get("data"))
+	var d: Dictionary = t.get("data")
+	var lines: Array = d.get("lines", [])
+	if d.has("seconds") and not lines.is_empty() and aloud(lines[0][1]):
+		reads.emit(float(d.seconds) + 1.0)
+	var s := sound_of(d)
 	if s != "" and t.is_inside_tree():
 		pool.at(s, t.global_position, 1.0)
