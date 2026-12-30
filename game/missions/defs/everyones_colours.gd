@@ -36,7 +36,7 @@ static func data() -> Dictionary:
 		],
 		"zones": [
 			{"id": "front", "guard": "captain", "boxes": [[Vector3(3.6, 1.6, 19.6), Vector3(6.4, 3.4, 6.0)]], "pass": [{"party": "walkers"}, {"blend": true}],
-				"warn": "Nobody stands on the Chancellor's step today!", "patience": 3.0},
+				"warn": "Nobody stands on the Chancellor's step today!", "patience": 4.5},
 		],
 		"things": [
 			{"id": "read_yellow", "at": "step_yellow", "look": "", "reach": 1.0, "text": "Read Marguerite's letter", "from": "first", "seconds": 2.6, "stand": "step_yellow",
