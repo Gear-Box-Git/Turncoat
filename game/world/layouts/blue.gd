@@ -114,8 +114,13 @@ static func _light(k: LayoutKit) -> void:
 			_box(k, c + Vector3(x, 4.0, z), Vector3(0.12, 1.7, 0.12), CityShell.IRON, "50606c", &"metal")
 	for e: Array in [[4.97, 3.0, 0.24], [5.24, 2.3, 0.3], [5.56, 1.5, 0.34], [5.88, 0.7, 0.3]]:
 		_box(k, c + Vector3(0, e[0], 0), Vector3(e[1], e[2], e[1]), CityShell.PAINT, "2c5fa6", &"metal")
-	_box(k, c + Vector3(0, 6.7, 0), Vector3(0.1, 1.4, 0.1), CityShell.BRASS, "e8c060", &"metal")
-	_box(k, c + Vector3(0.25, 7.2, 0), Vector3(0.9, 0.28, 0.05), CityShell.BRASS, "e8c060", &"metal", 35.0)
+	k.prop("vane_fish", c.x, c.z, c.y + 6.02)
+	for i in 4: # glazing bars of the lamp room
+		var out := LayoutKit.normal(i) * 0.67
+		var along := Vector3(out.z, 0, out.x) / 0.67
+		_box(k, c + Vector3(0, 4.0, 0) + out, Vector3(0.05, 1.5, 0.05), CityShell.IRON, "50606c", &"metal")
+		for y: float in [3.62, 4.38]:
+			_box(k, c + Vector3(0, y, 0) + out, Vector3(0.05, 0.05, 0.05) + along.abs() * 1.3, CityShell.IRON, "50606c", &"metal")
 
 
 ## The mole that shelters the harbour, with a beacon at its end.
@@ -161,9 +166,9 @@ static func _boats(k: LayoutKit) -> void:
 	for x: float in [-81.9, -76.7]:
 		k.d.spars.append({"a": Vector3(x, 2.3, -25.0), "b": Vector3(x, 2.3, -23.4)})
 	k.line(Vector3(-81.9, 2.3, -24.2), Vector3(-76.7, 2.3, -24.2), [[B], [R, [0, 2]]], {"w": 1.9, "h": 1.9})
-	k.prop("ship", -128.0, -58.0, -0.6, 30.0)
-	k.prop("ship", -152.0, -22.0, -0.6, 65.0)
-	k.prop("ship", -120.0, -104.0, -0.6, 140.0)
+	k.prop("ship_out", -128.0, -58.0, -0.6, 30.0)
+	k.prop("ship_out", -152.0, -22.0, -0.6, 65.0)
+	k.prop("ship_out", -120.0, -104.0, -0.6, 140.0)
 	for e: Array in [[-86.0, -34.5, 20], [-90.0, -61.0, 130], [-83.0, -82.5, 60], [-90.5, -11.0, 100], [-78.0, -8.5, 75]]:
 		k.prop("rowboat", e[0], e[1], -1.15, e[2])
 	for e: Array in [[-84.0, -40.0], [-91.0, -26.0], [-86.0, -64.0], [-91.0, -83.0]]: # mooring buoys
