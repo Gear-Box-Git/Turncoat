@@ -199,13 +199,13 @@ func test_full_disk_keeps_the_old_save() -> void:
 		return
 	## every write to /dev/full fails the way a full disk does
 	var real := ProjectSettings.globalize_path(DIR)
-	OS.execute("ln", ["-sf", "/dev/full", real.path_join("save.json.tmp")])
+	OS.execute("ln", ["-sf", "/dev/full", SafeFile.temp(real.path_join("save.json"))])
 	s.data.unlocked = 9
 	check(not s.save_game(), "reports failure")
 	s.load_game()
 	eq(s.data.unlocked, 3, "old save untouched")
 	check(s.save_game(), "works once there is room")
-	OS.execute("ln", ["-sf", "/dev/full", real.path_join("save.json.bak.tmp")])
+	OS.execute("ln", ["-sf", "/dev/full", SafeFile.temp(real.path_join("save.json.bak"))])
 	s.data.unlocked = 9
 	check(not s.save_game(), "backup step can fail too")
 	s.load_game()
