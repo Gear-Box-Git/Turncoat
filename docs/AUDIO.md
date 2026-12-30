@@ -58,9 +58,11 @@ Every build rewrites `game/audio/audio_manifest.gd`, the only list of files the 
 - `quarter_entered` starts `"city"` if nothing else was asked for. A named track stays until the next `music()` call.
 - `mission_event`: `ui {sound}`, `sound {name, pos}`, `job_complete`, `job_failed`, `letter_taken`, `letter_delivered {quarter}`.
 - The title, the laundry and the credits start their own music, place and vats (`SCENES`); a new job starts silent and the first `quarter_entered` brings the city in.
-- Found by themselves as they enter the tree: `MissionThing` (a sound by what it looks like and says, or `sound` in its data), `SwingLoad` (winch, rope), `Bucket`, `Crowd`, fountains of the `City`.
+- Found by themselves as they enter the tree: `MissionThing` (a sound by what it looks like and says, or `sound` in its data), `SwingLoad` (`crane_ready` 1.3 s before it moves off, winch, rope), `Bucket`, `Crowd`, fountains of the `City`.
+- `JobCues.WORDS` lets the words of a thing choose the sound before its look does ("Put out", "Hoist", "Lift the lid"). A letter that moves by itself flutters (`paper_loop`) for as long as it flies. `goose_honk` is for jobs to send with `mission_event` `sound`; it carries about 100 m.
+- Rain: a ray from the player looks for a roof within 7 m; under one the rain falls back by 10 dB and `rain_eaves` drips close by.
 - `LifeCues`: hives, a galley, dripping nets and hoists, from the `life` a layout lists (gulls call `Audio` themselves). `HandCues`: sweeping, folding, sellers' calls and single gasps at fixed seconds of the clip a person near by is playing (`CLIPS`; add a line there for a new clip), and a warden's helmet, whose bounces and rolling are read from how it moves.
-- A gathered square (`Crowd.gather`) has a hum of its own that grows with the people and with each quarter's letter. Words in quotation marks are read aloud: the square hushes from the moment the thing is used until the line ends. The fourth letter gets the whole square's cheer.
+- A gathered square (`Crowd.gather`) has a hum of its own that grows with the people and with each quarter's letter. Words in quotation marks are read aloud: the square hushes from the moment the thing is used until the line ends. The fourth letter gets the whole square's cheer. People who step aside within 9 m of the ear shuffle (`part_loop`).
 - `RunCues`: a clean run plays a tune. The player's own `chain` says what counts and when it breaks; take-offs sing at once although the chain counts them on landing. Without one, a link is any `jumped` but a standing one, or roll, vault, mantle, slide, banner, swing, wallrun, or cloth touched at speed. From the second link on, each plucks the next higher note of the chord the music is on (`chords` in the manifest), on its next small beat, up to 0.17 s after the move's own sound. A landing plays the bass note. Under 2 m/s on the feet or hanging for 0.7 s, or 4 s with no link, ends the chain quietly; stumble, caught and fallen end it with a dead string and drop the `speed` stem. The notes get quieter over a long chain and over an evening of running, and recover with rest (`CHAIN_FADE`, `LONG_FADE`); the setting `run_notes` turns them off, but not the stumble. `Player.timed` plays `run_timed` at once, off the beat and even with the notes off: two quick glass notes that say this was the good moment.
 - `CrowdCues`: steps of the five nearest neighbours, wardens' boots up to 36 m, a murmur placed where the people are that turns to whispers when Ilo is wanted, a gasp when a change is seen, a cheer for each letter in the finale.
 - `DangerCues`: a stare rings from whoever stares, a warden's first look knocks, a bucket is heard coming up. See the table below.
@@ -73,7 +75,7 @@ Every build rewrites `game/audio/audio_manifest.gd`, the only list of files the 
 
 ## Dangers by ear and by eye
 
-Nothing may be known only from its sound or only from the picture. A new danger needs a line here with both. Signs marked * are asked for and not in yet.
+Nothing may be known only from its sound or only from the picture. A new danger needs a line here with both.
 
 | Danger | By ear | By eye |
 |---|---|---|
@@ -82,10 +84,10 @@ Nothing may be known only from its sound or only from the picture. A new danger 
 | Whispers pass a description on | whispering voices | three dots over each speaker |
 | Seen while changing colour | `danger` from the witness, gasp | sign "Has seen you change" |
 | Wanted, washed | shout, sting, chase music, tense murmur | red panel, sign over the shouter |
-| A warden closes in | boots to 36 m | red eye or arrow while it sees Ilo; a plain mark on the ring when it does not* |
-| A bucket comes up | `bucket_raise`, 0.4 s before the water leaves; then `bucket_throw` and where it lands | the warden's arm, the shouted line; a pail over the head and on the ring* |
-| The coat is about to set | drips, `drying` 2 s before, `dried` | meter "Still wet"; it blinks for those 2 s* |
-| The dye runs out | `heart_drip` from 20 %, faster and louder; `expired` | "Dye left" blinks from 15 %, from 20 %* |
+| A warden closes in | boots to 36 m | red eye or arrow while it sees Ilo; a plain mark on the ring when it does not |
+| A bucket comes up | `bucket_raise`, 0.4 s before the water leaves; then `bucket_throw` and where it lands | the warden's arm, the shouted line; a pail over the head and on the ring |
+| The coat is about to set | drips, `drying` 2 s before, `dried` | meter "Still wet"; it blinks for those 2 s |
+| The dye runs out | `heart_drip` from 20 %, faster and louder; `expired` | "Dye left" blinks from 15 %, from 20 % |
 | A gust | `gust`: rises for 1.4 s, blows for 2.4 s | sign "Gust coming" for anyone above 3 m or in the air |
 | A guard loses patience | the warning, then a shout 2.5 s later | subtitle, sign over the guard |
 | Purple gone in a sealed room | `danger`, once a second | sign "Five seconds!", then "Four" down to "One" |

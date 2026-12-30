@@ -27,7 +27,7 @@ func setup(p: Player, city: City) -> void:
 
 
 func owned(t: String) -> bool:
-	return Save.data.tools.has(t) or Game.mode == Game.Mode.PRACTICE
+	return Save.data.tools.has(t) or (Game.mode == Game.Mode.PRACTICE and Save.count_done(Save.data) > 0) # one thing at a time
 
 
 func _ready() -> void:

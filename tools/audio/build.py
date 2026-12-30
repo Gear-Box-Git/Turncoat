@@ -34,7 +34,7 @@ MUSIC = {
 }
 SOUNDS = {  # module holding SOUNDS: {file path: function -> samples}
     "sfx_feet": "sfx_feet", "sfx_body": "sfx_body", "sfx_cloth": "sfx_cloth", "sfx_world": "sfx_world", "sfx_crowd": "sfx_crowd", "sfx_life": "sfx_life", "sfx_run": "sfx_run",
-    "sfx_danger": "sfx_danger",
+    "sfx_danger": "sfx_danger", "sfx_jobs": "sfx_jobs",
     "sfx_ui": "sfx_ui",
     "ambience": "ambience", "voices": "voices",
 }
