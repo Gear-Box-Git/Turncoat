@@ -17,13 +17,14 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - A clean run over the roofs plucks a rising tune in the music's key, and a stumble stops it. The notes soften the longer you run, and a setting turns them off.
 - Sellers call, brooms sweep, washing is shaken out, bees hum, a galley cooks, and a warden's helmet clanks and rolls. The full square hushes for each letter and answers louder every time.
 - Music and street noise make room for lines, whispers and warnings that matter.
+- Dangers can be told by ear: a stare rings from whoever stares, a warden's first look knocks, a bucket sloshes as it comes up, and a gust is heard rising.
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
 - Walls, setts and flagstones at real scale up close, props that sit on the ground, and haze that parts near roofs from far.
 - Rain that streaks, rings in the puddles and shines; lantern pools at night; warm, dimmer rooms.
 - People with expressions: eyes turn before heads, faces suit the moment, and there are gestures for calling, folding, pointing, gasping and catching.
 - Cut sheets that billow down and drape over whoever is below.
 - The Red Dome from inside: sun through its windows, a dark gallery, a lamp in the crown and an eye of sky over the Purple Room table.
-- A benchmark, `--benchmark`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
+- A benchmark, `Turncoat --measure`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
 - Low and Medium quality ask much less of the graphics card and look nearly the same.
 - Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.
 - Dye patterns that read in sun, shade and rain with any kind of colour blindness; "Bold patterns" makes them stronger on cloth and roofs.

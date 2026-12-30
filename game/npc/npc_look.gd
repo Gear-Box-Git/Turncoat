@@ -1,224 +1,270 @@
 class_name NpcLook
 extends Node3D
-## What a person looks like. Uses CharacterVisual and a real model when they
-## exist, and a plain stand-in figure until then.
+## What a person looks like and is doing. Townsfolk, wardens and bystanders each
+## own one; it is drawn wherever it stands. CrowdFigures draws most people from
+## baked poses, and lends a real CharacterVisual to the few who are close.
 
-const VISUAL := "res://player/character_visual.gd"
-const MODELS := "res://assets/characters/%s.glb"
 const FOLK: Array[String] = ["folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]
-const SKIN: Array[String] = ["f1c9a5", "d9a066", "a86b3c", "6f4425", "e6b48c", "8a5630"]
-const BRASS := Color("c79a3a")
-const WARDEN_COAT := Color("1c1d22")
-const INSTEAD := {
-	&"jog": [&"run", &"walk"], &"sprint": [&"run", &"jog"], &"browse": [&"talk"], &"look_about": [&"look_around"],
-	&"stare": [&"look_around"], &"shout": [&"point", &"talk"], &"whisper": [&"talk"], &"throw": [&"point"],
-	&"stumble": [&"land"], &"struggle": [&"stumble"],
-}
+const STORY: Array[String] = ["oda", "mordant", "judge"] ## met face to face: the full figure
+const BLEND := 0.25
+const BODY_AFTER := 0.35 ## seconds from the eyes to the body when someone turns
+## Words come from CharacterVisual.clips_for, and these on top. One clip is picked,
+## and changed now and then, so that a talking circle isn't all doing the same.
+const CLIPS := {&"look_about": [&"look_about", &"idle_look"], &"look_up": [&"look_up", &"stare"]}
+## Clips that look where the hands are, or up and down the street.
+const OWN_EYES: Array[StringName] = [&"browse", &"call", &"fold", &"sweep", &"sit", &"shade_eyes", &"look_about"]
+const HELMET_BACK := 0.45
 
-static var _meshes: Dictionary = {}
-static var _mats: Dictionary = {}
-
-var actor: Node3D ## CharacterVisual, or null for the stand-in
-var helmet: Node3D
-var basket: Node3D
-var _arm: Node3D
-var _now: StringName = &""
-var _speed := 1.0
-var _helmet_vel := Vector3.ZERO
-var _rolling := false
-var _helmet_rest := Transform3D.IDENTITY
+var model := ""
+var number := 0 ## the same number makes the same person
+var dye := 0
+var dye_from := 0
+var soak := 1.0
+var actor: CharacterVisual ## only while this person is close to the camera
+var helmet: Node3D: ## only while there is an actor
+	get:
+		return actor.helmet if actor else null
+var doing: StringName = &"idle" ## the word last asked for
+var clip: StringName = &""
+var clip_t := 0.0
+var clip_speed := 1.0
+var before := 0.0 ## row the last clip was left at
+var blend := 1.0 ## how far from there to the present one
+var bake: PoseBake
+var row_in_people := -1
+var dressed := false ## false: CrowdFigures has to write the colours again
+var carrying := false
+var armed := false ## a warden with a bucket at the ready
+var pinned := false ## needs a real figure however far off
+var _rng := RandomNumberGenerator.new()
+var _roll: HelmetRoll
+var _bare := false
+var _buried := false
 var _wobble := 0.0
+var _gaze := Vector3.INF
+var _body_in := 0.0
+var _mood: StringName = &""
 
 
-func build(model: String, dye: int, seed_id: int) -> void:
-	if ResourceLoader.exists(VISUAL) and ResourceLoader.exists(MODELS % model):
-		_build_actor(model, dye)
-	if actor == null:
-		_build_stand_in(model, dye, seed_id)
+func build(who: String, wears: int, seed_id: int) -> void:
+	model = who
+	number = seed_id
+	_rng.seed = hash(seed_id)
+	set_dye(wears, wears)
+	clip_t = _rng.randf() * 4.0
 
 
-func play(anim: StringName, speed := 1.0) -> void:
-	if anim == _now and absf(speed - _speed) < 0.15:
+func _enter_tree() -> void:
+	CrowdFigures.join(self)
+
+
+func _exit_tree() -> void:
+	CrowdFigures.part(self)
+
+
+func play(word: StringName, speed := 1.0) -> void:
+	clip_speed = speed
+	if word == doing and clip != &"":
 		return
-	_now = anim
-	_speed = speed
-	if actor:
-		actor.call(&"play", _clip(anim), 0.25, speed)
-	elif _arm:
-		_arm.visible = anim in [&"point", &"throw", &"shout"]
+	doing = word
+	if bake:
+		_pick(true)
 
 
 func walk(speed: float) -> void:
-	if speed < 2.4:
-		play(&"walk", speed / 1.4)
+	if carrying and speed < 2.4:
+		play(&"carry_walk", speed / 1.4)
+	elif speed < 2.4:
+		play(&"walk", speed / 1.6)
 	elif speed < 6.6:
-		play(&"jog", speed / 4.6)
+		play(&"warden_run" if model == "warden" else &"jog", speed / (5.0 if model == "warden" else 4.6))
 	else:
 		play(&"sprint", speed / 7.4)
 
 
 func carry(on: bool) -> void:
-	if on and basket == null:
-		basket = _part("basket", CylinderMesh.new(), _flat(Color("9a6b3a")), Vector3(0, 1.0, -0.36))
-	if basket:
-		basket.visible = on
+	carrying = on
 
+
+## Colour the clothes: `soak` 0..1 climbs from the hem, 0 all `from`, 1 all `to`.
+func set_dye(from: int, to: int, how_far := 1.0) -> void:
+	dye_from = maxi(from, 0)
+	dye = maxi(to, 0)
+	soak = how_far
+	dressed = false
+	if actor and model != "warden":
+		actor.set_dye(dye_from, dye, soak)
+
+
+## What this person holds just now, or &"".
+func holding() -> StringName:
+	if clip == &"sweep":
+		return &"broom"
+	if clip == &"carry_walk" or clip == &"carry_idle":
+		return &"basket"
+	return &"bucket" if clip == &"throw_water" or (armed and clip == &"warden_run") else &""
+
+
+## Look at a point near someone's feet, or INF for nothing: eyes, then head. True
+## once the body should follow.
+func turns_to(at: Vector3, dt: float) -> bool:
+	if at == Vector3.INF:
+		if _gaze != at:
+			_gaze = at
+			_aim()
+		return false
+	if _gaze == Vector3.INF or _gaze.distance_squared_to(at) > 4.0:
+		_body_in = BODY_AFTER
+	_body_in -= dt
+	if _gaze != at:
+		_gaze = at
+		_aim()
+	return _body_in <= 0.0
+
+
+## An expression that stays until the next.
+func mood(m: StringName) -> void:
+	_mood = m
+	if actor and m != &"" and actor.has_method(&"mood"):
+		actor.call(&"mood", m)
+
+
+## --- a sheet came down on top ------------------------------------------------
 
 func helmet_off() -> void:
-	if helmet == null:
+	if model != "warden" or _bare:
 		return
-	_rolling = true
-	_helmet_rest = helmet.transform
-	helmet.top_level = true
-	helmet.global_position = global_position + Vector3.UP * 1.7
-	_helmet_vel = (global_basis * Vector3(randf_range(-1.0, 1.0), 0, -1.6)) + Vector3.UP * 1.5
+	_bare = true
+	pinned = true
+	if actor:
+		_knock()
 
 
 func helmet_on() -> void:
-	if helmet == null or not _rolling:
-		return
-	_rolling = false
-	helmet.top_level = false
-	helmet.transform = _helmet_rest
+	_bare = false
+	if _roll:
+		_roll.give_back(HELMET_BACK)
+	else:
+		pinned = _buried
 
 
-## Under a sheet: a struggling lump. Returns to normal with on = false.
+## Under a sheet, struggling; back to normal with on = false.
 func lump(on: bool) -> void:
-	if actor == null:
-		scale = Vector3(1.25, 0.6, 1.25) if on else Vector3.ONE
+	_buried = on
+	pinned = on or _bare or _roll != null
+	if not on:
+		rotation.z = 0.0
 	play(&"struggle" if on else &"idle")
 
 
-## Only needed while buried.
-func tick(dt: float, floor_y: float) -> void:
+## Only needed while buried; the helmet rolls by itself.
+func tick(dt: float, _floor_y: float) -> void:
 	_wobble += dt
-	rotation.z = sin(_wobble * 11.0) * 0.12 if _rolling else 0.0
-	if not _rolling:
-		return
-	_helmet_vel.y -= 9.8 * dt
-	var p := helmet.global_position + _helmet_vel * dt
-	if p.y < floor_y + 0.12:
-		p.y = floor_y + 0.12
-		_helmet_vel = Vector3(_helmet_vel.x * (1.0 - dt * 0.8), absf(_helmet_vel.y) * 0.35, _helmet_vel.z * (1.0 - dt * 0.8))
-	helmet.global_position = p
-	helmet.rotate_x(-_helmet_vel.length() * dt * 4.0)
+	rotation.z = sin(_wobble * 11.0) * 0.05 if _buried else 0.0
 
 
-func _build_actor(model: String, dye: int) -> void:
-	var script: GDScript = load(VISUAL)
-	if script == null or not script.can_instantiate():
+func _knock() -> void:
+	if actor.helmet == null or not actor.helmet.is_inside_tree():
 		return
-	var cast: Variant = script.get_script_constant_map().get("CastData")
-	if cast is GDScript and not (cast as GDScript).get_script_constant_map().get("CAST", {}).has(model):
+	var away := Vector3(_rng.randf_range(-1.0, 1.0), 0, -1.6).normalized() * _rng.randf_range(1.3, 2.2)
+	_roll = HelmetRoll.start(actor.helmet, global_basis.orthonormalized() * away + Vector3.UP * 1.5)
+
+
+func _physics_process(dt: float) -> void:
+	if _roll == null:
 		return
-	var v: Node3D = script.call(&"create", model, true)
-	if not v.has_method(&"play"):
-		v.free() ## the model is there but can't move yet
+	_roll.step(dt, _ray)
+	if _roll.done():
+		_roll = null
+		pinned = _buried or _bare
+
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, Npc.MASK_SOLID))
+
+
+## --- called by CrowdFigures ---------------------------------------------------
+
+func use(b: PoseBake) -> void:
+	bake = b
+	_pick(false)
+
+
+## Move the clip on; the actor, if any, keeps to the same time.
+func advance(dt: float) -> void:
+	clip_t += dt * clip_speed
+	blend = minf(1.0, blend + dt / BLEND)
+	var l: float = bake.length[clip]
+	if clip_t < l:
 		return
-	add_child(v)
-	if model != "warden":
-		v.call(&"set_dye", maxi(dye, 0), maxi(dye, 0), 1.0)
+	if _ways().size() > 1 and (not bake.loops[clip] or _rng.randf() < 0.4):
+		_pick(true)
+	elif bake.loops[clip]:
+		clip_t = fmod(clip_t, l)
+	else:
+		clip_t = l
+
+
+func row() -> float:
+	return bake.row(clip, clip_t)
+
+
+func lend(v: CharacterVisual) -> void:
 	actor = v
-	helmet = v.find_child("*elmet*", true, false) as Node3D
+	add_child(v)
+	v.transform = Transform3D.IDENTITY
+	if v.has_method(&"vary") and model not in STORY:
+		v.vary(number)
+	if model != "warden":
+		v.set_dye(dye_from, dye, soak)
+	v.play(clip, 0.0, clip_speed)
+	v.player.seek(minf(clip_t, bake.length[clip]), true)
+	v.reset_physics_interpolation()
+	mood(_mood)
+	_aim()
+	if _bare and _roll == null:
+		_knock()
 
 
-## The nearest clip the shared library has for what we want to show.
-func _clip(anim: StringName) -> StringName:
-	var p := actor.get(&"player") as AnimationPlayer
-	if p == null or p.has_animation(anim):
-		return anim
-	for other: StringName in INSTEAD.get(anim, []):
-		if p.has_animation(other):
-			return other
-	return &"idle"
+func give_up_actor() -> CharacterVisual:
+	var v := actor
+	if _roll:
+		_roll.cancel()
+		_roll = null
+	if v.has_method(&"look_towards"):
+		v.call(&"look_towards", null)
+	actor = null
+	remove_child(v)
+	return v
 
 
-func _build_stand_in(model: String, dye: int, seed_id: int) -> void:
-	var stiff := model in ["warden", "judge", "mordant"]
-	var coat := CylinderMesh.new()
-	coat.top_radius = 0.2
-	coat.bottom_radius = 0.33
-	coat.height = 1.15
-	coat.radial_segments = 14
-	coat.rings = 1
-	var body := _part("coat", coat, _cloth(), Vector3(0, 0.87, 0))
-	var c := Dye.color(maxi(dye, 0))
-	if model == "warden":
-		c = WARDEN_COAT
-	elif model == "judge" or model == "mordant":
-		c = Dye.color(Dye.PURPLE)
-	body.set_instance_shader_parameter(&"cloth_colour", c)
-	body.set_instance_shader_parameter(&"pattern", 0 if model == "warden" else maxi(dye, 0))
-	_part("legs", _cylinder(0.13, 0.42), _flat(Color("3a3029")), Vector3(0, 0.21, 0))
-	var head := SphereMesh.new()
-	head.radius = 0.125
-	head.height = 0.29
-	_part("head", head, _flat(Color(SKIN[seed_id % SKIN.size()])), Vector3(0, 1.6, 0))
-	if model == "warden":
-		_part("belt", _cylinder(0.27, 0.07), _flat(Color("5b3b22")), Vector3(0, 0.98, 0))
-		helmet = Node3D.new()
-		add_child(helmet)
-		helmet.position = Vector3(0, 1.76, 0)
-		var dome := SphereMesh.new()
-		dome.radius = 0.155
-		dome.height = 0.2
-		dome.is_hemisphere = true
-		_part("dome", dome, _brass(), Vector3(0, -0.07, 0), helmet)
-		_part("brim", _cylinder(0.215, 0.018), _brass(), Vector3(0, -0.07, 0), helmet)
-	elif not stiff:
-		var hair := SphereMesh.new()
-		hair.radius = 0.14
-		hair.height = 0.2
-		_part("hair", hair, _flat(Color("2a1c14") if seed_id % 3 else Color("8d8178")), Vector3(0, 1.68, 0.03))
-	_arm = _part("arm", _cylinder(0.05, 0.62), _flat(WARDEN_COAT if model == "warden" else c), Vector3(0.18, 1.32, -0.34))
-	_arm.rotation.x = PI / 2
-	_arm.visible = false
+func _ways() -> Array:
+	return CLIPS[doing] if CLIPS.has(doing) else CharacterVisual.clips_for(doing)
 
 
-func _part(key: String, mesh: Mesh, mat: Material, at: Vector3, parent: Node3D = self) -> MeshInstance3D:
-	if not _meshes.has(key):
-		_meshes[key] = mesh
-	if key == "basket":
-		mesh.top_radius = 0.24
-		mesh.bottom_radius = 0.17
-		mesh.height = 0.2
-	var m := MeshInstance3D.new()
-	m.mesh = _meshes[key]
-	m.material_override = mat
-	m.position = at
-	parent.add_child(m)
-	return m
+func _pick(fade: bool) -> void:
+	var from := row() if clip != &"" else -1.0
+	var gait := clip in CharacterVisual.GAITS or clip == &"carry_walk" or clip == &"warden_run"
+	var phase := clip_t / float(bake.length[clip]) if clip != &"" else 0.0
+	var can: Array = _ways().filter(func(c: StringName) -> bool: return bake.has(c))
+	var next: StringName = can[_rng.randi() % can.size()] if not can.is_empty() else &"idle"
+	var on := next in CharacterVisual.GAITS or next == &"carry_walk" or next == &"warden_run"
+	clip = next
+	if fade and from >= 0.0:
+		before = from
+		blend = 0.0
+		clip_t = phase * float(bake.length[clip]) if gait and on else 0.0
+		if not on and bake.loops[clip] and actor == null:
+			clip_t = _rng.randf() * float(bake.length[clip])
+	else:
+		clip_t = fmod(clip_t, bake.length[clip])
+	if actor:
+		actor.play(clip, BLEND if fade else 0.0, clip_speed)
+		if actor.current() == clip:
+			actor.player.seek(clip_t)
+	_aim()
 
 
-static func _cylinder(r: float, h: float) -> CylinderMesh:
-	var c := CylinderMesh.new()
-	c.top_radius = r
-	c.bottom_radius = r
-	c.height = h
-	c.radial_segments = 12
-	c.rings = 0
-	return c
-
-
-static func _cloth() -> Material:
-	if not _mats.has("cloth"):
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://npc/person.gdshader")
-		_mats["cloth"] = m
-	return _mats["cloth"]
-
-
-static func _flat(c: Color) -> Material:
-	if not _mats.has(c):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.roughness = 0.85
-		_mats[c] = m
-	return _mats[c]
-
-
-static func _brass() -> Material:
-	var m: StandardMaterial3D = _flat(BRASS)
-	m.metallic = 0.85
-	m.roughness = 0.32
-	return m
+func _aim() -> void:
+	if actor and actor.has_method(&"look_towards"):
+		actor.call(&"look_towards", null if _gaze == Vector3.INF or doing in OWN_EYES else _gaze + Vector3.UP * 1.45)
