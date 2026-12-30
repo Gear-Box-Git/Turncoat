@@ -29,7 +29,8 @@ var r: MissionRunner
 var planner: RoutePlanner
 var route := {}
 var plans := 0
-var _refetched := 0 ## times it went back for that, this stage
+var _refetched := 0
+var _late := 0 ## times it went back for that, this stage
 var _held_i := -1 ## the goal that put something in its hands
 var _step_off := 0.0 ## seconds left of walking off something with no way down
 var _nowhere := 0 ## plans in a row without a way
@@ -105,6 +106,7 @@ func _restart(_pos := Vector3.ZERO) -> void:
 func _load_stage() -> void:
 	_restart()
 	_refetched = 0
+	_late = 0
 	_stage = r.index
 	var s := r.stage()
 	_note("stage %s" % s.get("id", "end"))
@@ -446,6 +448,11 @@ func _follow(g: Dictionary, i: PlayerIntent, p: Player, dt: float) -> void:
 		_next()
 		return
 	if not g.has("until") and r.cast.resting(g.follow) == 1 and party.folk[-1].position.distance_to(p.global_position) < 4.0:
+		if r.gates.get("walked/" + str(g.follow), 0.0) < MissionWays.IN_STEP and _late < 2: # only caught up with them at the door: next time round, then
+			_late += 1
+			_note("too late to walk with them")
+			_restart()
+			return
 		_next()
 		return
 	_limit -= dt
