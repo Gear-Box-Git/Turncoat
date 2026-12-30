@@ -34,6 +34,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - A striped white cloth is tied to every ladder, trellis and net: if it has one, you can climb it.
 - The Purple Room has a carpet, candles, and the four quarters' cloths on its wall. The Chancellor's portrait is a proper old painting, and the square's pillars and painted ring are worn by weather and feet.
 - Market stalls sell fruit you can tell apart up close and cloth that lies in real folds, and no two chalk walls show the same drawings.
+- Timbers sticking out of two walls in the courts now go all the way to the roof, and every low one leads somewhere.
 - Something to find at the top of the campanile and the noon tower, and a ladder up the noon tower.
 - Walls in the market and the courts tell small stories: chalk games, a coat on a peg, a mended crack, a doorway bricked up long ago, dye run down from a sill.
 - The title plays over the live city, and a short first-run page sets text size, brightness, quality and difficulty.

@@ -67,6 +67,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 - `cross(a, b, at, how, cloths)`: between facing walls. `mid` under the eaves, `low` at 3.3 m for a lane, `high` on poles.
 - `roof_line(id, axis, at, cloths)`: across a flat roof, to run through.
+- `stub(id, side, at, y)`: a timber under 4 m must be reachable from the street and lead to something higher. Carry on up the wall with more, about 3 m apart in height and 1 m to the side (`r23` in Red). `test_city_timbers` plays Yellow's and Red's.
 - `swing(a, b, at, w)`: to swing across a street from `a`, the higher roof. The line runs *along* the street, 2.8 m above the edge and up to 3.4 m out, on two spars. Start on a flat roof or an eave, not a gable end.
 
 ## Rules the tests hold you to
