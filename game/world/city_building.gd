@@ -253,6 +253,11 @@ func _bands() -> void:
 			break
 		shell.moulding(xf, hw, hd, fl * FH, COURSE)
 		if detail:
+			if fl < int(d.get("hollow", 0)): # only the ledge outside, not a floor across the room
+				for s: float in [-1.0, 1.0]:
+					solids.box(xf * Transform3D(Basis(), Vector3(0, fl * FH - 0.06, s * hd)), Vector3(hw * 2 + 0.4, 0.14, 0.4), &"stone")
+					solids.box(xf * Transform3D(Basis(), Vector3(s * hw, fl * FH - 0.06, 0)), Vector3(0.4, 0.14, hd * 2 + 0.4), &"stone")
+				continue
 			solids.box(xf * Transform3D(Basis(), Vector3(0, fl * FH - 0.06, 0)), Vector3(hw * 2 + 0.4, 0.14, hd * 2 + 0.4), &"stone")
 	shell.moulding(xf, hw, hd, h, CORNICE)
 	if detail:

@@ -84,7 +84,8 @@ func test_swing_lines_match_the_movement_metrics() -> void:
 	var c := await _city({"backdrop": false})
 	for n in range(1, c.layouts.size()):
 		var swings: Array = c.layouts[n].lines.filter(func(e: Dictionary) -> bool: return e.has("swing"))
-		check(swings.size() >= 3, "%s: %d swing lines" % [City.LAYOUTS[n], swings.size()])
+		if n < City.LAYOUTS.size(): # the jobs' own additions come after the quarters
+			check(swings.size() >= 3, "%s: %d swing lines" % [City.LAYOUTS[n], swings.size()])
 		for e: Dictionary in swings:
 			var mid: Vector3 = (e.a + e.b) * 0.5
 			var from := c._building(e.swing[0])

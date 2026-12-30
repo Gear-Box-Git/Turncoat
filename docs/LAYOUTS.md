@@ -17,6 +17,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `only` | layout names to load, for tests and small scenes |
 | `backdrop` | `false` leaves out the houses beyond the walls |
 | `profile` | prints build times |
+| `job` | mission id: adds that job's furniture from `layouts/jobs.gd` |
 
 ## Layout keys
 
@@ -41,6 +42,15 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `markers` | `id -> {pos, yaw (radians)}` | `marker` |
 | `perches` | positions to look from; also markers | `perch(id, building)` |
 | `variants` | weather name or day index -> `{key: [extra entries]}`, added to the lists above. Supported, not used yet | |
+
+`jobs.gd` holds what the missions add (ladders that are always there, and one layout per job). It may also use:
+
+| Key | Entry |
+| --- | --- |
+| `boxes` | `{at (centre), size, layer, tint, surface, basis?}` solid blocks |
+| `ramps` | `{a, b, w}` planks |
+| `paths` | `[[Vector3, ...]]` ways the planner's grid cannot see, walked both ways |
+| `tweaks` | `{building id: {key: value}}` changes to a building of another layout |
 
 ### Buildings
 

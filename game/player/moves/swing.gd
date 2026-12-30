@@ -50,6 +50,9 @@ func enter(d: Dictionary) -> void:
 	var least := _omega_for(MIN_ARC, _theta, r)
 	var most := _omega_for(MAX_ARC, _theta, r)
 	_omega = clampf(maxf(_omega, least), least, maxf(most, least))
+	if p.line_reach > 0.0: # on the hook
+		_omega *= 1.12
+		p.line_reach = 0.0
 	_leaving = false
 	_age = 0.0
 	p.set_low(false)

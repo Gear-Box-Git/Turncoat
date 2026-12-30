@@ -35,6 +35,12 @@ func _build() -> void:
 	for n: String in day.get("only", LAYOUTS):
 		var s := load("res://world/layouts/%s.gd" % n) as GDScript
 		layouts.append(s.call(&"data"))
+	if not day.has("only"):
+		layouts.append_array((load("res://world/layouts/jobs.gd") as GDScript).call(&"extra", layouts, day))
+	for l in layouts:
+		var tweaks: Dictionary = l.get("tweaks", {})
+		for id: String in tweaks:
+			_building(id).merge(tweaks[id], true)
 	for l in layouts:
 		var v: Dictionary = l.variants.get(day.weather, l.variants.get(day.index, {}))
 		for k: String in v:
@@ -67,6 +73,7 @@ func _build() -> void:
 				_dome_lights(e.pos)
 			else:
 				CityInteriors.build(e, _building(e.building), self, props)
+	_blocks(solids)
 	mark.call("buildings")
 	CityGround.build(layouts, self, shell, solids)
 	var far := CityBatch.new()
@@ -213,6 +220,30 @@ func is_wet(e: Dictionary) -> bool:
 	if e.has("days") and not (e.days as Array).is_empty():
 		return int(day.index) in e.days
 	return int(e.dye) in day.wash
+
+
+## Plain solid blocks and planks that a job adds.
+func _blocks(solids: CitySolids) -> void:
+	for l in layouts:
+		for e: Dictionary in l.get("boxes", []):
+			var h: Vector3 = e.size * 0.5
+			shell.aim(e.at)
+			shell.ink(e.layer, e.tint, 0.2)
+			var at := Transform3D(e.get("basis", Basis()), e.at)
+			shell.box(at, -h, h, true)
+			solids.box(at, e.size, e.surface)
+		for e: Dictionary in l.get("ramps", []):
+			var way: Vector3 = e.b - e.a
+			var side := way.cross(Vector3.UP).normalized()
+			var bs := Basis(side, side.cross(-way.normalized()) * -1.0, -way.normalized()).orthonormalized()
+			if bs.y.y < 0.0:
+				bs = Basis(-bs.x, -bs.y, bs.z)
+			var size := Vector3(e.w, 0.14, way.length())
+			var xf := Transform3D(bs, (e.a + e.b) * 0.5 - bs.y * 0.07)
+			shell.aim(e.a)
+			shell.ink(CityShell.PLANK, Color(0.66, 0.55, 0.44), 0.2)
+			shell.box(xf, -size * 0.5, size * 0.5, true)
+			solids.box(xf, size, &"wood")
 
 
 func _traversal(batch: CityBatch) -> void:

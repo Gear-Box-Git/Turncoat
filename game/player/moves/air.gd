@@ -168,7 +168,8 @@ func _try_runup(d: Vector3) -> void:
 
 
 func _catch_line() -> bool:
-	if not p.intent.jump_held and not (p.intent.run and not _good_end):
+	var more := p.line_reach
+	if more <= 0.0 and not p.intent.jump_held and not (p.intent.run and not _good_end):
 		return false
 	var hands := p.global_position + UP * T.HANG
 	for l: SwingLine in p.near(&"swing_line"):
@@ -177,7 +178,7 @@ func _catch_line() -> bool:
 		var t := l.nearest(hands)
 		var at := l.point(t)
 		var off := at - hands
-		if t < 0.03 or t > 0.97 or Vector2(off.x, off.z).length() > 0.85 or off.y > 0.75 or off.y < -0.95:
+		if t < 0.03 or t > 0.97 or Vector2(off.x, off.z).length() > 0.85 + more or off.y > 0.75 + more or off.y < -0.95:
 			continue
 		var across := l.dir().cross(UP).normalized()
 		if absf(p.velocity.dot(across)) < 1.2 and absf(p.velocity.y) < 2.0:

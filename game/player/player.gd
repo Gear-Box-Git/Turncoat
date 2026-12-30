@@ -48,6 +48,7 @@ var grounded_for := 0.0
 var line_lock := {} ## SwingLine instance id -> clock when it may be grabbed again
 var catch_after := 0.0
 var catch_below := INF
+var line_reach := 0.0 ## extra metres to a washing line, while the line hook is out
 
 var _move: MoveState
 var _moves := {}

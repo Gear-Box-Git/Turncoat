@@ -136,7 +136,7 @@ static func roofs(g: StreetGraph, layouts: Array) -> Array[Dictionary]:
 			var n := LayoutKit.normal(c.side)
 			var foot: Vector3 = c.pos + n * 0.5
 			var near := g.nearest_node(foot)
-			if c.pos.y < 0.5 and near >= 0:
+			if c.pos.y < 0.5 and near >= 0 and c.has("building"):
 				var a := g.add_node(foot)
 				g.add_edge(near, a, 1.5)
 				var t := g.add_node(Vector3(c.pos.x, CityBuilding.height(_find(all, c.building)), c.pos.z) - n * 1.1, true)
