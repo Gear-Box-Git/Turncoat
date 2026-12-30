@@ -19,6 +19,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ### Fixed
 - Stone no longer shows through the lowest row of tiles on pitched roofs.
+- Signs no longer lead you to cloth that would give you the very coat the wardens are after.
 
 ## [0.2.0-alpha.1] - 2026-12-30
 
