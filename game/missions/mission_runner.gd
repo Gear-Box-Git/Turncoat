@@ -46,6 +46,7 @@ var _holding: MissionThing
 var _line_t := 0.0
 var _calm := 0.0
 var _hidden := 0.0
+var _to_go := 0 ## seconds last counted out loud, once the purple is gone
 var _speech: Array = []
 var _speech_t := 0.0
 var _in_hand: Node3D
@@ -225,6 +226,7 @@ func _physics_process(dt: float) -> void:
 		_in_hand.queue_free()
 		_in_hand = null
 	_forgive(dt)
+	_count_down()
 	_say_next(dt)
 	if script_of != null and script_of.has_method(&"tick"):
 		script_of.call(&"tick", self, dt)
@@ -464,6 +466,19 @@ func _on_thrown_out(_pos: Vector3) -> void:
 func _on_expired(_dye: int) -> void:
 	if crowd.sealed_grace() > 0.0 or crowd.is_sealed_room(player.global_position):
 		Events.callout.emit(player, "The purple is gone. Five seconds!", "danger", 5.0)
+		_to_go = 5
+
+
+## Each number is a new sign, and each new sign is heard.
+func _count_down() -> void:
+	if _to_go == 0:
+		return
+	var left := ceili(crowd.sealed_grace())
+	if left == 0 or not crowd.player_sealed or player.coat.dye == Dye.PURPLE:
+		_to_go = 0
+	elif left < _to_go:
+		_to_go = left
+		Events.callout.emit(player, ["", "One", "Two", "Three", "Four"][left], "danger", 1.2)
 
 
 func _on_coat(_from: int, to: int, mixed: bool, _pos: Vector3) -> void:
