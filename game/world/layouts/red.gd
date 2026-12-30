@@ -77,7 +77,7 @@ static func _overhead(k: LayoutKit) -> void:
 	k.climb("r9", W, 12.2, "trellis", 1.6, {"green": "ivy_a"})
 	k.climb("r11", E, 30.8, "ladder", 0.8)
 	k.climb("r14", N, -67.0, "trellis", 1.6, {"green": "ivy_a"})
-	k.climb("campanile", N, -74, "ladder", 0.8, {"base": 9.6})
+	k.climb("campanile", N, -73, "ladder", 0.8, {"base": 9.6})
 	k.climb("jail", W, 64.5, "ladder", 0.8)
 	k.climb("r18", O, -83.2, "trellis", 1.6, {"green": "vine_a"})
 	k.climb("r20", W, 90.5, "ladder", 0.8)
@@ -85,6 +85,18 @@ static func _overhead(k: LayoutKit) -> void:
 	k.climb("r26", E, 77.6, "ladder", 0.8)
 	k.climb("r27", O, -30.8, "ladder", 0.8)
 	k.climb("r30", W, 83.4, "trellis", 1.6, {"green": "ivy_a"})
+	# a second way on for every roof: a beam to a ladder on the next house, or something green up a gable end
+	k.beam("r18", "r16", -88.0, {"y": 10.0})
+	k.climb("r16", O, -88.0, "ladder", 0.8, {"base": 9.65})
+	# a gable end one floor up cannot be climbed from a jump, so each has a beam and a ladder too
+	for e: Array in [["r24", "r25", W, 62.2], ["r30", "r29", E, 90.0], ["r11", "r13", N, -89.4], ["r26", "r23", O, -43.0]]:
+		k.beam(e[0], e[1], e[3], {"y": 10.0})
+		k.climb(e[1], e[2], e[3], "ladder", 0.8, {"base": 9.65})
+	k.beam("r21", "r20", 88.6, {"y": 9.95})
+	k.climb("r20", E, 88.6, "ladder", 0.8, {"base": 9.6})
+	k.climb("r21", N, -59.8, "trellis", 1.6, {"green": "ivy_a"})
+	k.climb("r28", E, 77.8, "trellis", 1.6, {"green": "vine_a"})
+	k.climb("r29", W, 89.6, "trellis", 1.6, {"green": "ivy_a"})
 	k.beam("r9", "campanile", -73.0, {"y": 10.35})
 	k.beam("campanile", "r14", -74.0, {"y": 9.95})
 	k.beam("r4", "r12", 25.0, {"y": 13.0, "over": 0.3})
