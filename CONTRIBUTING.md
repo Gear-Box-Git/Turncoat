@@ -1,0 +1,59 @@
+# Contributing
+
+## Set up
+
+Install [Godot 4.7.2](https://godotengine.org/download) and Python 3.12, then:
+
+```
+godot --headless --path game --import
+godot --path game
+```
+
+The repository uses SHA-256 git objects, so you need Git 2.42 or later.
+
+Read [Architecture](docs/ARCHITECTURE.md) for how the parts fit and [Requirements](docs/REQUIREMENTS.md) for what the game must do. Name requirement IDs, such as `C2`, in issues and pull requests.
+
+## Make a change
+
+1. Branch from `main`.
+2. Keep it to one subject. Files stay under about 500 lines, with static types throughout.
+3. Test the part you touched, then everything:
+   ```
+   godot --headless --fixed-fps 60 --path game -s res://tests/run.gd -- coat
+   godot --headless --fixed-fps 60 --path game -s res://tests/run.gd
+   ```
+4. Write commit subjects as what the change does: "Add three washing days to the harbour jobs".
+5. Add a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) if a player would notice.
+6. Open a pull request into `main`. It merges once CI passes and it has been reviewed.
+
+## Art, sound and text
+
+Everything must be original or openly licensed. Generated assets come from scripts in `tools/`, so commit the script along with its output. Log every outside source and its licence in [CREDITS.md](CREDITS.md) in the same pull request. Never copy from other games. Never commit passwords, keys or personal details.
+
+## Issues
+
+Use the forms. Each issue gets one type (`bug`, `enhancement`, `documentation`, `balance`, `performance`), an `area:` label, and a `priority:` label once someone has looked at it. The labels are listed in [.github/labels.json](.github/labels.json); after changing that file, run `python3 tools/release/labels.py OWNER/REPO`.
+
+## Build the downloads
+
+On Linux:
+
+```
+python3 tools/release/get_godot.py ~/godot
+GODOT_BIN=~/godot/godot python3 tools/release/build.py
+python3 tools/release/smoke.py dist
+```
+
+`build.py` makes all three downloads in `dist/`. `smoke.py` unpacks the one for your computer into an empty folder with an empty home, starts it twice, checks that the save lasts, opens every packed file and lets a bot play the first job to its end. Add `--picture` to check drawing too.
+
+CI does the same on Windows, Linux and both kinds of Mac for every push to `main`. The builds are kept for a week on the [Release workflow](https://github.com/gear-box-git/turncoat/actions/workflows/release.yml) page.
+
+## Release
+
+Maintainers only.
+
+1. In a pull request, move the `Unreleased` lines in `CHANGELOG.md` under a new `## [1.2.3] - YYYY-MM-DD` heading, and set `config/version` in `game/project.godot`.
+2. Merge it and wait for CI to pass on `main`.
+3. Tag that commit `v1.2.3` and push the tag. A tag such as `v1.2.3-beta.1` makes a pre-release.
+
+The workflow stops if the changelog has no section for the version, if tests have not passed on that commit, or if any download fails its clean install. Otherwise it publishes the same files it tested, with checksums.

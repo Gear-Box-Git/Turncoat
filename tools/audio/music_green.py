@@ -1,7 +1,7 @@
 """Green quarter, the gardens: wooden flute and harp in a light 7/8 (3+2+2, eighth = 208), G major and E minor."""
 import perc
 from dsp import hz
-from score import Song, chord, near
+from score import CHASE_EQ, Song, chord, near
 
 A = """D5:2 G5:1 B5!:2 A5:1 G5:1 | A5:3 G5:1 F#5:1 D5:2 | E5:2 G5:1 C6!:2 B5:1 A5:1 | B5:3 G5:2 r:2 |
 E5:2 G5:1 B5!:2 C#6:1 B5:1 | A5:2 C#5:1 E5:2 G5:2 | F#5:2 E5:1 F#5:1 G5:1 A5:2 | D5:5 r:2"""
@@ -95,7 +95,7 @@ def chase():
     s.figure(c, "pizz", ["B", 0, 0, "B", 0, 1, "B", 0, 0, 1, "B", 0, 1, 2], .5, 45, 60, 0, 48, vel=.7, gain=.65, ring=.7, count=3, pan=-.15)
     s.pad(c, "bow", 57, 76, 3, 0, 48, vel=.6, gain=.55, players=3, join=False, trem=14, attack=.06, send=.35)
     s.stabs(c, "brass", [(0, 1.5), (3, .6), (5, 1.2)], 45, 62, 3, 0, 48, vel=.58, gain=.42, send=.4)
-    return s.finish(c, -20, .9)
+    return s.finish(c, -20, .9, eq=CHASE_EQ)
 
 
 STEMS = dict(bed=bed, rhythm=rhythm, lead=lead, speed=speed, suspicion=suspicion, chase=chase)

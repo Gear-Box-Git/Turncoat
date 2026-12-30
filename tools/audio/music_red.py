@@ -1,6 +1,6 @@
 """Red quarter, the courts: low double reeds and frame drums, a stiff 4/4 procession at 88 in G minor
 that keeps slipping into staccato mischief."""
-from score import THEME, Song
+from score import CHASE_EQ, THEME, Song
 
 CH_A = "Gm | C/G | Bb | Dm | Gm Eb | Cm F | D7 | Gm"
 B = """D4:.75 D4,:.25 G4!:1 F#4:.5 G4:.5 A4:1 | Bb4:.5 A4:.5 F#4:1 D4:2 |
@@ -24,6 +24,7 @@ Eb3,:.5 r:.5 Bb2,:.5 r:.5 Eb3,:.5 r:.5 D3,:.5 C3,:.5 | Bb2,:.5 r:.5 F2,:.5 r:.5 
 C3,:.5 r:.5 G2,:.5 r:.5 C3,:.5 r:.5 D3,:.5 Eb3,:.5 | G2,:.5 r:.5 D3,:.5 r:.5 G2,:.5 G2,:.5 F2,:.5 G2,:.5 |
 A2,:.5 r:.5 Eb3,:.5 r:.5 D3,:.5 C3,:.5 A2,:.5 F#2,:.5 | G2,:.5 r:.5 D3,:.5 r:.5 G2:1.5 r:.5"""
 song = Song("red", 88, 4, "|".join([CH_A, CH_B, CH_A, CH_C, CH_T]), "court",
+            tone=[(300, .8, -1.5), (1700, .8, 2), (3200, .9, 2), (5000, 3.5)],
             skins={"F": 73.4, "V": 49, "D": 98, "T": 98, "f": 147})
 
 
@@ -92,7 +93,7 @@ def chase():
     s.figure(c, "pizz", ["B", 0, "B", 0, 1, 0, "B", 0], .25, 43, 58, 0, 36, vel=.72, gain=.7, ring=.7, count=3, pan=-.15)
     s.pad(c, "bow", 55, 74, 3, 0, 36, vel=.6, gain=.55, players=3, join=False, trem=13.5, attack=.06, send=.35)
     s.stabs(c, "brass", [(0, .4), (1.5, .4), (3, .7)], 46, 62, 3, 0, 36, vel=.62, gain=.45, send=.4)
-    return s.finish(c, -20, .9)
+    return s.finish(c, -20, .9, eq=CHASE_EQ)
 
 
 STEMS = dict(bed=bed, rhythm=rhythm, lead=lead, speed=speed, suspicion=suspicion, chase=chase)

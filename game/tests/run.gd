@@ -87,5 +87,8 @@ func _clean() -> void:
 		game.set(k, null)
 	game.set("raining", false)
 	game.set("suspicion", Suspicion.new())
+	var settings := root.get_node("Settings")
+	settings.set("pad_id", 0)
+	settings.call("_set_device", 0) # the keyboard
 	Engine.time_scale = 1.0
 	paused = false

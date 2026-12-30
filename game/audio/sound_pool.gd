@@ -8,7 +8,8 @@ const VOICES_2D := 10
 ## metres at which a sound is at its own level, and where it stops
 const REACH := {
 	"sfx/step": [2.2, 22.0], "voice": [5.0, 32.0], "whisper": [3.2, 16.0], "shout": [16.0, 95.0], "sfx/noon_bell": [60.0, 600.0],
-	"sfx/courts_bell": [30.0, 300.0], "sfx/gull": [18.0, 140.0], "sfx/drip": [2.0, 12.0], "": [6.0, 60.0],
+	"sfx/courts_bell": [30.0, 300.0], "sfx/gull": [18.0, 140.0], "sfx/drip": [2.0, 12.0],
+	"boots": [3.6, 36.0], "bucket": [8.0, 50.0], "crane": [14.0, 80.0], "": [6.0, 60.0],
 }
 const LISTEN_LAYER := 1 << 19 ## the reverb area lives on physics layer 20
 
@@ -72,9 +73,8 @@ func pick(sound: String, index := -1) -> AudioStream:
 	return _stream(_path(full, clampi(i, 1, maxi(1, n))))
 
 
-## Silence. For runs without pictures, which go many times faster than real time:
-## Godot's mixer thread then reads bus volumes that the main thread has already
-## freed, and crashes.
+## Silence, for runs that nobody listens to. Only to save time: the mixer crash that
+## it once hid is dealt with in audio_director.gd, wait_for_mixer().
 static var muted := false
 
 

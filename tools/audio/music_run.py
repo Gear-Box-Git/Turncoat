@@ -5,7 +5,7 @@ import numpy as np
 
 import music_red as red
 import music_yellow as yel
-from score import THEME, THEME_CHORDS, Song
+from score import CHASE_EQ, THEME, THEME_CHORDS, Song
 
 # --- rain: everything at once, downhill, coat running out ------------------
 CH_R = "Dm | Dm | Bb | C | Gm | Dm | Eb | A7"
@@ -63,7 +63,7 @@ def rain_chase():
     s.drums(c, ["w-w'-w-w'ww-w'-w-ww'"], .25, 0, 56, vel=.72, gain=.65, pan=.3)
     s.figure(c, "pizz", ["B", 0, "B", 0, "B", 0, 1, 0], .25, 45, 60, 0, 56, vel=.7, gain=.62, ring=.7, count=3, pan=-.15)
     s.stabs(c, "brass", [(0, .5), (1.5, .4), (3, .8)], 48, 65, 3, 0, 56, vel=.62, gain=.42, send=.4)
-    return s.finish(c, -20, .9)
+    return s.finish(c, -20, .9, eq=CHASE_EQ)
 
 
 # --- finale: a quarter joins with every letter delivered -------------------
@@ -73,7 +73,7 @@ D4:.5 A4:1 D5!:1.5 C#5:.5 B4:.5 | A4:.5 B4:.5 A4:.5 G4:.5 F#4:1 G4:1 |
 G#4~:.5 A4:1 F#4:.5 E4:.5 C#4:.5 E4:1 | D4:3 r:1"""
 CH_M = "D | A/C# | G | D | D Bm | D G | A7 | D"
 CH_S = "Bb | C | Am | Dm | Gm | Eb | A | A7"
-finale = Song("finale", 104, 4, "|".join([THEME_CHORDS, yel.CH_B, THEME_CHORDS, CH_S, CH_M]), "hall",
+finale = Song("finale", 104, 4, "|".join([THEME_CHORDS, yel.CH_B, THEME_CHORDS, CH_S, CH_M]), "hall", tone=[(3000, .8, 1), (6000, 2.5)],
               skins={"D": 110, "T": 110, "V": 55, "f": 220, "F": 73.4})
 
 
@@ -164,7 +164,7 @@ def finale_green():
 CH_G = red.CH_A
 CH_E = "Em | A/E | G | Bm | Em C | Am D | B7 | Em"
 credits_song = Song("credits", 104, 4, "|".join(["Dm | Dm", THEME_CHORDS, CH_G, yel.CH_B, CH_E, "A | A7", CH_M, CH_M, "G | A7 | D | D"]),
-                    "hall", loop=False, tail=6, skins={"D": 110, "T": 110, "V": 55, "f": 220, "F": 73.4})
+                    "hall", loop=False, tail=6, tone=[(700, .7, -1), (6000, 3.5)], skins={"D": 110, "T": 110, "V": 55, "f": 220, "F": 73.4})
 
 
 def credits_all():
