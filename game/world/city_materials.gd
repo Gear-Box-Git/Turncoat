@@ -6,7 +6,7 @@ const TEX := "res://assets/city/tex/"
 const SH := "res://world/shaders/"
 
 static var _all := {} ## StringName -> ShaderMaterial
-static var _env := {"wetness": 0.0, "rain": 0.0, "night": 0.0, "wind": 0.3, "boost": 0.0, "rings": 1.0, "corners": 0.0}
+static var _env := {"wetness": 0.0, "rain": 0.0, "night": 0.0, "wind": 0.3, "boost": 0.0, "rings": 1.0, "corners": 0.0, "street": 1.0, "sun_way": Vector3.UP, "bounce": Vector3.ZERO, "t_shade": null}
 
 
 static func get_mat(n: StringName) -> ShaderMaterial:
@@ -42,7 +42,7 @@ static func get_mat(n: StringName) -> ShaderMaterial:
 
 ## Weather and time of day: wetness, rain, night (0..1) and wind (0..1); boost, the bold patterns; rings, those where drops land;
 ## corners, painted dark corners for the levels without SSAO.
-static func set_env(key: String, v: float) -> void:
+static func set_env(key: String, v: Variant) -> void:
 	_env[key] = v
 	for n: StringName in _all:
 		(_all[n] as ShaderMaterial).set_shader_parameter(key, v)

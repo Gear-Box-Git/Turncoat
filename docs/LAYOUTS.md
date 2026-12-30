@@ -92,6 +92,10 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 `PERFORMANCE.md` lists what each quality level draws and spends; the numbers live in `game/world/quality.gd`.
 
+### Light in the streets
+
+`Weather.LOOKS` holds the numbers for each kind of day. `amb` is how much of the sky's light reaches the shade. `StreetShade` draws a small map of how shut in each place is, at the ground and above each storey, from the layouts' own houses, so a new house shades its street without any more work. `street_light()` in `city_common.gdshaderinc` reads it: less sky deep down, and a little of the sun's colour on upper walls that face a lit one. It costs one texture read. Rooms switch it off.
+
 ## Far versions of kit pieces
 
 A piece whose name is in its kit file's `LEVELS` is built three times by `tools/city/build_kit.py`: as drawn, `name__1` and `name__2`, each with fewer sides and without the smallest parts. `CityKit` folds the far ones into the same mesh, so the engine changes over by size on screen, near 20 m and 65 m at 1080p, and no draw call is added. Pieces with fewer than a few hundred triangles are not worth it.

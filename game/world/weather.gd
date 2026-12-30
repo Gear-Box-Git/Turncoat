@@ -2,19 +2,22 @@ class_name Weather
 extends Node3D
 ## Sun, sky, haze, rain and lanterns. City owns one; missions may call change().
 
+## amb: how much of the sky's light gets into the shade, 0..1. sky: how bright it is.
 const LOOKS := {
-	"clear": {"sun": "ffdfae", "energy": 3.5, "elev": 41.0, "azim": 302.0, "amb": 0.5, "zen": "3573b8", "hor": "d9dfdc", "haze": "d3d2c8", "fog": 0.72, "near": 30.0, "far": 420.0,
-		"cloud": 0.2, "dark": 0.0, "wet": 0.0, "rain": 0.0, "night": 0.0, "exposure": 0.95, "sky": 1.15},
-	"overcast": {"sun": "fff4e2", "energy": 0.9, "elev": 55.0, "azim": 302.0, "amb": 0.9, "zen": "8294a8", "hor": "d5d8d8", "haze": "c2c8cb", "fog": 0.85, "near": 18.0, "far": 330.0,
+	"clear": {"sun": "ffdfae", "energy": 3.7, "elev": 41.0, "azim": 302.0, "amb": 0.36, "zen": "6f93b8", "hor": "e6e2d8", "haze": "cdc9bf", "fog": 0.62, "near": 55.0, "far": 420.0,
+		"cloud": 0.2, "dark": 0.0, "wet": 0.0, "rain": 0.0, "night": 0.0, "exposure": 0.74, "sky": 1.45},
+	"overcast": {"sun": "fff4e2", "energy": 0.9, "elev": 55.0, "azim": 302.0, "amb": 0.8, "zen": "8294a8", "hor": "d5d8d8", "haze": "c2c8cb", "fog": 0.85, "near": 18.0, "far": 330.0,
 		"cloud": 0.85, "dark": 0.55, "wet": 0.12, "rain": 0.0, "night": 0.0, "exposure": 1.05, "sky": 0.95},
 	"rain": {"sun": "dfe9f4", "energy": 0.55, "elev": 58.0, "azim": 302.0, "amb": 0.85, "zen": "5f7387", "hor": "b4c1ca", "haze": "93a3af", "fog": 0.96, "near": 6.0, "far": 210.0,
 		"cloud": 0.95, "dark": 0.85, "wet": 1.0, "rain": 1.0, "night": 0.4, "exposure": 1.2, "sky": 0.85},
-	"dusk": {"sun": "ff9d55", "energy": 2.0, "elev": 11.0, "azim": 236.0, "amb": 0.55, "zen": "4f66a0", "hor": "f2c69e", "haze": "cfa58c", "fog": 0.8, "near": 25.0, "far": 380.0,
+	"dusk": {"sun": "ffb273", "energy": 2.0, "elev": 11.0, "azim": 236.0, "amb": 0.9, "zen": "4f66a0", "hor": "f2c69e", "haze": "cfa58c", "fog": 0.8, "near": 25.0, "far": 380.0,
 		"cloud": 0.45, "dark": 0.1, "wet": 0.0, "rain": 0.0, "night": 0.55, "exposure": 1.05, "sky": 0.8},
-	"night": {"sun": "a8c0ee", "energy": 0.4, "elev": 38.0, "azim": 205.0, "amb": 0.6, "zen": "0f1a30", "hor": "2b3a59", "haze": "1f2b44", "fog": 0.88, "near": 15.0, "far": 300.0,
+	"night": {"sun": "a8c0ee", "energy": 0.4, "elev": 38.0, "azim": 205.0, "amb": 1.0, "zen": "0f1a30", "hor": "2b3a59", "haze": "1f2b44", "fog": 0.88, "near": 15.0, "far": 300.0,
 		"cloud": 0.35, "dark": 0.3, "wet": 0.05, "rain": 0.0, "night": 1.0, "exposure": 1.3, "sky": 0.85},
 }
 const LANTERN := 5.0
+const BOUNCE := 0.1 ## of the sun's light, from the lit side of a street to the other
+const AIR := 0.12 ## light from everywhere, where the sky's is held back
 const ROOM_AIR := Color(0.72, 0.62, 0.53) ## what the walls of a room throw back
 
 var look := "clear"
@@ -68,8 +71,8 @@ func setup(day: Dictionary) -> void:
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = 0.12
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.1
-	env.adjustment_contrast = 1.03
+	env.adjustment_saturation = 1.03
+	env.adjustment_contrast = 1.08
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -198,9 +201,10 @@ func _process(dt: float) -> void:
 
 func _air() -> void:
 	var k := smoothstep(0.0, 1.0, _inside)
+	CityMaterials.set_env("street", (1.0 - k) * (1.0 - 0.6 * _now.night)) # at night the lanterns do the lighting; the map knows nothing of rooms
 	env.ambient_light_color = ROOM_AIR
-	env.ambient_light_sky_contribution = lerpf(1.0, 0.2, k)
-	env.ambient_light_energy = lerpf(_now.amb, lerpf(0.4, 0.24, _now.night), k)
+	env.ambient_light_sky_contribution = lerpf(_now.amb, 0.2, k)
+	env.ambient_light_energy = lerpf(AIR * (1.0 - _now.night), lerpf(0.4, 0.24, _now.night), k)
 
 
 func _resolve(n: String) -> Dictionary:
@@ -233,6 +237,10 @@ func _apply() -> void:
 	CityMaterials.set_env("wetness", _now.wet)
 	CityMaterials.set_env("rain", _now.rain)
 	CityMaterials.set_env("night", _now.night)
+	var way := Basis.from_euler(sun.rotation).z # towards the sun
+	CityMaterials.set_env("sun_way", way)
+	var warm: Color = _now.sun * float(_now.energy) * BOUNCE * smoothstep(0.1, 0.5, way.y)
+	CityMaterials.set_env("bounce", Vector3(warm.r, warm.g * 0.9, warm.b * 0.74))
 	CityMaterials.set_env("wind", wind)
 	Game.raining = _now.rain > 0.3
 	Game.wind = wind

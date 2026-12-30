@@ -98,11 +98,12 @@ void fragment() {
 	if (wetness > 0.0) {
 		wet_surf(o, wpos, normalize(wnorm).y);
 	}
+	street_light(o, wpos, normalize(wnorm));
 	NORMAL = normalize(cotangent(normalize(NORMAL), VERTEX, uv) * o.n);
 	ALBEDO = o.col;
 	ROUGHNESS = clamp(o.rough, 0.03, 1.0);
 	METALLIC = layer == L_BRASS ? 0.95 : 0.0;
 	AO = o.ao;
-	AO_LIGHT_AFFECT = 0.3;
+	AO_LIGHT_AFFECT = 0.2;
 	EMISSION = o.emit;
 }

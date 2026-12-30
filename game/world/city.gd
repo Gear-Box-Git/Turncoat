@@ -101,6 +101,7 @@ func _build() -> void:
 	mark.call("solids")
 	streets = CityGraph.streets(layouts, solids)
 	roof_links = CityGraph.roofs(streets, layouts)
+	CityMaterials.set_env("t_shade", StreetShade.texture(buildings()))
 	mark.call("graph")
 	fx = DyeFx.new()
 	add_child(fx)
