@@ -20,6 +20,9 @@ class Outfit:
         self.fig = fig
         self.pieces = []  # (Mesh, spec)
         self.seed = seed
+        self.option = 0  # what follows is worn by some: 1..3 headgear, 4 round the neck, 5 part of the apron
+        self.scarf_on_head = False  # the first headgear is a headscarf, which hides all hair
+        self.split = False  # an open-fronted coat: its panels part round a raised thigh
 
     def add(self, m, fabric="wool", color=(0.5, 0.5, 0.5), dye=False, slot="cloth", hem=None, trim=None, detail=1.0, **kw):
         """hem: (low, high) heights that map to 0..1 for the soak; trim: metres
@@ -30,6 +33,7 @@ class Outfit:
         T.tint(m, h, None if trim is None else 1 - np.minimum(trim, 0.1) / 0.1, 1.0 if dye else 0.0)
         if kw.get("fall"):
             m.c[:, 3] = 0.3 if kw.get("over") else 0  # falling cloth: build_cast turns this into its bearing
+        kw.setdefault("option", self.option)
         self.pieces.append((m, dict(fabric=fabric, color=color, dye=dye, slot=slot, detail=detail) | kw))
         return m
 
@@ -99,6 +103,7 @@ class Outfit:
 
     def tails(self, color, dye, hem_y, opening, vent=0.35, flare=0.10, folds=8, depth=0.013, top_dy=0.014, fabric="wool", hem=None, ease=0.012, trim=True, **kw):
         f = self.fig
+        self.split = True
         for i, m in enumerate(T.coat_tails(f, f.waist_y + top_dy, hem_y, opening, vent, ease, flare, folds, depth, seed=self.seed)):
             t = m.v[:, 1] - hem_y if trim else None
             m = with_rim(m, 0.009, lambda p: p[:, 1] < f.waist_y)
@@ -213,9 +218,15 @@ class Outfit:
         m = patch(src_skirt, field(src_skirt.v), 0.0065, 0.004)
         # The skirt stops just inside the apron, or its folds would show through.
         under, spec = self.pieces[self.skirt_at]
-        self.pieces[self.skirt_at] = (clip(under, 0.045 - field(under.v)), spec)
+        under = clip(under, 0.03 - field(under.v))
+        tuck = smoothstep(-0.004, 0.01, field(under.v))
+        rel = (under.v - f.j("Hips")) * [1, 0, 1]
+        under.v -= rel / np.maximum(np.linalg.norm(rel, axis=1, keepdims=True), 1e-6) * 0.010 * tuck[:, None]
+        under.c[:, 3] = 0.1 * tuck  # build_cast.bearings keeps it inside the apron when they are pushed
+        self.pieces[self.skirt_at] = (under, spec)
         self.add(T.weld(m), fabric, color, fall=True, over=True, dirt=1.0)
         if bib is not None:
+            was, self.option = self.option, 5
             y1 = f.neck_y - 0.17 * f.scale
             g = np.minimum.reduce([0.10 * f.scale - np.abs(bib.v[:, 0]), y1 - bib.v[:, 1], 0.02 - bib.v[:, 2]])
             m = patch(bib, g, 0.006, 0.004)
@@ -225,6 +236,18 @@ class Outfit:
             st = patch(bib, np.minimum.reduce([0.011 - np.abs(x), bib.v[:, 1] - y1 + 0.02]), 0.005, 0.004)
             if st is not None:
                 self.add(T.weld(st), fabric, color)
+            self.option = was
+
+    def shawl(self, src, color, dye=False, fabric="wool", **kw):
+        """A three-cornered shawl: over both shoulders, its point down the back, crossed in front."""
+        f = self.fig
+        x, y, z = np.abs(src.v[:, 0]), src.v[:, 1], src.v[:, 2]
+        front = smoothstep(0.02, -0.05, z - f.j("Spine1")[2])
+        low = f.neck_y - (0.34 - 0.75 * x) * (1 - front) * f.scale - (0.10 + 0.5 * np.maximum(0.15 - x, 0)) * front * f.scale
+        g = np.minimum((y - np.minimum(low, f.neck_y - 0.09)) * 0.8, 0.235 * f.scale - x)
+        m = patch(src, g, lambda p: 0.012 + 0.003 * np.cos(p.v[:, 0] * 95) * smoothstep(f.neck_y, f.neck_y - 0.15, p.v[:, 1]), 0.007)
+        if m is not None:
+            self.add(T.weld(m), fabric, color, dye, soft=True, **kw)
 
     def strap(self, src, p0, p1, half=0.017, color=(0.12, 0.07, 0.04), below=None):
         """Leather strap over one shoulder: the slice of the coat through two

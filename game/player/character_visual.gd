@@ -21,6 +21,13 @@ const AIRBORNE: Array[StringName] = [&"jump_start", &"fall", &"roll", &"vault", 
 	&"mantle", &"climb_up", &"climb_down", &"slide", &"banner_slide", &"swing", &"awning_bounce", &"balance_walk", &"balance_idle", &"sit", &"crouch_perch"]
 const LEG_PARAMS: Array[StringName] = [&"leg_hip_l", &"leg_knee_l", &"leg_foot_l", &"leg_hip_r", &"leg_knee_r", &"leg_foot_r"]
 const LID_REST := 4.0 ## degrees the upper lid is lowered
+## Linear colours for vary(): skin, hair, and what is worn but never dyed.
+const SKINS: Array[Vector3] = [Vector3(0.52, 0.325, 0.24), Vector3(0.47, 0.285, 0.19), Vector3(0.41, 0.24, 0.155), Vector3(0.30, 0.165, 0.10),
+	Vector3(0.20, 0.105, 0.062), Vector3(0.125, 0.062, 0.038), Vector3(0.078, 0.038, 0.024)]
+const HAIRS: Array[Vector3] = [Vector3(0.016, 0.011, 0.009), Vector3(0.045, 0.026, 0.015), Vector3(0.10, 0.055, 0.028), Vector3(0.20, 0.075, 0.028),
+	Vector3(0.30, 0.19, 0.085), Vector3(0.42, 0.41, 0.39)]
+const TINTS: Array[Vector3] = [Vector3(1.0, 1.0, 1.0), Vector3(1.25, 0.95, 0.72), Vector3(0.72, 0.86, 1.15), Vector3(0.85, 1.05, 0.72),
+	Vector3(0.55, 0.55, 0.60), Vector3(1.45, 1.35, 1.20), Vector3(1.05, 0.72, 0.62)]
 const SPRING_FAR := 14.0 ## springs and foot IK rest beyond this distance from the camera
 
 @export var character := "ilo"
@@ -35,6 +42,7 @@ var foot_ik := true ## set false to keep feet as the clip has them; clips in AIR
 var hand_rate := 7.0 ## how fast hand_ik takes over, per second
 var wind := Vector3.ZERO ## world space, moves coat tails and scarf
 
+static var _born: Dictionary = {} ## how many of each townsperson so far, for vary()
 static var _mats: Dictionary = {} ## shared per character, so crowds batch
 
 var _model: Node3D
@@ -89,6 +97,9 @@ func _ready() -> void:
 		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	else:
 		_add_modifiers()
+	if info.hats > 0 or character == "warden":
+		_born[character] = int(_born.get(character, -1)) + 1
+		vary(_born[character])
 	var settings := get_node_or_null(^"/root/Settings")
 	if settings:
 		_boost(settings.get_v("patterns_boost"))
@@ -472,6 +483,7 @@ func _material(slot: String, far: bool) -> ShaderMaterial:
 			if slot == "cloth":
 				mat.set_shader_parameter("weave_tex", load(DIR + "weave.webp"))
 				mat.set_shader_parameter("far_model", far)
+				mat.set_shader_parameter("split_front", 1.0 if info.get("split", false) else 0.0)
 		"hair":
 			mat.shader = HAIR
 			mat.set_shader_parameter("hair_tex", load(DIR + "hair.webp"))
@@ -507,6 +519,51 @@ func _boost(on: bool) -> void:
 func _instance_param(n: StringName, v: Variant) -> void:
 	for m in _meshes:
 		m.set_instance_shader_parameter(n, v)
+
+
+## Make this one person among the many who share the model: height, build, skin,
+## hair, headgear, shawl, apron and the colour of what is not dyed. It costs no
+## draw calls: the shaders tint, and fold away what is not worn. Following numbers
+## differ in most of it, so nobody stands beside a twin.
+func vary(n: int) -> void:
+	var tall := _spread(n, 0.618034)
+	var broad := _spread(n, 0.754878)
+	var h := lerpf(0.94, 1.06, tall)
+	var w := h * lerpf(0.95, 1.08, broad)
+	if character == "warden":
+		h = lerpf(0.975, 1.035, tall)
+		w = h * lerpf(0.97, 1.05, broad)
+	_model.scale = Vector3(w, h, w)
+	var tone := Vector3(info.tone[0], info.tone[1], info.tone[2])
+	var near_tones := SKINS.filter(func(c: Vector3) -> bool: return c.x < tone.x * 1.9 and c.x > tone.x * 0.45)
+	var skin: Vector3 = near_tones[n * 2 % near_tones.size()] / tone
+	var old: bool = info.hair[0] > 0.3 # white hair stays white or grey
+	var hair: Vector3 = HAIRS[(n * 3 + n / 6) % (HAIRS.size() - 1)] / Vector3(info.hair[0], info.hair[1], info.hair[2])
+	if info.hair[0] < 0.025: # black hair varies little
+		hair = Vector3(1.0, 0.95, 0.9) * [1.0, 1.7, 0.7][n % 3]
+	if old:
+		hair = Vector3.ONE * [1.0, 0.45, 0.75, 1.25][n % 4]
+	var bits := 1 << 5
+	var hat: int = n % (int(info.hats) + 1) # the last is bare-headed
+	if character == "warden" or hat == int(info.hats):
+		bits |= 1 << 6 | 1 << 7
+	else:
+		bits |= 1 << (hat + 1)
+		if not (hat == 0 and info.scarf_on_head):
+			bits |= 1 << 7
+	if info.shawl and _spread(n, 0.569840) < 0.4:
+		bits |= 1 << 4
+	var tint := TINTS[(n * 4 + n / 7) % TINTS.size()]
+	if character == "warden":
+		tint = Vector3.ONE # a uniform
+	_instance_param(&"look_skin", Vector4(skin.x, skin.y, skin.z, bits))
+	_instance_param(&"look_hair", Vector4(hair.x, hair.y, hair.z, 1.0))
+	_instance_param(&"look_cloth", Vector4(tint.x, tint.y, tint.z, 1.0 if _spread(n, 0.324718) < 0.4 else 0.0))
+
+
+## Evenly spread over 0..1 for n = 0, 1, 2 ...
+static func _spread(n: int, step: float) -> float:
+	return fposmod(0.37 + n * step, 1.0)
 
 
 ## Colour the clothes. `soak` 0..1 climbs from the hem: 0 shows only `from`,
