@@ -15,8 +15,8 @@ BLACK = (0.022, 0.021, 0.023)
 
 BIG = [dict(head=2900, hands=1000, cloth=6900, hair=800, eyes=300), dict(head=800, hands=300, cloth=2300, hair=260, eyes=80),
        dict(head=150, hands=60, cloth=520, hair=70)]
-FOLK = [dict(head=1900, hands=640, cloth=3900, hair=420, eyes=160), dict(head=480, hands=150, cloth=1180, hair=130, eyes=60),
-        dict(head=110, hands=44, cloth=480, hair=60)]
+FOLK = [dict(head=1900, hands=640, cloth=3900, hair=640, eyes=160, option=1500), dict(head=480, hands=150, cloth=1180, hair=200, eyes=60, option=480),
+        dict(head=110, hands=44, cloth=480, hair=80, option=210)]
 
 
 def ilo():
@@ -195,8 +195,31 @@ def judge():
                       skin=_skin((0.255, 0.135, 0.085), 0.8, age=0.65, brow=(0.08, 0.075, 0.07), brow_full=0.8))
 
 
+STRAW, FELT, KNIT = (0.52, 0.38, 0.17), (0.075, 0.062, 0.052), (0.10, 0.095, 0.11)
+
+
+def _hats(f, o, *kinds):
+    """Things for the head, one of which (or none) a person wears; see CharacterVisual.vary."""
+    for i, k in enumerate(kinds):
+        o.option = i + 1
+        if k == "scarf":
+            o.scarf_on_head = i == 0
+            for q in H.headscarf(f, 3 + i):
+                o.add(q, "linen", CREAM, True, soft=True)
+        elif k == "flat":
+            for q in H.flat_cap(f):
+                o.add(q, "wool", (0.085, 0.075, 0.065))
+        elif k == "knit":
+            o.add(H.knit_cap(f), "wool", KNIT, soft=True)
+        else:
+            hat, band = H.brimmed_hat(f, *((0.085, 0.022, 0.018) if k == "straw" else (0.055, 0.040, 0.008)))
+            o.add(hat, "linen" if k == "straw" else "wool", STRAW if k == "straw" else FELT, soft=True)
+            o.add(band, "linen", (0.10, 0.06, 0.045) if k == "straw" else (0.02, 0.018, 0.018), soft=True)
+    o.option = 4
+
+
 def folk_a():
-    """Young market woman: dress, apron, headscarf."""
+    """Young market woman: dress and apron."""
     f = Figure("folk_a", 1.65, dict(gender=0, age=0.52, muscle=0.5, weight=0.52, race={"caucasian": 0.7, "african": 0.3}))
     o = Outfit(f, 51)
     hem = (0.17, f.neck_y)
@@ -205,16 +228,16 @@ def folk_a():
     o.skirt(CREAM, True, 0.17, flare=0.13, folds=20, depth=0.013, hem=hem)
     o.apron(o.last_skirt, (0.60, 0.54, 0.43), 0.85, 0.80, bib=m)
     o.belt((0.55, 0.49, 0.39), half=0.015, lift=0.007, buckle=None, fabric="linen")
-    for q in H.headscarf(f, 3):
-        o.add(q, "linen", CREAM, True, soft=True)
-    hm = H.shells(f, H.hairline(0.52, 0.42, 0.0, 0.0, -0.5), 0.005, (0, 0.4, 1), 2, 0.001, 10)
-    hm = H.clip(hm, 0.03 - np.abs(hm.v[:, 2] - f.head_c[2] + f.head_r[2] * 0.7))
+    _hats(f, o, "scarf", "straw")
+    o.shawl(m, (0.30, 0.25, 0.22))
+    hm = H.shells(f, H.hairline(0.60, 0.50, 0.10, 0.08, -0.62), 0.017, (0, 0.4, 1), 3, 0.004, 10)
+    hm = H.under_hat(f, H.join([hm, H.bun(f, f.head_c + np.array([0, -0.01, f.head_r[2] + 0.018]), 0.036)]))
     return f, o, dict(hair_color=(0.05, 0.028, 0.016), iris=[0.05, 0.03, 0.014], hair_mesh=hm, budget=FOLK, lashes=False,
                       skin=_skin((0.42, 0.245, 0.165), 1.1))
 
 
 def folk_b():
-    """Dock hand: work coat, trousers, flat cap."""
+    """Dock hand: work coat and trousers."""
     f = Figure("folk_b", 1.79, dict(gender=1, age=0.58, muscle=0.75, weight=0.60, race={"african": 0.8, "asian": 0.2}))
     o = Outfit(f, 61)
     hem = (0.74, f.neck_y)
@@ -231,10 +254,10 @@ def folk_b():
     o.add(c, "wool", CREAM, True, hem=hem)
     o.pocket(m, 0.08 * f.scale, f.waist_y + 0.22, 0.085, 0.09, CREAM, True, hem=hem)
     o.buttons(m, [0.012], np.linspace(f.waist_y + 0.02, yb, 2), (0.10, 0.07, 0.05), 0.010, "leather")
-    for q in H.flat_cap(f):
-        o.add(q, "wool", (0.085, 0.075, 0.065))
-    hm = H.shells(f, H.hairline(0.6, 0.5, 0.05, 0.05, -0.66), 0.004, (0, 1.0, 0.1), 2, 0.001, 14)
-    hm = H.clip(hm, f.eye[1] + 0.055 - hm.v[:, 1])
+    _hats(f, o, "flat", "knit", "felt")
+    o.scarf((0.30, 0.25, 0.22), tails=False, thick=0.014)
+    hm = H.shells(f, H.hairline(0.6, 0.5, 0.05, 0.05, -0.66), 0.005, (0, 1.0, 0.1), 2, 0.001, 14)
+    hm = H.under_hat(f, hm)
     return f, o, dict(hair_color=(0.018, 0.013, 0.010), iris=[0.03, 0.014, 0.007], hair_mesh=hm, budget=FOLK, lashes=False,
                       skin=_skin((0.115, 0.056, 0.034), 0.7, beard=0.35, beard_color=(0.012, 0.010, 0.010)))
 
@@ -256,7 +279,9 @@ def folk_c():
     c = T.collar(f, m, [(0.0, -0.01), (0.0, 0.018), (0.004, 0.032), (0.014, 0.021), (0.023, -0.005)], front=0.55, dy=0.002)
     o.add(c, "wool", CREAM, True, hem=hem)
     o.buttons(m, [0.012], np.linspace(f.waist_y - 0.01, yb - 0.01, 4), (0.22, 0.16, 0.10), 0.010, "leather")
-    hm = H.shells(f, H.hairline(1.30, 1.15, 0.45, 0.12, -0.62), 0.007, (0, 0.6, 0.8), 3, 0.003, 11)
+    _hats(f, o, "felt", "flat")
+    o.scarf((0.30, 0.25, 0.22), tails=False, thick=0.014)
+    hm = H.under_hat(f, H.shells(f, H.hairline(1.30, 1.15, 0.45, 0.12, -0.62), 0.007, (0, 0.6, 0.8), 3, 0.003, 11))
     return f, o, dict(hair_color=(0.50, 0.485, 0.46), iris=[0.07, 0.09, 0.08], hair_mesh=hm, budget=FOLK, lashes=False,
                       skin=_skin((0.54, 0.335, 0.250), 1.3, age=0.85, beard=0.6, beard_color=(0.42, 0.40, 0.38), brow=(0.34, 0.33, 0.31), brow_full=1.2))
 
@@ -275,13 +300,15 @@ def folk_d():
     o.buttons(m, [-0.028, 0.028], np.linspace(f.waist_y + 0.07, f.neck_y - 0.06, 5), BRASS, 0.008)
     o.belt((0.07, 0.042, 0.027), half=0.020)
     hm = H.shells(f, H.hairline(0.62, 0.52, 0.10, 0.08, -0.62), 0.010, (0, 0.9, 0.55), 3, 0.002, 14)
-    hm = H.join([hm, H.bun(f, f.head_c + np.array([0, f.head_r[1] * 0.95, f.head_r[2] * 0.55]), 0.042)])
+    hm = H.under_hat(f, H.join([hm, H.bun(f, f.head_c + np.array([0, f.head_r[1] * 0.95, f.head_r[2] * 0.55]), 0.042)]))
+    _hats(f, o, "scarf", "straw")
+    o.shawl(m, (0.30, 0.25, 0.22))
     return f, o, dict(hair_color=(0.016, 0.011, 0.009), iris=[0.028, 0.013, 0.006], hair_mesh=hm, budget=FOLK, lashes=False,
                       skin=_skin((0.088, 0.042, 0.026), 0.7))
 
 
 def folk_e():
-    """Stout grandmother: shawl collar, long skirt, headscarf."""
+    """Stout grandmother: long skirt and apron."""
     f = Figure("folk_e", 1.57, dict(gender=0, age=0.90, muscle=0.45, weight=0.80, race={"asian": 0.7, "caucasian": 0.3}))
     o = Outfit(f, 91)
     hem = (0.14, f.neck_y)
@@ -290,11 +317,10 @@ def folk_e():
     o.skirt(CREAM, True, 0.14, flare=0.10, folds=18, depth=0.013, hem=hem, fabric="wool")
     o.apron(o.last_skirt, (0.16, 0.135, 0.12), 1.0, 0.86)
     o.belt((0.15, 0.125, 0.11), half=0.016, lift=0.007, buckle=None, fabric="linen")
-    o.scarf((0.34, 0.27, 0.21), tails=False, thick=0.017)
-    for q in H.headscarf(f, 5):
-        o.add(q, "linen", CREAM, True, soft=True)
-    hm = H.shells(f, H.hairline(0.50, 0.42, 0.0, 0.0, -0.5), 0.004, (0, 0.4, 1), 2, 0.001, 10)
-    hm = H.clip(hm, 0.03 - np.abs(hm.v[:, 2] - f.head_c[2] + f.head_r[2] * 0.7))
+    _hats(f, o, "scarf", "straw")
+    o.shawl(m, (0.30, 0.25, 0.22))
+    hm = H.shells(f, H.hairline(0.60, 0.50, 0.12, 0.10, -0.62), 0.016, (0, 0.42, 1), 3, 0.004, 10)
+    hm = H.under_hat(f, H.join([hm, H.bun(f, f.head_c + np.array([0, 0.03, f.head_r[2] + 0.018]), 0.036)]))
     return f, o, dict(hair_color=(0.42, 0.41, 0.39), iris=[0.03, 0.016, 0.008], hair_mesh=hm, budget=FOLK, lashes=False,
                       skin=_skin((0.43, 0.255, 0.165), 1.2, age=0.95, brow=(0.22, 0.21, 0.20), brow_full=0.6))
 
@@ -317,6 +343,9 @@ def folk_f():
     o.add(c, "wool", CREAM, True, hem=hem)
     o.buttons(m, [0.012], np.linspace(f.waist_y + 0.02, yb, 2), (0.30, 0.22, 0.12), 0.009, "leather")
     hm = H.shells(f, H.hairline(0.56, 0.50, 0.10, 0.10, -0.66), lambda a, e: 0.007 + 0.016 * smoothstep(0.1, 1.0, e), (0.35, 0.9, -0.05), 4, 0.005, 9)
+    hm = H.under_hat(f, hm)
+    _hats(f, o, "flat", "felt", "knit")
+    o.scarf((0.30, 0.25, 0.22), tails=False, thick=0.014)
     return f, o, dict(hair_color=(0.020, 0.015, 0.012), iris=[0.028, 0.014, 0.007], hair_mesh=hm, budget=FOLK, lashes=False,
                       skin=_skin((0.50, 0.305, 0.195), 0.9, brow=(0.02, 0.014, 0.010)))
 
