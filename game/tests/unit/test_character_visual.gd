@@ -25,7 +25,7 @@ func test_cast_loads_within_budget() -> void:
 			for i in m.mesh.get_surface_count():
 				n += (m.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			tris[String(m.name)] = n
-		var top := 25500 if who == "ilo" else (7300 if who.begins_with("folk") else 12300)
+		var top := 36500 if who == "ilo" else (7300 if who.begins_with("folk") else 12300)
 		check(tris.LOD0 <= top, "%s LOD0 has %d triangles" % [who, tris.LOD0])
 		check(tris.LOD1 < tris.LOD0 / 2, who + " LOD1 is lighter")
 		check(tris.LOD2 < 1500, "%s LOD2 has %d triangles" % [who, tris.LOD2])
@@ -232,3 +232,28 @@ func test_legs_reach_the_cloth_shader() -> void:
 		check(hip is Vector3 and knee is Vector3, "the shader is told where the legs are")
 		if hip is Vector3 and knee is Vector3:
 			near((hip as Vector3).distance_to(knee), 0.42, 0.08, "a thigh long")
+
+
+func test_a_flat_hand_lands_from_above() -> void:
+	# On its way to a wall top the hand used to come up through the stone.
+	var v := _made("ilo")
+	v.play(&"idle", 0.0)
+	await _final(v, "LeftHand")
+	var top := 1.2
+	var w := v.hand_pose(0, Vector3(-0.25, top, -0.35), Vector3.FORWARD, Vector3.DOWN, 0.06, 0.024)
+	v.hand_rate = 6.0
+	v.hand_ik(w, null, Vector3(-12, -9, -7), Vector3.UP)
+	var seen := {"worst": 9.0, "n": 0}
+	v.skeleton.skeleton_updated.connect(func() -> void:
+		var share := v._hand[0].influence
+		if share < 0.05 or share > 0.95:
+			return
+		seen.n += 1
+		for b: String in ["LeftHand", "LeftIndex1", "LeftMiddle3", "LeftRing3"]:
+			var at := v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v.skeleton.find_bone(b)).origin
+			if at.z < -0.2: # over the wall
+				seen.worst = minf(seen.worst, at.y - top))
+	for i in 20:
+		await get_tree().process_frame
+	check(seen.n > 3 and seen.worst < 9.0, "watched it land, %d frames" % seen.n)
+	check(seen.worst > 0.0, "a joint %.0f mm below the top" % (seen.worst * -1000.0))

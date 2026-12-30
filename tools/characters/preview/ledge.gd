@@ -140,8 +140,8 @@ func _vault() -> void:
 		i.dir = F
 		i.run = true)
 	await bench.until(func() -> bool: return p.state == &"vault")
-	for k in 2:
-		await _watch(6, ["hands"])
+	for k in 6:
+		await _watch(3, ["hands"])
 		await _shoot(p, [[Vector3(-2.2, 0.6, -1.0), 0.3]])
 
 
@@ -186,6 +186,13 @@ func _watch(n: int, what: Array) -> void:
 		await get_tree().process_frame
 		var info := bench.player.pose_info
 		var u: float = info.progress
+		if OS.has_environment("TRACE"):
+			var vis := (bench.player.find_children("*", "PlayerVisual", true, false)[0] as PlayerVisual)
+			var v := vis.body as CharacterVisual
+			var line := "u %.2f sag %.2f w %.2f shoulder-target %.2f" % [u, vis._sag, v._hand[0].influence, (pose["LeftArm"] as Transform3D).origin.distance_to(v._hand_target[0].global_position)]
+			for b: String in ["ForeArm", "Hand", "Index1", "Index3", "Ring3"]:
+				line += "  %s %.0f" % [b, _gap((pose["Left" + b] as Transform3D).origin) * 1000.0]
+			print(line)
 		for side: String in ["Left", "Right"]:
 			# In timed moves only while the clip has that hand planted.
 			var planted := true

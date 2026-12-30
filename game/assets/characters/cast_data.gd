@@ -25,7 +25,7 @@ const CAST := {
 		"tris": {
 			"LOD0": 7018,
 			"LOD1": 2029,
-			"LOD2": 692
+			"LOD2": 693
 		}
 	},
 	"folk_b": {
@@ -51,7 +51,7 @@ const CAST := {
 		"tris": {
 			"LOD0": 7017,
 			"LOD1": 2028,
-			"LOD2": 693
+			"LOD2": 694
 		}
 	},
 	"folk_c": {
@@ -76,8 +76,8 @@ const CAST := {
 		"scarf": false,
 		"tris": {
 			"LOD0": 7017,
-			"LOD1": 2026,
-			"LOD2": 693
+			"LOD1": 2027,
+			"LOD2": 692
 		}
 	},
 	"folk_d": {
@@ -102,7 +102,7 @@ const CAST := {
 		"scarf": false,
 		"tris": {
 			"LOD0": 7018,
-			"LOD1": 2029,
+			"LOD1": 2028,
 			"LOD2": 692
 		}
 	},
@@ -153,9 +153,9 @@ const CAST := {
 		"chains": true,
 		"scarf": false,
 		"tris": {
-			"LOD0": 7017,
-			"LOD1": 2026,
-			"LOD2": 694
+			"LOD0": 7016,
+			"LOD1": 2025,
+			"LOD2": 693
 		}
 	},
 	"ilo": {
@@ -179,8 +179,8 @@ const CAST := {
 		"chains": true,
 		"scarf": true,
 		"tris": {
-			"LOD0": 24885,
-			"LOD1": 7319,
+			"LOD0": 34350,
+			"LOD1": 7318,
 			"LOD2": 1378
 		}
 	},
@@ -233,7 +233,7 @@ const CAST := {
 		"tris": {
 			"LOD0": 11896,
 			"LOD1": 3745,
-			"LOD2": 799
+			"LOD2": 800
 		}
 	},
 	"oda": {
@@ -258,8 +258,8 @@ const CAST := {
 		"scarf": true,
 		"tris": {
 			"LOD0": 11895,
-			"LOD1": 3747,
-			"LOD2": 800
+			"LOD1": 3748,
+			"LOD2": 799
 		}
 	},
 	"warden": {
@@ -283,7 +283,7 @@ const CAST := {
 		"chains": true,
 		"scarf": false,
 		"tris": {
-			"LOD0": 10716,
+			"LOD0": 10715,
 			"LOD1": 3467,
 			"Helmet": 1099,
 			"LOD2": 779

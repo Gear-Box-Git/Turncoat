@@ -34,8 +34,8 @@ void fragment() {
 	vec3 white = white_color * mix(vec3(1.0), vec3(0.93, 0.70, 0.64), 0.55 * smoothstep(0.65, 1.35, r) + 0.35 * vein);
 	vec3 c = mix(iris, white, smoothstep(R - 0.025, R + 0.03, ri));
 	// Lids and lashes shade the top of the ball and the corners.
-	float shade = smoothstep(0.80, -0.05, p.y * 1.948) * smoothstep(1.35, 0.75, r);
-	ALBEDO = c * mix(0.30, 1.0, shade);
+	float shade = smoothstep(0.56, -0.10, p.y * 1.948) * smoothstep(1.35, 0.75, r);
+	ALBEDO = c * mix(0.16, 1.0, shade);
 	ROUGHNESS = mix(0.06, 0.22, smoothstep(0.5, 0.8, r));
 	SPECULAR = 0.6;
 	CLEARCOAT = 1.0;
