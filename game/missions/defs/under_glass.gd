@@ -56,7 +56,7 @@ static func data() -> Dictionary:
 				"lines": [["Pim", "That hedge moved."], ["Ilo", "Hedges don't move."], ["Pim", "That's what it wants you to think."]]},
 			{"id": "view", "at": Vector3(40.0, 13.2, -87.0), "look": "", "reach": 1.4, "text": "Look over the gardens", "moment": true, "found": "The view from the green tower",
 				"lines": [["Ilo", "Somebody has cut that hedge into a goose."], ["Ilo", "Bernard gets everywhere."]]},
-			{"id": "hat", "at": Vector3(74.5, 0.95, -58.6), "look": "", "reach": 0.5, "text": "Try the hat on", "stand": Vector3(74.4, 0, -59.9), "from": "minutes", "moment": true, "found": "A hat with opinions",
+			{"id": "hat", "at": Vector3(74.5, 0.95, -58.6), "look": "", "reach": 0.5, "text": "Try the hat on", "stand": Vector3(74.4, 0, -59.9), "from": "hat", "moment": true, "found": "A hat with opinions",
 				"lines": [["Ilo", "Too big. It smells of sealing wax and being right."]]},
 			_label("label_a", 0, Vector3(40.0, 0.8, -28.4), Vector3(40.0, 0, -27.3)), _label("label_b", 0, Vector3(20.6, 0.9, -69.6)), _label("label_c", 0, Vector3(17.0, 0.8, -47.8)),
 			_label("label_a", 1, Vector3(72.0, 0.8, -20.2)), _label("label_b", 1, Vector3(86.0, 0.8, -30.4)), _label("label_c", 1, Vector3(86.0, 0.8, -47.8)),
@@ -93,7 +93,7 @@ static func data() -> Dictionary:
 			{"id": "home", "type": "deliver", "thing": "home", "title": "Home", "text": "Bring the minutes to Oda on the roof of the green house", "hint": "Oda"},
 		],
 		"routes": [
-			{"id": "door", "name": "By the garden door", "plain": false, "hint": "Yellow, then blue while it's wet: green", "gate": [{"at": "glasshouse_door", "r": 3.0, "weight": 40.0}, {"dye": G}],
+			{"id": "door", "name": "By the garden door", "plain": false, "hint": "Yellow, then blue while it's wet: green", "gate": [{"at": Vector3(74.0, 0, -55.0), "r": 2.2, "weight": 80.0}, {"dye": G}],
 				"bot": {"follow": [{"dye": G, "left": 80.0}, {"tail": "mordant"}], "listen": [{"dye": G, "left": 70.0}, {"to": "glasshouse_door"}, {"to": Vector3(74.0, 0, -61.6), "pace": "walk"}], "minutes": [{"use": "*", "pace": "walk"}]}},
 			{"id": "ribs", "name": "Along the roof", "plain": true, "hint": "Lie on the ridge, where a pane is open", "gate": [{"used": "pane"}],
 				"bot": {"follow": [{"to": Vector3(57.0, 6.4, -38.0), "by": "roof", "days": [0, 2]}, {"to": Vector3(38.0, 6.4, -53.0), "by": "roof", "days": [1]}, {"until": "half_way", "limit": 120.0}, {"to": Vector3(58.0, 6.4, -39.0), "by": "roof"}, {"until": "seated", "limit": 120.0}], 
