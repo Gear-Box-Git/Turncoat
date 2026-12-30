@@ -14,7 +14,9 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - The laundry hub, menus, HUD, settings and three save slots with backups.
 - Original score, sound and voices.
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
+- Walls, setts and flagstones at real scale up close, props that sit on the ground, and haze that parts near roofs from far.
 - Rain that streaks, rings in the puddles and shines; lantern pools at night; warm, dimmer rooms.
 - Cut sheets that billow down and drape over whoever is below.
+- Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.
 - Dye patterns that read in sun, shade and rain with any kind of colour blindness; "Bold patterns" makes them stronger on cloth and roofs.
 - Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.

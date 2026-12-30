@@ -3,6 +3,7 @@ extends RefCounted
 ## Collects kit pieces and turns them into one MultiMesh per piece and chunk.
 
 const SHADE_CHUNK := 48.0
+const CONTACT := 0.32 ## metres a contact shadow fades over
 const SHADE_TRIS := 900 ## heavier pieces keep their own shadow, with its levels of detail
 
 var chunk := 24.0
@@ -15,6 +16,7 @@ var _names: Array[StringName] = []
 var _index := {}
 var _bounds := {} ## Vector2i -> AABB
 var instances := 0
+var _contacts := {} ## Vector2i -> Rows of 7: position, place in the patch, half extents
 
 
 ## custom: linear paint colour in rgb and a seed in a, unless the piece says otherwise.
@@ -48,8 +50,43 @@ func put_lod(piece: StringName, xf: Transform3D, custom: Color, fit := Vector3.O
 		put(far, xf * Transform3D(Basis.from_scale(fit), Vector3.ZERO), custom)
 
 
+## A soft dark patch where something stands on the ground: half extents, centre at xf.
+func ground(xf: Transform3D, half: Vector2) -> void:
+	var c := Vector2i((Vector2(xf.origin.x, xf.origin.z) / SHADE_CHUNK).floor())
+	if not _contacts.has(c):
+		_contacts[c] = Rows.new()
+	var out := Vector2(half.x + CONTACT, half.y + CONTACT)
+	for q: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var p := xf * Vector3(q.x * out.x, 0.014, q.y * out.y)
+		(_contacts[c] as Rows).f.append_array([p.x, p.y, p.z, q.x * out.x, q.y * out.y, half.x, half.y])
+
+
+func _build_contacts(parent: Node3D) -> void:
+	for c: Vector2i in _contacts:
+		var f := (_contacts[c] as Rows).f
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in f.size() / 7:
+			var k := i * 7
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(f[k + 3], f[k + 4]))
+			st.set_uv2(Vector2(f[k + 5], f[k + 6]))
+			st.add_vertex(Vector3(f[k], f[k + 1], f[k + 2]))
+		for i in f.size() / 28:
+			for v: int in [0, 1, 2, 0, 2, 3]:
+				st.add_index(i * 4 + v)
+		st.set_material(CityMaterials.get_mat(&"contact"))
+		var mi := MeshInstance3D.new()
+		mi.name = "contact_%d_%d" % [c.x, c.y]
+		mi.mesh = st.commit()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 60.0
+		parent.add_child(mi)
+
+
 func build(parent: Node3D) -> void:
-	var shades := {} ## Vector2i -> SurfaceTool: the shadows of small things, one mesh for each large chunk
+	_build_contacts(parent)
+	var shades := {} ## Vector3i(x, z, leaves) -> SurfaceTool: the shadows of small things, merged by large chunk
 	for key: Vector3i in _lists:
 		var n := _names[key.z]
 		var mesh := CityKit.mesh(n)
@@ -76,19 +113,18 @@ func build(parent: Node3D) -> void:
 		elif n in [&"tiles_far", &"ridge_far", &"win_far_shut", &"win_far_bare"]:
 			mi.visibility_range_begin = CityKit.NEAR if chunk < 30.0 else 0.0
 		var shade: bool = r.shadow
-		# leaves of a potted plant may cast as whole cards; a tree or a vine keeps its own cut-out shadow
-		if shade and r.end > 0.0 and (mesh.get_surface_count() == 1 or r.end <= 55.0) and mesh.surface_get_array_index_len(0) <= SHADE_TRIS * 3:
+		if shade and mesh.get_surface_count() * mesh.surface_get_array_index_len(0) <= SHADE_TRIS * 3:
 			shade = false
 			_shade(shades, Vector2i((Vector2(c) * chunk / SHADE_CHUNK).floor()), mesh, buf)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		parent.add_child(mi)
-	for c: Vector2i in shades:
+	for c: Vector3i in shades:
 		var st: SurfaceTool = shades[c]
 		var mi := MeshInstance3D.new()
-		mi.name = "shade_%d_%d" % [c.x, c.y]
+		mi.name = "shade_%d_%d_%d" % [c.x, c.y, c.z]
 		mi.mesh = st.commit()
-		mi.material_override = _shade_mat()
+		mi.material_override = _shade_mat(c.z == 1)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		mi.visibility_range_end = 110.0
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -96,19 +132,20 @@ func build(parent: Node3D) -> void:
 
 
 static func _shade(shades: Dictionary, c: Vector2i, mesh: Mesh, f: PackedFloat32Array) -> void:
-	if not shades.has(c):
-		shades[c] = SurfaceTool.new()
-		(shades[c] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
 	var bare: ArrayMesh = _bare(mesh)
-	for i in range(0, f.size(), 16):
-		var at := Transform3D(Vector3(f[i], f[i + 4], f[i + 8]), Vector3(f[i + 1], f[i + 5], f[i + 9]),
-			Vector3(f[i + 2], f[i + 6], f[i + 10]), Vector3(f[i + 3], f[i + 7], f[i + 11]))
-		for k in bare.get_surface_count():
-			(shades[c] as SurfaceTool).append_from(bare, k, at)
+	for k in bare.get_surface_count():
+		var leaves := mesh.surface_get_material(k) == CityMaterials.get_mat(&"foliage")
+		var key := Vector3i(c.x, c.y, int(leaves))
+		if not shades.has(key):
+			shades[key] = SurfaceTool.new()
+			(shades[key] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(0, f.size(), 16):
+			(shades[key] as SurfaceTool).append_from(bare, k, Transform3D(Vector3(f[i], f[i + 4], f[i + 8]), Vector3(f[i + 1], f[i + 5], f[i + 9]),
+				Vector3(f[i + 2], f[i + 6], f[i + 10]), Vector3(f[i + 3], f[i + 7], f[i + 11])))
 
 
-static var _bares := {} ## Mesh -> ArrayMesh with nothing but positions
-static var _black: StandardMaterial3D
+static var _bares := {} ## Mesh -> ArrayMesh with nothing but positions, and uvs for leaves
+static var _black: Array[StandardMaterial3D] = []
 
 
 static func _bare(mesh: Mesh) -> ArrayMesh:
@@ -120,13 +157,21 @@ static func _bare(mesh: Mesh) -> ArrayMesh:
 			a.resize(Mesh.ARRAY_MAX)
 			a[Mesh.ARRAY_VERTEX] = from[Mesh.ARRAY_VERTEX]
 			a[Mesh.ARRAY_INDEX] = from[Mesh.ARRAY_INDEX]
+			if mesh.surface_get_material(k) == CityMaterials.get_mat(&"foliage"):
+				a[Mesh.ARRAY_TEX_UV] = from[Mesh.ARRAY_TEX_UV]
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		_bares[mesh] = m
 	return _bares[mesh]
 
 
-static func _shade_mat() -> StandardMaterial3D:
-	if _black == null:
-		_black = StandardMaterial3D.new()
-		_black.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return _black
+static func _shade_mat(leaves: bool) -> StandardMaterial3D:
+	if _black.is_empty():
+		for i in 2:
+			var m := StandardMaterial3D.new()
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			if i == 1:
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				m.alpha_scissor_threshold = 0.42
+				m.albedo_texture = load(CityMaterials.TEX + "foliage.png")
+			_black.append(m)
+	return _black[int(leaves)]

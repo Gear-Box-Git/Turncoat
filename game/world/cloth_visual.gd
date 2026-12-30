@@ -48,7 +48,7 @@ func setup(c: Cloth) -> void:
 	if c.kind == "awning":
 		mode = 2
 		len = Vector2(c.size.y, (c as Awning).sink).length()
-		_mi.transform = (c as Awning).canvas() * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.06, -len * 0.5))
+		_mi.transform = (c as Awning).canvas() * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.06, -len * 0.5)) # local -Y runs out over the street, +Z is up
 		_put(&"striped", (c as Awning).striped)
 	elif c.kind == "banner":
 		mode = 1
@@ -89,9 +89,12 @@ func push(world_pos: Vector3, velocity: Vector3) -> void:
 	var v := _mi.global_basis.inverse() * velocity
 	_part_at = Vector2(clampf(l.x / cloth.size.x + 0.5, 0.05, 0.95), clampf(-l.y / cloth.size.y, 0.15, 1.0))
 	var k := 0.055 if cloth.kind == "sheet" else 0.015
+	if cloth.kind == "awning": # a drum skin: it gives under feet and springs back
+		_swing_v.x = minf(_swing_v.x, clampf(v.z * 0.6, -4.0, 0.0)) # feet leaving again don't lift it
+		return
 	_swing_v.x = clampf(_swing_v.x + v.z * k * 4.0, -5.0, 5.0)
 	_swing_v.y = clampf(_swing_v.y + v.x * k, -2.0, 2.0)
-	_part = clampf(maxf(_part, absf(v.z) * 0.12 + absf(v.x) * 0.05), 0.0, 1.0) if cloth.kind != "awning" else clampf(absf(v.y) * 0.12, 0.0, 1.0)
+	_part = clampf(maxf(_part, absf(v.z) * 0.12 + absf(v.x) * 0.05), 0.0, 1.0)
 	if cloth.kind == "sheet" and _wake_sim():
 		_sim.poke(l, v, 0.42)
 
@@ -174,8 +177,8 @@ func drop() -> void:
 		create_tween().tween_method(func(v: Vector3) -> void: _put(&"rope", v), _rope, Vector3.ZERO, 0.4)
 		_mi.custom_aabb = AABB(Vector3(-cloth.size.x, _floor - 0.5, -cloth.size.y - 1.0), Vector3(cloth.size.x * 2, -_floor + 1.0, cloth.size.y * 2 + 2.0))
 	else:
-		var tw := create_tween()
-		tw.tween_property(_mi, ^"rotation:x", 0.12, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		var tw := create_tween() # the front edge lets go and the canvas swings down against the wall
+		tw.tween_property(_mi, ^"rotation:x", -0.12, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 
 ## What lies under the sheet, in its own space: street, crates, awnings.
@@ -218,12 +221,16 @@ func _process(dt: float) -> void:
 		_drip.emitting = cloth.wet and not _down
 	if _swing.length_squared() + _swing_v.length_squared() > 0.00001 or _part > 0.001:
 		var stiff := 9.0 if cloth.wet else 13.0
-		_swing_v += (-_swing * stiff - _swing_v * (1.1 if cloth.wet else 1.7)) * dt
+		var damp := 1.1 if cloth.wet else 1.7
+		if cloth.kind == "awning":
+			stiff = 170.0
+			damp = 7.0
+		_swing_v += (-_swing * stiff - _swing_v * damp) * dt
 		_swing += _swing_v * dt
 		_swing = _swing.clampf(-cloth.size.y * 0.6, cloth.size.y * 0.6)
 		_part = move_toward(_part, 0.0, dt * 0.9)
 		_put(&"swing", _swing)
-		_put(&"part", Vector3(_part_at.x, _part_at.y, _part * signf(_swing_v.x + _swing.x + 0.0001)))
+		_put(&"part", Vector3(_part_at.x, _part_at.y, 0.0) if cloth.kind == "awning" else Vector3(_part_at.x, _part_at.y, _part * signf(_swing_v.x + _swing.x + 0.0001)))
 	if _sim == null:
 		return
 	_calm += dt
