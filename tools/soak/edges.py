@@ -2,16 +2,19 @@
 """Rough handling from outside: leaving the game at any moment, killing it while
 it saves, two copies at once, a window pulled about, and a busy sound mixer.
 
-    python3 tools/soak/edges.py <godot> [quit|kill|two|window|mixer|mixer-unfixed]...
+    python3 tools/soak/edges.py <godot> [quit|kill|two|window|mixer|mixer-unfixed|close]...
 
 Takes about four minutes. Each game has an empty home of its own. `window` needs
 a display; with xvfb-run installed it brings its own. `mixer-unfixed` leaves the
 fix for the mixer crash out: about 1 run in 16 should then crash (on 4 cores).
+`close` opens and closes the game in a window 50 times, each from an empty shader
+cache and half of them while something loads; about 9 minutes without a graphics card.
 """
 import os
 import random
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -106,11 +109,49 @@ def two():
     print("two copies: saves", [t.count("SAVED") for t in texts], "held back", [t.count("REFUSED") for t in texts])
 
 
-def window():
-    cmd, env = game("soak", "--node=window_probe", home=TMP / "window")
+def shown(cmd):
+    """The same with a window, on a display of its own if there is none."""
     cmd = [c for c in cmd if c != "--headless"]
     if not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
         cmd = ["xvfb-run", "-a", "-s", "-screen 0 1280x720x24"] + cmd
+    return cmd
+
+
+def close_once(case):
+    i, where, frame = case
+    home = TMP / f"close{i}"
+    cmd, env = game("quitter", where, frame, home=home)
+    env["MESA_SHADER_CACHE_DISABLE"] = "true"
+    cmd[2:2] = ["--resolution", "320x180"]
+    t0 = time.time()
+    p = subprocess.Popen(shown(cmd), env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    try:
+        out = p.communicate(timeout=240)[0]
+        why = "" if p.returncode == 0 and "LEAVING" in out else f"code {p.returncode}: {out[-200:]}"
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)
+        out = p.communicate()[0]
+        why = "froze while closing" if "LEAVING" in out else "too slow to get there"
+    shutil.rmtree(home, ignore_errors=True)
+    return case, why, time.time() - t0, re.findall(r"^Vulkan .*|^OpenGL .*", out, re.M)
+
+
+def close(times=50):
+    """Odd ones leave while the laundry or a job is loading, even ones once a screen is up."""
+    cases = [(i, *(random.choice([("hub", random.randint(0, 4)), ("play", random.randint(0, 6))]) if i % 2 else
+                   random.choice([("title", random.randint(1, 60)), ("hub", random.randint(15, 60))]))) for i in range(times)]
+    with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as ex:
+        done = list(ex.map(close_once, cases))
+    for (_, where, frame), why, _, _ in done:
+        if why:
+            bad.append(f"closing {where} at frame {frame}: {why}")
+    took = sorted(d[2] for d in done)
+    print(f"closed cleanly {sum(not d[1] for d in done)} of {times} times, half while loading, {took[len(took) // 2]:.0f} s each; {done[0][3][:1]}")
+
+
+def window():
+    cmd, env = game("soak", "--node=window_probe", home=TMP / "window")
+    cmd = shown(cmd)
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=300)
     lines = re.findall(r"^(?:ok|FAIL)  .*", r.stdout, re.M)
     bad.extend(x for x in lines if x.startswith("FAIL"))
@@ -135,8 +176,9 @@ def mixer(fixed=True, runs=48):
 
 
 if __name__ == "__main__":
+    random.seed(7) # the same moments every time
     for what in sys.argv[2:] or ["quit", "kill", "two", "window", "mixer"]:
-        {"quit": quits, "kill": kills, "two": two, "window": window, "mixer": mixer, "mixer-unfixed": lambda: mixer(False)}[what]()
+        {"quit": quits, "kill": kills, "two": two, "window": window, "mixer": mixer, "mixer-unfixed": lambda: mixer(False), "close": close}[what]()
     for b in bad:
         print("BAD", b)
     sys.exit(1 if bad else 0)
