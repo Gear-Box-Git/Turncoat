@@ -1,0 +1,39 @@
+TURNCOAT {version}
+Your coat takes the colour of any wet cloth you run through.
+
+
+TO START
+
+Windows   Unpack the whole folder, then open Turncoat.exe. If Windows says it
+          protected your PC, choose More info, then Run anyway. The game is
+          not signed with a paid certificate.
+
+macOS     Unpack, move Turncoat to Applications and open it once. macOS will
+          refuse, because the game is not notarised by Apple. Then go to
+          System Settings, Privacy & Security, and choose Open Anyway.
+
+Linux     Unpack, then run ./Turncoat.x86_64
+
+Keep Turncoat.pck next to the game on Windows and Linux: it holds the city.
+
+
+YOU NEED
+
+A 64-bit PC or Mac and a graphics card with Vulkan, Direct3D 12 or Metal.
+A gamepad is optional. Every control can be changed in Settings.
+
+
+YOUR SAVES
+
+Windows   %APPDATA%\Turncoat
+macOS     ~/Library/Application Support/Turncoat
+Linux     ~/.local/share/Turncoat
+
+Deleting the game leaves your saves. The game does not use the network.
+
+
+HELP AND SOURCE
+
+https://github.com/gear-box-git/turncoat
+Report a problem under Issues. Attach logs/godot.log from the save folder.
+Licences and credits are in the licences folder.

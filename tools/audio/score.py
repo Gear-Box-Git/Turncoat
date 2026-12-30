@@ -96,13 +96,14 @@ class Hand:
 
 
 class Song:
-    def __init__(self, name, bpm, beats, chords, room, loop=True, swing=0.0, tail=0.0, skins=None):
+    def __init__(self, name, bpm, beats, chords, room, loop=True, swing=0.0, tail=0.0, skins=None, tone=None):
         """bpm counts the notated beat. chords: one string per bar; 'Dm G' splits the bar.
-        skins: drum tuning in Hz by pattern letter, so the drums sit in the key."""
+        skins: drum tuning in Hz by pattern letter, so the drums sit in the key.
+        tone: EQ for the whole track, given to every stem alike: (Hz, octaves, dB) bells and (Hz, dB) high shelves."""
         self.name, self.beat, self.beats, self.room = name, 60.0 / bpm, beats, room
         self.chords = [c.strip().split() for c in chords.strip().strip("|").split("|")]
         self.bars, self.loop, self.swing = len(self.chords), loop, swing
-        self.skins = skins or {}
+        self.skins, self.tone = skins or {}, tone or []
         self.sec = self.bars * beats * self.beat + tail
 
     def r(self, *key):
@@ -360,8 +361,8 @@ class Song:
         x = cv.mix(room or self.room, amount)
         def curve(f):
             g = 1 / np.sqrt(1 + (32 / np.maximum(f, 1)) ** 6) * peak(f, 300, .7, -1.2) * db(6.0 / (1 + (4500 / np.maximum(f, 1)) ** 2))
-            for e in eq or []:
-                g = g * peak(f, *e)
+            for e in [*self.tone, *(eq or [])]:
+                g = g * (db(e[1] / (1 + (e[0] / np.maximum(f, 1)) ** 2)) if len(e) == 2 else peak(f, *e))
             return g
         x = loop_filter(x, curve) if cv.loop else shape(x, curve)
         for _ in range(3):  # limiting costs a little loudness, so close in on the target
@@ -373,6 +374,9 @@ class Song:
             x = y
         return y
 
+
+# A chase is heard by its edge: less weight under 100 Hz, where drums and bass pile up, more bite.
+CHASE_EQ = [(60, .7, -5), (250, .8, -1.5), (2600, 1.2, 5)]
 
 # Ilo's theme: a leap (the jump), a sly half-step (the coat turning), then the same leap a third
 # higher, higher again, and a sidelong walk home. D minor with a raised fourth.

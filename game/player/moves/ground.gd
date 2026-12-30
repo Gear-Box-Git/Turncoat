@@ -150,7 +150,7 @@ func _obstacle(pressed: bool) -> bool:
 				p.use_jump()
 				return true
 	var h := p.probe.ray(at + UP * 0.9, at + UP * 0.9 + dir * (T.RADIUS + 0.12 + s * 0.05))
-	if h.is_empty() or h.normal == Vector3.ZERO or absf(h.normal.y) > 0.25 or h.normal.dot(dir) > -0.75:
+	if h.is_empty() or h.normal == Vector3.ZERO or absf(h.normal.y) > 0.25 or h.normal.dot(dir) > -T.WALL_FACE:
 		return false
 	# Too high to step on: only run up when there is something to catch, or on a press.
 	var lip := p.probe.ledge(at, dir, T.REACH_UP, T.RUNUP_RISE + T.REACH_UP, 0.4)

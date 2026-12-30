@@ -214,3 +214,38 @@ func test_falls_faster_than_it_rises() -> void:
 	var down := await b.until(func() -> bool: return p.is_on_floor())
 	near(top, 0.85, 0.06, "standing jump height")
 	check(down < up - 2, "rise %d ticks, fall %d" % [up, down])
+
+
+## Nobody meets a wall quite square: high ones forgive as much as low ones.
+func test_walls_are_climbed_at_a_slant() -> void:
+	for h: float in [1.6, 2.6, 3.6]:
+		for deg: float in [0.0, 30.0, 45.0]:
+			var b := _bench()
+			b.floor_at()
+			b.box(Vector3(-25, 0, -10), Vector3(50, h, 10))
+			var p := b.spawn(Vector3(0, 0.05, 4))
+			var d := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(deg))
+			b.drive(func(i: PlayerIntent, _p: Player, _dt: float) -> void:
+				i.dir = d
+				i.run = true)
+			var t := await b.until(func() -> bool: return p.global_position.y > h - 0.05 and p.state == &"ground", 150)
+			check(t > 0, "%.1f m at %.0f degrees" % [h, deg])
+			b.queue_free()
+			await get_tree().process_frame
+
+
+## Running along a wall, leaning into it a little, is still running.
+func test_brushing_a_wall_does_not_climb_it() -> void:
+	var b := _bench()
+	b.floor_at()
+	b.box(Vector3(-40, 0, -10), Vector3(80, 3.0, 10))
+	var p := b.spawn(Vector3(0, 0.05, 1))
+	var d := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(60))
+	var seen := {}
+	b.drive(func(i: PlayerIntent, _p: Player, _dt: float) -> void:
+		i.dir = d
+		i.run = true
+		seen[p.state] = true)
+	await b.ticks(100)
+	check(not seen.has(&"wallrun"), "states: %s" % [seen.keys()])
+	check(p.speed() > 5.0, "and keeps moving: %.1f" % p.speed())

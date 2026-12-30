@@ -75,4 +75,6 @@ static func rule(n: StringName) -> Dictionary:
 			return {"end": 65.0, "shadow": true}
 		&"grass", &"lavender", &"fern", &"letter", &"shard_0", &"shard_1", &"shard_2", &"flower_box", &"fish_crate", &"rope_coil", &"sack", &"lantern":
 			return {"end": 42.0, "shadow": false}
+		&"door_a", &"door_b": # set into the wall, which casts for them
+			return {"end": 55.0, "shadow": false}
 	return {"end": 55.0, "shadow": true}

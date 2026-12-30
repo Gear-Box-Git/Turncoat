@@ -1,0 +1,141 @@
+name: Release
+# Every run builds all three downloads and plays each one on its own system.
+# Only a version tag goes on to publish.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/release/**
+      - game/export_presets.cfg
+      - game/project.godot
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # The repository uses SHA-256 objects, which actions/checkout@v4 cannot fetch.
+      - name: Check out
+        run: |
+          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+      - name: Check that this tag may be released
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/release/notes.py "$GITHUB_REF_NAME"
+          sha=$(git rev-parse HEAD)
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&branch=main&event=push&status=success" --jq .total_count)
+          if [ "$n" = 0 ]; then
+            echo "::error::The tests have not passed on main for $sha. Wait for CI there, then re-run this."
+            exit 1
+          fi
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-export-${{ hashFiles('tools/release/get_godot.py') }}
+      - name: Get Godot
+        run: python3 tools/release/get_godot.py ~/godot
+      - name: Build
+        run: |
+          version=()
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version=(--version "$GITHUB_REF_NAME"); fi
+          GODOT_BIN=~/godot/godot python3 tools/release/build.py "${version[@]}"
+      - name: Pack the clean-install test
+        run: cp tools/release/smoke.py tools/release/smoke_probe.gd dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turncoat-builds
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7
+
+  clean-install:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, args: --picture }
+          - { os: windows-2025 }
+          - { os: macos-15 }
+          - { os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Nothing is checked out: this machine only ever sees the download.
+      - uses: actions/download-artifact@v4
+        with:
+          name: turncoat-builds
+          path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Software graphics
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y mesa-vulkan-drivers xvfb > /dev/null
+      - name: Install and play
+        run: |
+          run=()
+          if [ "$RUNNER_OS" = Linux ]; then run=(xvfb-run -a -s "-screen 0 1280x720x24"); fi
+          "${run[@]}" python dist/smoke.py dist --keep report ${{ matrix.args }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ matrix.os }}
+          path: report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: clean-install
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check out
+        run: |
+          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
+      - uses: actions/download-artifact@v4
+        with:
+          name: turncoat-builds
+          path: dist
+      - name: Publish what was tested
+        run: |
+          python3 tools/release/notes.py "$GITHUB_REF_NAME" > notes.md
+          pre=()
+          case "$GITHUB_REF_NAME" in *-*) pre=(--prerelease) ;; esac
+          # A draft first: nobody sees the release until its files are proven whole.
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Turncoat ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md "${pre[@]}" dist/Turncoat-* dist/SHA256SUMS.txt
+          mkdir back
+          gh release download "$GITHUB_REF_NAME" --dir back
+          (cd back && sha256sum -c SHA256SUMS.txt)
+          cmp dist/SHA256SUMS.txt back/SHA256SUMS.txt
+          gh release edit "$GITHUB_REF_NAME" --draft=false

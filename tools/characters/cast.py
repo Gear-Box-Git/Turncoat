@@ -44,13 +44,13 @@ def ilo():
         q.uv2 = q.uv * [0.08, 1]
         o.add(q, "leather", (0.12, 0.07, 0.04))
     o.scarf(CREAM)
-    line = H.hairline(0.66, 0.60, 0.10, 0.12, -0.72)
-    thick = lambda a, e: 0.014 + 0.014 * smoothstep(-0.4, 0.9, e)
+    line = H.hairline(0.62, 0.56, 0.08, -0.08, -0.72)
+    thick = lambda a, e: 0.014 + 0.018 * smoothstep(-0.5, 0.8, e)
     look = dict(
-        size=2048, scarf=True, hair_color=(0.035, 0.022, 0.014), iris=[0.040, 0.017, 0.007],
-        skin=dict(tone=(0.150, 0.070, 0.039), lips=(0.19, 0.075, 0.06), brow=(0.012, 0.008, 0.006), blush=0.7, brow_full=1.15, beard=0.10),
-        hair_mesh=H.shells(f, line, thick, layers=2, lump=0.006, across=14),
-        curl_mesh=H.curls(f, line, lambda a, e: thick(a, e) + 0.018, 760, 0.036),
+        size=2048, scarf=True, hair_color=(0.050, 0.030, 0.019), iris=[0.030, 0.013, 0.006],
+        skin=dict(tone=(0.170, 0.078, 0.043), lips=(0.185, 0.078, 0.062), brow=(0.010, 0.006, 0.004), blush=0.7, brow_full=1.5, beard=0.05),
+        hair_mesh=H.afro(f, line, thick),
+        curl_mesh=H.curls(f, line, 0.013, 760, 0.030, spread=0.7, start=thick, wobble=0.05, ear=(-0.002, 0.024)),
         budget=[dict(head=6400, hands=3000, cloth=10500, hair=1500, curls=3040, eyes=504),
                 dict(head=1600, hands=700, cloth=3600, hair=500, curls=800, eyes=120),
                 dict(head=260, hands=100, cloth=900, hair=120)])

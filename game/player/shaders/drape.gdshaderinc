@@ -1,0 +1,79 @@
+// Keeps falling cloth (coat tails, skirts, aprons) outside the legs. The bones
+// carry the swing; this lays the cloth over whatever thigh or calf would still
+// come through it. All positions are in the space of the skinned mesh.
+//
+// COLOR.a says which way a point of the cloth faces round the hips, as a turn
+// from the front (0.45 is the front, 0..0.9 one turn); 1 is not falling cloth.
+// COLOR.b is how free it is, 0 under the belt.
+
+instance uniform vec3 leg_hip_l : instance_index(7) = vec3(0.0);
+instance uniform vec3 leg_knee_l : instance_index(8) = vec3(0.0);
+instance uniform vec3 leg_foot_l : instance_index(9) = vec3(0.0);
+instance uniform vec3 leg_hip_r : instance_index(10) = vec3(0.0);
+instance uniform vec3 leg_knee_r : instance_index(11) = vec3(0.0);
+instance uniform vec3 leg_foot_r : instance_index(12) = vec3(0.0);
+
+// Measured from the trousers of the cast, with a little room for flat triangles.
+const vec2 THIGH = vec2(0.116, 0.024);
+const vec2 KNEE = vec2(0.100, 0.010);
+const vec2 CALF = vec2(0.104, -0.018);
+const vec2 ANKLE = vec2(0.096, -0.010);
+
+// Push p out of the limb a-b, towards the side of it that the cloth hangs on.
+// ra, rb: radius at each end, and how far the flesh sits in front of the bone.
+void drape_over(inout vec3 p, inout vec3 n, vec3 a, vec3 b, vec2 ra, vec2 rb, vec3 out_rest, float free, float inner) {
+	vec3 e = b - a;
+	float len = length(e);
+	if (len < 0.01) {
+		return;
+	}
+	vec3 ax = e / len;
+	// The turn that takes a hanging limb (0, -1, 0) to this one takes the outward side along.
+	vec3 c = cross(vec3(0.0, -1.0, 0.0), ax);
+	vec3 o = out_rest + cross(c, out_rest) + cross(c, cross(c, out_rest)) / max(1.0 - ax.y, 0.05);
+	vec3 z = vec3(0.0, 0.0, -1.0);
+	vec3 front = z + cross(c, z) + cross(c, cross(c, z)) / max(1.0 - ax.y, 0.05);
+	float s = clamp(dot(p - a, ax) / len, 0.0, 1.0);
+	float r = mix(ra.x, rb.x, s) - inner;
+	vec3 d = p - (a + e * s + front * mix(ra.y, rb.y, s));
+	float along = dot(d, o);
+	float aside = length(d - along * o);
+	// Over the limb it follows the round, beside it it falls away like a tent.
+	float want = aside < r * 0.7071 ? sqrt(r * r - aside * aside) : r * 1.4142 - aside;
+	float push = clamp(want - along, 0.0, 0.45) * free;
+	p += o * push;
+	vec3 round_n = d + o * push;
+	round_n = normalize(round_n - ax * dot(round_n, ax) + o * 0.02);
+	n = normalize(mix(n, inner > 0.0 ? -round_n : round_n, clamp(push * 14.0, 0.0, 0.75)));
+}
+
+void drape(inout vec3 p, inout vec3 n, vec4 color) {
+	if (color.a > 0.95 || color.b < 0.004) {
+		return;
+	}
+	float turn = (color.a / 0.9 - 0.5) * TAU;
+	vec3 o = vec3(sin(turn), 0.0, -cos(turn));
+	// The lining is a second layer just inside; keep it there.
+	float inner = dot(n, o) < 0.0 ? 0.006 : 0.0;
+	// The calf runs on into the boot, which kicks up under the tails.
+	vec3 boot_l = leg_foot_l + (leg_foot_l - leg_knee_l) * 0.4;
+	vec3 boot_r = leg_foot_r + (leg_foot_r - leg_knee_r) * 0.4;
+	// Cloth in front of a bent knee falls from the knee, clear of the calf; cloth
+	// behind a raised thigh hangs from the hip, clear of the thigh.
+	float ahead = clamp(-o.z * 1.6, 0.0, 1.0);
+	float behind = clamp(o.z * 1.6, 0.0, 1.0);
+	vec3 up_l = normalize(leg_knee_l - leg_hip_l + vec3(0.0, -1e-4, 0.0));
+	vec3 up_r = normalize(leg_knee_r - leg_hip_r + vec3(0.0, -1e-4, 0.0));
+	float bend_l = 1.0 - dot(up_l, normalize(leg_foot_l - leg_knee_l + vec3(0.0, -1e-4, 0.0)));
+	float bend_r = 1.0 - dot(up_r, normalize(leg_foot_r - leg_knee_r + vec3(0.0, -1e-4, 0.0)));
+	float thigh_l = color.b * (1.0 - behind * smoothstep(0.2, 0.7, -up_l.z));
+	float thigh_r = color.b * (1.0 - behind * smoothstep(0.2, 0.7, -up_r.z));
+	float calf_l = color.b * (1.0 - ahead * smoothstep(0.05, 0.35, bend_l));
+	float calf_r = color.b * (1.0 - ahead * smoothstep(0.05, 0.35, bend_r));
+	for (int k = 0; k < 2; k++) {
+		drape_over(p, n, leg_knee_l, boot_l, CALF, ANKLE, o, calf_l, inner);
+		drape_over(p, n, leg_knee_r, boot_r, CALF, ANKLE, o, calf_r, inner);
+		drape_over(p, n, leg_hip_l, leg_knee_l, THIGH, KNEE, o, thigh_l, inner);
+		drape_over(p, n, leg_hip_r, leg_knee_r, THIGH, KNEE, o, thigh_r, inner);
+	}
+}

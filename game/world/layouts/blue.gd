@@ -1,6 +1,6 @@
 extends RefCounted
-## The harbour. Warehouses and net lofts stepping down to the quay, two ships
-## alongside the piers, cranes and masts to climb. x -92..-4, z -92..-4; waves.
+## The harbour. Warehouses and net lofts stepping down to the quay, ships and a
+## dyers' barge alongside the piers, cranes and masts to climb, the light and its mole. x -92..-4, z -92..-4; waves.
 
 const Y := Dye.YELLOW
 const R := Dye.RED
@@ -15,12 +15,38 @@ const DAILY := [0, 1, 2]
 static func data() -> Dictionary:
 	var k := LayoutKit.new(Quarter.BLUE)
 	_houses(k)
+	k.d.boxes = []
+	k.d.ramps = []
 	_harbour(k)
+	_light(k)
+	_mole(k)
+	_boats(k)
+	_quay_gear(k)
 	_overhead(k)
 	_cloth(k)
 	_street_level(k)
 	_people(k)
+	_day(k, 0, _fish_day)
+	_day(k, 1, _net_day)
+	_day(k, 2, _cargo_day)
 	return k.d
+
+
+static func _box(k: LayoutKit, at: Vector3, size: Vector3, layer: int, tint: String, surface: StringName = &"wood", yaw := 0.0) -> void:
+	k.d.boxes.append({"at": at, "size": size, "layer": layer, "tint": Color(tint), "surface": surface, "basis": Basis(Vector3.UP, deg_to_rad(yaw))})
+
+
+## What one washing day adds: the lists `fill` writes into a kit that knows the same houses.
+static func _day(k: LayoutKit, index: int, fill: Callable) -> void:
+	var v := LayoutKit.new(k.q)
+	v.by_id = k.by_id
+	v.d.boxes = []
+	fill.call(v)
+	var out := {}
+	for key: String in v.d:
+		if v.d[key] is Array and not (v.d[key] as Array).is_empty():
+			out[key] = v.d[key]
+	k.d.variants[index] = out
 
 
 static func _houses(k: LayoutKit) -> void:
@@ -62,7 +88,7 @@ static func _harbour(k: LayoutKit) -> void:
 	k.prop("ship", -79.5, -24.2, -0.4, 90.0)
 	k.prop("ship", -80.5, -51.2, -0.4, -90.0)
 	k.prop("ship", -78.5, -69.8, -0.4, 90.0)
-	for e: Array in [[-71, -31.5, 80], [-73, -37.0, 95], [-71.2, -58, 170], [-74.5, -80, 70], [-72.0, -84.5, 100], [-71.5, -12.0, 90]]:
+	for e: Array in [[-71, -31.5, 80], [-73, -35.4, 95], [-71.2, -58, 170], [-74.5, -80, 70], [-72.0, -84.5, 100], [-71.5, -12.0, 90]]:
 		k.prop("rowboat", e[0], e[1], -1.15, e[2])
 	k.prop("crane", -65.2, -33.0, 0.0, -90.0)
 	k.prop("crane", -65.2, -61.0, 0.0, -90.0)
@@ -71,6 +97,92 @@ static func _harbour(k: LayoutKit) -> void:
 	k.prop("mast", -64.8, -80.0)
 	for z: float in [-8.0, -16.5, -23.5, -40.0, -52.5, -56.5, -67.0, -78.5]:
 		k.prop("bollard", -67.2, z)
+
+
+## The lantern room of the harbour light: an open gallery on four posts, the
+## lamp above it under a stepped blue cap. The middle stays free to stand in.
+static func _light(k: LayoutKit) -> void:
+	var c := Vector3(-62.9, CityBuilding.height(k.by_id["light"]), -88.9)
+	for x: float in [-1.75, 1.75]:
+		for z: float in [-1.75, 1.75]:
+			_box(k, c + Vector3(x, 1.3, z), Vector3(0.36, 2.6, 0.36), CityShell.STONE, "e8e4d8", &"stone")
+	_box(k, c + Vector3(0, 2.72, 0), Vector3(4.5, 0.24, 4.5), CityShell.STONE, "e8e4d8", &"stone")
+	_box(k, c + Vector3(0, 3.0, 0), Vector3(2.7, 0.32, 2.7), CityShell.STONE, "d8d6cc", &"stone")
+	_box(k, c + Vector3(0, 4.0, 0), Vector3(1.3, 1.5, 1.3), CityShell.LAMP, "fff0c8", &"metal")
+	for x: float in [-1.05, 1.05]:
+		for z: float in [-1.05, 1.05]:
+			_box(k, c + Vector3(x, 4.0, z), Vector3(0.12, 1.7, 0.12), CityShell.IRON, "50606c", &"metal")
+	for e: Array in [[4.97, 3.0, 0.24], [5.24, 2.3, 0.3], [5.56, 1.5, 0.34], [5.88, 0.7, 0.3]]:
+		_box(k, c + Vector3(0, e[0], 0), Vector3(e[1], e[2], e[1]), CityShell.PAINT, "2c5fa6", &"metal")
+	_box(k, c + Vector3(0, 6.7, 0), Vector3(0.1, 1.4, 0.1), CityShell.BRASS, "e8c060", &"metal")
+	_box(k, c + Vector3(0.25, 7.2, 0), Vector3(0.9, 0.28, 0.05), CityShell.BRASS, "e8c060", &"metal", 35.0)
+
+
+## The mole that shelters the harbour, with a beacon at its end.
+static func _mole(k: LayoutKit) -> void:
+	_box(k, Vector3(-79.0, -1.6, -91.4), Vector3(22.4, 3.7, 2.8), CityShell.FLAGS, "c4c4ba", &"stone")
+	_box(k, Vector3(-79.0, 0.5, -92.6), Vector3(22.4, 0.7, 0.45), CityShell.STONE, "dcd8cc", &"stone")
+	var r := RandomNumberGenerator.new()
+	r.seed = 11
+	for i in 26: # loose rock along the foot
+		var side := 1.0 if i % 3 != 0 else -1.0
+		_box(k, Vector3(-69.6 - i * 0.82, -1.5 + r.randf_range(-0.15, 0.2), -91.4 + side * r.randf_range(1.7, 2.3)), Vector3(r.randf_range(0.8, 1.5), 0.9, r.randf_range(0.8, 1.3)),
+			CityShell.STONE, ["b4b2a8", "a4a49c", "c2beb0"][i % 3], &"stone", r.randf() * 90.0)
+	# the quay runs on north past the edge of the map
+	_box(k, Vector3(-63.0, -1.55, -396.0), Vector3(10.0, 3.0, 600.0), CityShell.FLAGS, "d8d6d0", &"stone")
+	var b := Vector3(-88.8, 0.25, -91.6)
+	_box(k, b + Vector3(0, 0.4, 0), Vector3(1.9, 0.8, 1.9), CityShell.STONE, "e0dccf", &"stone")
+	_box(k, b + Vector3(0, 1.9, 0), Vector3(1.1, 2.2, 1.1), CityShell.PLASTER, "e8e4d8", &"stone")
+	_box(k, b + Vector3(0, 3.1, 0), Vector3(1.5, 0.2, 1.5), CityShell.STONE, "e0dccf", &"stone")
+	_box(k, b + Vector3(0, 3.55, 0), Vector3(0.6, 0.7, 0.6), CityShell.LAMP, "fff0c8", &"metal")
+	_box(k, b + Vector3(0, 4.0, 0), Vector3(1.0, 0.2, 1.0), CityShell.PAINT, "2c5fa6", &"metal")
+	k.marker("mole_end", Vector3(-86.6, 0.25, -91.0), PI * 0.5)
+	for x: float in [-72.0, -80.0]:
+		k.prop("bollard", x, -90.4, 0.25)
+
+
+## The dyers' barge, a sailors' wash line on the near ship, and ships at anchor.
+static func _boats(k: LayoutKit) -> void:
+	var m := Vector3(-75.0, -0.6, -40.6) # middle of the deck
+	_box(k, m + Vector3(0, -0.7, 0), Vector3(11.0, 1.4, 4.4), CityShell.PLANK, "8a7460")
+	for z: float in [-2.16, 2.16]:
+		_box(k, m + Vector3(0, 0.02, z), Vector3(11.3, 0.34, 0.16), CityShell.PAINT, "2c5fa6")
+	_box(k, m + Vector3(-5.6, 0.02, 0), Vector3(0.16, 0.34, 4.4), CityShell.PAINT, "2c5fa6")
+	k.d.ramps.append({"a": Vector3(-67.7, 0.08, -40.6), "b": Vector3(-70.4, -0.58, -40.6), "w": 1.3})
+	for x: float in [-79.4, -72.2]:
+		k.prop("pole", x, -39.6, m.y, 0.0, {"h": 3.1, "solid": true})
+	k.line(Vector3(-79.4, 2.25, -39.6), Vector3(-72.2, 2.25, -39.6), [[B, DAILY], [B], [Y, [1]]], {"w": 2.1, "h": 2.1})
+	k.prop("vat", -78.6, -41.7, m.y, 0.0, {"dye": B})
+	k.prop("vat", -76.4, -41.7, m.y, 0.0, {"dye": B})
+	k.prop("basket_cloth", -74.8, -41.8, m.y)
+	k.prop("rope_coil", -71.0, -42.0, m.y)
+	k.marker("barge", Vector3(-73.4, -0.6, -41.0), PI * 0.5)
+	# washing between the masts of the ship nearest the square
+	for x: float in [-81.9, -76.7]:
+		k.d.spars.append({"a": Vector3(x, 2.3, -25.0), "b": Vector3(x, 2.3, -23.4)})
+	k.line(Vector3(-81.9, 2.3, -24.2), Vector3(-76.7, 2.3, -24.2), [[B], [R, [0, 2]]], {"w": 1.9, "h": 1.9})
+	k.prop("ship", -128.0, -58.0, -0.6, 30.0)
+	k.prop("ship", -152.0, -22.0, -0.6, 65.0)
+	k.prop("ship", -120.0, -104.0, -0.6, 140.0)
+	for e: Array in [[-86.0, -34.5, 20], [-90.0, -61.0, 130], [-83.0, -82.5, 60], [-90.5, -11.0, 100], [-78.0, -8.5, 75]]:
+		k.prop("rowboat", e[0], e[1], -1.15, e[2])
+	for e: Array in [[-84.0, -40.0], [-91.0, -26.0], [-86.0, -64.0], [-91.0, -83.0]]: # mooring buoys
+		_box(k, Vector3(e[0], -1.35, e[1]), Vector3(0.7, 0.6, 0.7), CityShell.PAINT, "c8402c", &"wood", 20.0)
+		_box(k, Vector3(e[0], -0.85, e[1]), Vector3(0.12, 0.6, 0.12), CityShell.IRON, "50606c", &"metal")
+
+
+## Nets drying on racks whose top rail can be walked, and loads on the loft hoists.
+static func _quay_gear(k: LayoutKit) -> void:
+	for e: Array in [[-30.4, -25.4], [-71.6, -66.4]]:
+		var a: float = e[0]
+		var b: float = e[1]
+		for z: float in [a, b]:
+			k.prop("pole", -66.0, z, 0.0, 0.0, {"h": 2.9, "solid": true})
+		k.d.beams.append({"a": Vector3(-66.0, 2.95, a - 0.4), "b": Vector3(-66.0, 2.95, b + 0.4)})
+		k.d.climbs.append({"kind": "net", "pos": Vector3(-65.85, 0.55, (a + b) * 0.5), "side": E, "size": Vector2(b - a - 0.5, 2.3), "green": ""})
+	for e: Array in [[-59.6, -7.0, 6.45], [-59.6, -73.0, 6.45]]:
+		_box(k, Vector3(e[0], (e[2] + 4.9) * 0.5, e[1]), Vector3(0.05, e[2] - 4.9, 0.05), CityShell.ROPE, "d8c8a0")
+		k.prop("crate", e[0], e[1], 4.1, 12.0)
 
 
 static func _overhead(k: LayoutKit) -> void:
@@ -220,3 +332,38 @@ static func _people(k: LayoutKit) -> void:
 	k.marker("blue_quay", Vector3(-61.6, 0, -47), PI * 0.5)
 	k.marker("blue_edge", Vector3(-28.6, 0, -90), 0.0)
 	k.marker("home_blue", Vector3(-37, 6.4, -40.5), 0.0)
+
+
+# --- washing days
+
+## Day 1, low tide: the catch is in, crates by the piers and a stall on the quay.
+static func _fish_day(k: LayoutKit) -> void:
+	for e: Array in [[-66.2, -22.6, 0], [-66.2, -23.4, 10], [-65.2, -22.9, 85], [-66.0, -76.6, 0], [-65.1, -76.8, 80], [-66.1, -50.6, 5], [-65.2, -50.9, 95]]:
+		k.prop("fish_crate", e[0], e[1], 0.0, e[2])
+		if int(e[2]) % 10 == 0:
+			k.prop("fish_crate", e[0], e[1], 0.22, e[2] + 7.0)
+	k.stall("cloth", -59.6, -21.0 - 4.0, -90.0)
+	k.prop("basket", -59.2, -22.6)
+	k.cross("b12", "b19", -83.0, "mid", [[B], [Y, [0]]])
+
+
+## Day 2, fog lifting: nets and yellow traders' cloth, ropes laid out on the quay.
+static func _net_day(k: LayoutKit) -> void:
+	for z: float in [-23.0, -50.8, -65.0, -77.0]:
+		k.prop("rope_coil", -65.8, z)
+		k.prop("basket", -65.0, z + 0.6)
+	k.d.climbs.append({"kind": "net", "pos": Vector3(-57.64, 0.6, -70.6), "side": W, "size": Vector2(2.2, 2.6), "green": ""})
+	k.cross("b11", "b17", -67.0, "mid", [[Y, [1]], [B]])
+	k.prop("rowboat", -60.0, -70.2, 0.2, 8.0)
+
+
+## Day 3, evening shift: cargo stacked to climb on, red cloth from upriver, lamps on the piers.
+static func _cargo_day(k: LayoutKit) -> void:
+	for e: Array in [[-59.2, -22.4, 0.0, 0], [-59.2, -23.3, 0.0, 6], [-59.2, -22.8, 0.8, 12], [-60.1, -22.6, 0.0, -8], [-59.2, -70.4, 0.0, 0], [-59.2, -71.3, 0.0, 9], [-59.2, -70.8, 0.8, -10], [-60.1, -70.9, 0.0, 4]]:
+		k.prop("crate", e[0], e[1], e[2], e[3])
+	for z: float in [-51.0, -51.8, -76.8, -77.6]:
+		k.prop("barrel", -66.0, z)
+	k.prop("cart", -65.6, -23.2, 0.0, 84.0)
+	k.cross("b9", "b13", -33.4, "mid", [[R, [2]], [B]])
+	for e: Array in [[-87.2, -48.0], [-85.0, -21.0], [-83.0, -73.0]]:
+		k.prop("lamp_post", e[0], e[1])
