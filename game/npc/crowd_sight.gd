@@ -12,6 +12,8 @@ const NEAR_SENSE := 2.0 ## felt even from behind
 const WARNING := 1.2 ## seconds of staring before any shout
 const LINGER := 1.5 ## seconds unseen before the staring starts to fade
 const BLEND_RANGE := 0.35
+const BUSY_REACH := 3.0 ## m; for those who mind their own affairs
+const BUSY_MIND := 0.6 ## and they make this much of it, where others make 1
 const AT_PLAYER := 1.0 ## the cloth being run through doesn't hide the runner
 
 var crowd: Crowd
@@ -46,7 +48,8 @@ func tick(dt: float) -> void:
 			return
 		var n := people[_cursor]
 		_cursor += 1
-		if n is Warden and n.state == Warden.State.BURIED:
+		if n is Warden and (n.state == Warden.State.BURIED or crowd.now < n.content_until):
+			n.sees = false
 			continue
 		var cost := can_see(n, crowd.player_pos)
 		rays += absi(cost)
@@ -64,9 +67,11 @@ func can_see(n: Npc, target: Vector3, through_near_cloth := false) -> int:
 	var reach := n.sight_range
 	if crowd.player_blending:
 		reach *= BLEND_RANGE
+	if n.busy:
+		reach = minf(reach, BUSY_REACH)
 	if d > reach:
 		return 0
-	if d > NEAR_SENSE:
+	if d > NEAR_SENSE or n.busy:
 		var flat := Vector3(to.x, 0.0, to.z)
 		var fwd := Vector3(-sin(n.yaw), 0.0, -cos(n.yaw))
 		if fwd.dot(flat) < n.sight_cos * flat.length():
@@ -105,6 +110,8 @@ func _noted(n: Npc) -> void:
 	var weight := lerpf(1.0, 0.35, clampf(n.distance_to_player() / n.sight_range, 0.0, 1.0))
 	if n.quarter == Quarter.GREEN:
 		weight *= 1.4
+	if n.busy:
+		weight *= BUSY_MIND
 	_count += 1
 	_peak = maxf(_peak, weight)
 	if n is Warden:

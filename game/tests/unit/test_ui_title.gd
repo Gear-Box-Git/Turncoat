@@ -10,11 +10,18 @@ func _enter_tree() -> void:
 	_quality = Settings.get_v("quality")
 	_shake = Settings.get_v("shake")
 	Settings.set_v("quality", 2)
+	TitleCity.on_thread = false
 
 
 func _exit_tree() -> void:
 	Settings.set_v("quality", _quality)
 	Settings.set_v("shake", _shake)
+
+
+## Takes its time without touching the renderer, so that it may run on a thread here.
+static func slow(_day: Dictionary) -> Node:
+	OS.delay_msec(300)
+	return Node3D.new()
 
 
 static func broken(_day: Dictionary) -> City:
@@ -26,8 +33,10 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 
 
-func _until(what: Callable, limit := 1800) -> bool:
-	for i in limit:
+## Waits in real time: how many frames the builder takes depends on how fast this machine draws them.
+func _until(what: Callable, limit := 20000) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < limit:
 		if what.call():
 			return true
 		OS.delay_msec(2) # the builder runs in real time, frames here do not
@@ -89,7 +98,9 @@ func test_leaving_during_the_build() -> void:
 		t.queue_free()
 		await _frames(3)
 		check(Game.city == null, "left after %d frames" % wait)
+	TitleCity.on_thread = true
 	var t := Title.new()
+	t.maker = slow
 	add_child(t)
 	check(await _until(func() -> bool: return t.live._at_work()), "the builder starts")
 	var t0 := Time.get_ticks_msec()
@@ -97,6 +108,43 @@ func test_leaving_during_the_build() -> void:
 	await _frames(3)
 	check(Time.get_ticks_msec() - t0 < TitleCity.PATIENCE, "it is waited for, not stuck")
 	check(Game.city == null and TitleCity._stuck.is_empty(), "and thrown away")
+
+
+## Neither the button nor closing the window may pull the tree from under the builder.
+func test_quitting_waits_for_the_builder() -> void:
+	TitleCity.on_thread = true
+	var t := Title.new()
+	t.maker = slow
+	add_child(t)
+	check(await _until(func() -> bool: return t.live._at_work()), "the builder starts")
+	check(not get_tree().auto_accept_quit, "the window does not close by itself")
+	t.live.notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	check(t.live._quitting, "but once it is done")
+	t.live._quitting = false # the tests go on
+	check(await _until(func() -> bool: return not t.live._at_work()), "done")
+	check(get_tree().auto_accept_quit, "from here on it closes at once")
+	t.queue_free()
+	await _frames(2)
+
+
+## A shader with an #include, first read on a thread, waits for a next frame that never comes on closing.
+func test_shaders_the_builder_could_meet_are_read_first() -> void:
+	for f in ResourceLoader.list_directory(CityMaterials.SH):
+		if f.ends_with(".gdshader") and FileAccess.get_file_as_string(CityMaterials.SH + f).contains("#include") and f != "stain.gdshader":
+			check(TitleCity.MATERIALS.any(func(m: StringName) -> bool: return CityMaterials.get_mat(m).shader.resource_path.ends_with("/" + f)), f + " is read first")
+
+
+## Where the system sleeps longer than it was asked to, as on Apple silicon.
+func test_waiting_does_not_hang_on_naps() -> void:
+	var took: Array[int] = []
+	for nap: int in [TitleCity.NAP, 5000]:
+		var b := Thread.new()
+		b.start(City.build.bind(TitleCity.DAY))
+		var t0 := Time.get_ticks_msec()
+		check(TitleCity.answer(b, nap), "done")
+		took.append(Time.get_ticks_msec() - t0)
+		(b.wait_to_finish() as City).free()
+	check(took[1] < took[0] * 5 + 500, "%d ms with short naps, %d with long ones" % took)
 
 
 func test_leaving_while_the_city_moves_in() -> void:

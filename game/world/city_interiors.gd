@@ -1,6 +1,7 @@
 class_name CityInteriors
 extends RefCounted
 ## Fits out the rooms a layout lists under `interiors`: {kind, building, ...}.
+## Kind "landmark" goes to CityLandmarks.
 
 static func build(e: Dictionary, b: Dictionary, city: City, props: CityProps) -> void:
 	var o: Vector3 = b.pos
@@ -13,11 +14,16 @@ static func build(e: Dictionary, b: Dictionary, city: City, props: CityProps) ->
 	var mark := func(id: String, x: float, z: float, yaw := 0.0) -> void:
 		city.layout_markers[id] = {"pos": o + Vector3(x, 0, z), "yaw": yaw}
 	match e.kind:
+		"landmark":
+			CityLandmarks.build(e, b, city, props)
 		"market_house":
-			# a hall with two rows of posts, stalls under them, a gallery of goods
-			for x: float in [-hw * 0.4, hw * 0.4]:
-				for z: float in [-hd * 0.5, 0.0, hd * 0.5]:
-					props.put({"kind": "pole", "pos": o + Vector3(x, 0, z), "h": 6.2, "solid": true})
+			# a timber hall with two rows of posts, stalls between them, goods along the walls
+			var marks := CityLandmarks.new()
+			marks.city = city
+			marks.shell = city.shell
+			marks.props = props
+			marks.solids = props.solids
+			(load("res://world/layouts/yellow_landmarks.gd") as GDScript).call(&"hall_frame", Transform3D(Basis(), o), hw, hd, marks)
 			var kinds := ["a", "b", "c", "cloth"]
 			var i := 0
 			for z: float in [-hd * 0.62, hd * 0.62]:
@@ -28,9 +34,15 @@ static func build(e: Dictionary, b: Dictionary, city: City, props: CityProps) ->
 				add.call("barrel", x, hd - 0.9)
 			add.call("crate", hw - 1.0, hd - 1.0, 12.0)
 			add.call("crate", hw - 1.0, hd - 1.0, -9.0, 0.8, {"scale": 0.8})
+			add.call("crate", hw - 1.0, hd - 2.1, 4.0)
 			add.call("sack", hw - 2.1, hd - 0.8)
-			add.call("shelf", 0, -hd + 0.6)
-			_lamp(city, o + Vector3(0, 4.4, 0), 9.0, 1.6)
+			add.call("sack", hw - 2.75, hd - 0.75, 70.0)
+			add.call("barrel", -hw + 0.8, -hd * 0.26)
+			add.call("crate", -hw + 0.8, -hd * 0.12, 7.0)
+			for x: float in [-hw * 0.62, 0.0]:
+				add.call("shelf", x, -hd + 0.6)
+			_lamp(city, o + Vector3(-hw * 0.62, 4.1, hd * 0.25), 8.0, 1.5)
+			_lamp(city, o + Vector3(hw * 0.62, 4.1, hd * 0.25), 8.0, 1.5)
 			mark.call("market_house", 0, 0)
 			mark.call("market_house_back", 0, -hd + 1.6, PI)
 		"jail":
