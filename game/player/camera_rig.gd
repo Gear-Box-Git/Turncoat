@@ -162,7 +162,7 @@ func _frame(dt: float) -> void:
 	_lens = move_toward(_lens, 1.0 if closer else 0.0, dt * 6.0)
 	_back = move_toward(_back, 1.0 if _pressed(&"look_back") else 0.0, dt * 7.0)
 	if not closer: # only the lens changes while aiming
-		_want_dist = lerpf(_want_dist, f[0], 1.0 - exp(-3.0 * dt))
+		_want_dist = lerpf(_want_dist, f[0] + 0.35 * player.chain.level, 1.0 - exp(-3.0 * dt))
 		_shoulder = lerpf(_shoulder, f[1], 1.0 - exp(-4.0 * dt))
 		_height = lerpf(_height, f[2], 1.0 - exp(-5.0 * dt))
 	var ahead := 0.0
