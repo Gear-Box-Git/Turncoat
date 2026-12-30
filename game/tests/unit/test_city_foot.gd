@@ -63,3 +63,9 @@ func test_no_house_wears_its_neighbours_limewash() -> void:
 	for k: StringName in CityPalette.WALLS:
 		for c: String in CityPalette.WALLS[k]:
 			eq(CityPalette.kind_of(Color.html(c)), k, "#%s is told as its kind" % c)
+
+
+## A cornice drawn higher than the tiles over it shows as a pale zigzag along the eave.
+func test_a_cornice_stays_under_its_tiles() -> void:
+	for p: Vector2 in CityBuilding.CORNICE_TILED:
+		check(p.y < 0.06 - p.x * CityBuilding.PITCH, "cornice comes through the roof at %s" % p)
