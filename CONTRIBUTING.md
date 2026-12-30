@@ -63,7 +63,7 @@ CI does the same on Windows, Linux and both kinds of Mac for every push to `main
 
 Maintainers only.
 
-1. In a pull request, move the `Unreleased` lines in `CHANGELOG.md` under a new `## [1.2.3] - YYYY-MM-DD` heading, and set `config/version` in `game/project.godot`.
+1. Run `python3 tools/release/cut.py 1.2.3`. It moves the `Unreleased` lines in `CHANGELOG.md` under the new version and sets the version in `game/project.godot`. Read them through, then open a pull request.
 2. Merge it and wait for CI to pass on `main`.
 3. Tag that commit `v1.2.3` and push the tag. A tag such as `v1.2.3-beta.1` makes a pre-release.
 

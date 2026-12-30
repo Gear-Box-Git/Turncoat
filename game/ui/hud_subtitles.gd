@@ -19,9 +19,20 @@ func showing() -> bool:
 	return get_child_count() > 0
 
 
-func say(who: String, text: String, seconds: float, from: Node3D = null) -> void:
-	if text == "" or not Settings.get_v("subtitles"):
+## Is somebody telling the story? Those lines have no speaker in the street.
+func story() -> bool:
+	return get_children().any(func(c: Line) -> bool: return c.from == null and not c.chatter)
+
+
+## `chatter` is talk that means nothing to the job; it keeps quiet for the story.
+func say(who: String, text: String, seconds: float, from: Node3D = null, chatter := false) -> void:
+	if text == "" or not Settings.get_v("subtitles") or (chatter and story()):
 		return
+	if from == null:
+		for c: Line in get_children():
+			if c.chatter:
+				remove_child(c)
+				c.queue_free()
 	for c: Line in get_children():
 		if c.key == who + text:
 			c.left = seconds
@@ -33,6 +44,7 @@ func say(who: String, text: String, seconds: float, from: Node3D = null) -> void
 	var l := Line.new()
 	l.key = who + text
 	l.from = from
+	l.chatter = chatter
 	l.left = maxf(1.0, seconds)
 	l.add_theme_stylebox_override("panel", _box)
 	add_child(l)
@@ -42,6 +54,7 @@ func say(who: String, text: String, seconds: float, from: Node3D = null) -> void
 class Line extends PanelContainer:
 	var key := ""
 	var from: Node3D
+	var chatter := false
 	var left := 0.0
 	var _arrow := Control.new()
 
