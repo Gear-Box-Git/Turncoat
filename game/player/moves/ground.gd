@@ -217,7 +217,7 @@ func _climb_surface() -> bool:
 	var dir := p.intent.dir.normalized()
 	for c: ClimbSurface in p.near(&"climb"):
 		var q := c.local(p.global_position)
-		if absf(q.x) < c.size.x * 0.5 + 0.1 and q.y > -0.6 and q.y < c.size.y - 1.0 and q.z > -0.05 and q.z < 0.55 and dir.dot(-c.normal()) > 0.6:
+		if absf(q.x) < c.size.x * 0.5 + T.CLIMB_ASIDE and q.y > -0.6 and q.y < c.size.y - 1.0 and q.z > -0.05 and q.z < 0.55 and dir.dot(-c.normal()) > 0.6:
 			p.go(&"climb", {"surface": c})
 			return true
 	return false
@@ -326,6 +326,8 @@ func _run(dt: float) -> void:
 		p.turn_to(dir, 16.0)
 	p.velocity = Vector3(flat.x, 0, flat.z)
 	_part_the_crowd()
+	if want > 0.0:
+		_round_the_post(want)
 	_keep_off_edge(want <= T.WALK + 0.05)
 
 
@@ -382,7 +384,7 @@ func _balance(dt: float) -> void:
 	p.velocity = Vector3(flat.x, 0, flat.z)
 	if want != 0.0:
 		p.turn_to(axis * signf(want), 12.0)
-	_keep_off_edge(not p.intent.run and absf(want) <= T.WALK + 0.05)
+	_keep_off_edge(not p.intent.run) # off the end takes a run or a jump
 
 
 ## Walking or stopping never carries the feet over a drop.
@@ -408,6 +410,25 @@ func _keep_off_edge(careful: bool) -> void:
 		if p.probe.ray(on + UP * 0.4, on - UP * 0.65).is_empty():
 			flat = Vector3.ZERO
 	p.velocity = Vector3(flat.x, 0, flat.z)
+
+
+## A pole or a post straight ahead is not a wall: slip past on the nearer side.
+func _round_the_post(want: float) -> void:
+	var dir := p.intent.dir.normalized()
+	var at := p.global_position + UP * 0.9
+	var reach := T.RADIUS + 0.12 + p.speed() * 0.06
+	var h := p.probe.ray(at, at + dir * reach)
+	if h.is_empty() or h.normal == Vector3.ZERO or h.normal.dot(dir) > -0.6:
+		return
+	var side := dir.cross(UP)
+	var off := (p.global_position - (h.collider as Node3D).global_position).dot(side)
+	for s: float in ([1.0, -1.0] if off >= 0.0 else [-1.0, 1.0]):
+		var from := at + side * s * 0.55
+		if p.probe.clear(at, from) and p.probe.clear(from, from + dir * (reach + 0.5)) \
+				and p.probe.ground(from + dir * 0.4, 0.4, 1.4) > -INF:
+			var way := (dir * 0.35 + side * s).normalized()
+			p.velocity = way * minf(want, 3.4)
+			return
 
 
 ## People are soft: slip round them instead of stopping dead.

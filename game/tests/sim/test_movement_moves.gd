@@ -319,3 +319,97 @@ func test_beam_balance() -> void:
 	await b.until(func() -> bool: return p.global_position.z < -9.0, 300)
 	check(c.bal, "balances")
 	near(p.global_position.y, 0.0, 0.1, "gets across: %s" % p.global_position)
+
+
+## Turning and jumping in one go: the jump follows the thumb, not the old run.
+func test_jump_follows_a_stick_that_arrives_late() -> void:
+	var b := _bench()
+	b.floor_at()
+	var p := b.spawn(Vector3(0, 0.05, 6))
+	var c := {"n": 0}
+	b.drive(func(i: PlayerIntent, _p: Player, _dt: float) -> void:
+		c.n += 1
+		i.run = true
+		i.dir = Vector3.FORWARD if c.n < 64 else Vector3.RIGHT
+		i.jump = c.n == 60)
+	await b.ticks(85)
+	eq(p.state, &"air")
+	check(p.velocity.x > 5.0 and absf(p.velocity.z) < 2.4, "to the right: %s" % p.velocity)
+
+
+func test_jumping_at_a_dead_end_keeps_hold() -> void:
+	var b := _bench()
+	b.floor_at()
+	b.box(Vector3(-3, 0, -4), Vector3(6, 9, 3))
+	b.box(Vector3(-3, 5, -1), Vector3(6, 0.2, 0.15)) # a sill, and a blank wall above
+	var p := b.spawn(Vector3(0, 3.3, -0.4))
+	var c := {"jump": false}
+	b.drive(func(i: PlayerIntent, _p: Player, _dt: float) -> void:
+		i.dir = Vector3.FORWARD
+		i.jump = c.jump
+		c.jump = false)
+	check(await b.until(func() -> bool: return p.state == &"hang", 60) > 0, "holds the sill")
+	await b.ticks(20)
+	c.jump = true
+	await b.ticks(20)
+	eq(p.state, &"hang", "still there")
+
+
+func test_jogging_along_a_beam_stops_at_its_end() -> void:
+	var b := _bench()
+	b.floor_at(-8.0)
+	b.box(Vector3(-3, -8, 0), Vector3(6, 8, 6))
+	b.add_child(Beam.make(Vector3(0, 0, 0.4), Vector3(0, 0, -6)))
+	var p := b.spawn(Vector3(0, 0.05, 3))
+	b.drive(func(i: PlayerIntent, _p: Player, _dt: float) -> void: i.dir = Vector3.FORWARD)
+	await b.ticks(240)
+	check(p.global_position.y > -0.5 and p.global_position.z < -5.0, "at the end: %s" % p.global_position)
+
+
+func test_a_post_is_no_wall() -> void:
+	var b := _bench()
+	b.floor_at()
+	b.box(Vector3(-0.08, 0, -4), Vector3(0.16, 4, 0.16), &"wood")
+	var p := b.spawn(Vector3(0, 0.05, 2))
+	b.drive(func(i: PlayerIntent, _p: Player, _dt: float) -> void: i.dir = Vector3.FORWARD)
+	var t := await b.until(func() -> bool: return p.global_position.z < -6.0, 240)
+	check(t > 0 and t < 150, "past it in %d ticks" % t)
+
+
+func test_running_under_a_line_along_it() -> void:
+	var b := _bench()
+	b.floor_at()
+	b.box(Vector3(-20, 0, 0), Vector3(40, 4, 6))
+	b.box(Vector3(-20, 0, -9), Vector3(40, 4, 6))
+	b.add_child(SwingLine.make(Vector3(-15, 6.6, 1.4), Vector3(15, 6.6, 1.4)))
+	var p := b.spawn(Vector3(0, 4.05, 4))
+	var c := {"n": 0}
+	var seen := {}
+	b.drive(func(i: PlayerIntent, q: Player, _dt: float) -> void:
+		seen[q.state] = true
+		i.dir = Vector3.FORWARD
+		i.run = true
+		if q.global_position.z < 0.5 and c.n == 0:
+			c.n = 1
+			i.jump = true
+		elif c.n > 0 and c.n < 8:
+			c.n += 1
+			i.jump_held = true)
+	await b.until(func() -> bool: return p.global_position.z < -4.0 and p.state == &"ground", 200)
+	check(not seen.has(&"swing"), "a tap clears the gap without the line")
+	near(p.global_position.y, 4.0, 0.3, "over")
+
+
+func test_stepping_off_a_box_does_not_grab_the_line_above() -> void:
+	var b := _bench()
+	b.floor_at()
+	b.box(Vector3(-3, 0, 0), Vector3(6, 0.9, 6))
+	b.add_child(SwingLine.make(Vector3(-5, 2.9, -0.7), Vector3(5, 2.9, -0.7)))
+	var p := b.spawn(Vector3(0, 0.95, 4))
+	var seen := {}
+	b.drive(func(i: PlayerIntent, q: Player, _dt: float) -> void:
+		seen[q.state] = true
+		i.dir = Vector3.FORWARD
+		i.run = true)
+	await b.until(func() -> bool: return p.global_position.z < -4.0, 200)
+	check(not seen.has(&"swing"), "runs on: %s" % [seen.keys()])

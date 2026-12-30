@@ -5,6 +5,7 @@ extends Node
 ##   --phase=boot | again | files | job | picture   --out=<file>
 
 const TITLE := "res://ui/title.tscn"
+const FIRST_RUN := "res://ui/first_run.tscn"
 const SKIP := ["override.cfg"]
 
 
@@ -58,16 +59,81 @@ func _want(ok: bool, what: String) -> void:
 		problems.append(what)
 
 
-func _title(limit := 60.0) -> void:
+func _scene() -> String:
+	return get_tree().current_scene.scene_file_path if get_tree().current_scene != null else ""
+
+
+## Waits for the title. The first-run pages may come before it only on a new
+## computer, and there they must.
+func _title(limit := 60.0, new_computer := false) -> void:
 	var t0 := Time.get_ticks_msec()
-	while get_tree().current_scene == null or get_tree().current_scene.scene_file_path != TITLE:
+	var asked := false
+	while _scene() != TITLE:
+		if _scene() == FIRST_RUN and not asked:
+			asked = true
+			_want(new_computer, "the first-run pages came back")
+			facts.first_run_ms = Time.get_ticks_msec()
+			await _first_run()
 		if Time.get_ticks_msec() - t0 > limit * 1000.0:
-			problems.append("the title screen did not come up")
+			problems.append("the title screen did not come up; stopped at " + _scene())
 			return
 		await get_tree().process_frame
-	facts.title_ms = Time.get_ticks_msec()
-	for i in 30:
+	_want(asked or not new_computer, "a new computer was not shown the first-run pages")
+	if not asked:
+		facts.title_ms = Time.get_ticks_msec()
+	await _frames(30)
+
+
+## Through the pages by keyboard, as a new player would: make the words one
+## step bigger, then down to Next on each page.
+func _first_run() -> void:
+	await _frames(10)
+	await _key(KEY_RIGHT)
+	_want(_text_scale() != _settings().DEFAULTS.text_scale, "the right arrow did not change the text size")
+	var pages := 0
+	while _scene() == FIRST_RUN and pages < 10:
+		var on := ""
+		for i in 40:
+			on = _focused()
+			if on in ["Next", "Start"]:
+				break
+			await _key(KEY_RIGHT if on == "Back" else KEY_DOWN)
+		if on not in ["Next", "Start"]:
+			problems.append("page %d of the first run: the arrow keys do not reach Next" % (pages + 1))
+			return
+		pages += 1
+		await _key(KEY_ENTER)
+		await _frames(5)
+	facts.first_run_pages = pages
+	_want(_scene() != FIRST_RUN, "the first-run pages do not end")
+
+
+func _focused() -> String:
+	var b := get_viewport().gui_get_focus_owner() as Button
+	return b.text if b != null else ""
+
+
+func _key(k: Key) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = down
+		Input.parse_input_event(e)
+		await _frames(2)
+
+
+func _frames(n: int) -> void:
+	for i in n:
 		await get_tree().process_frame
+
+
+func _settings() -> Node:
+	return get_node("/root/Settings")
+
+
+func _text_scale() -> float:
+	return float(_settings().get_v("text_scale"))
 
 
 func _save() -> Node:
@@ -76,15 +142,16 @@ func _save() -> Node:
 
 ## First start on a computer that never had the game.
 func _boot() -> void:
-	await _title()
+	await _title(60.0, true)
 	_want(not _save().data.started, "a new player already has a save")
 	_save().data.unlocked = 3
 	_want(_save().save_game(), "could not save: " + _save().last_error)
 
 
-## Second start: what was saved is there.
+## Second start: straight to the title, and what was saved is there.
 func _again() -> void:
 	await _title()
+	_want(_text_scale() != _settings().DEFAULTS.text_scale, "the text size from the first start was not kept")
 	_want(int(_save().data.unlocked) == 3, "the save from the first start was not read back")
 	_want(not _save().recovered_from_backup and not _save().lost, "the save was damaged")
 

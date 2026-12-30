@@ -2,7 +2,7 @@ extends Node3D
 ## Ilo and the people in the real city: a bot runs a job, and each moment is
 ## seen from the gameplay camera and again from close by.
 ##   godot --fixed-fps 60 --path game -s <late.gd> -- <this> out.png [job] [day] [route] [weather]
-## Top row the gameplay camera, bottom row close: standing, sprinting, climbing
+## Rows: the gameplay camera, close, the face. Columns: standing, sprinting, climbing
 ## or pulling up, then the nearest warden and townsperson.
 
 const UP := Vector3.UP
@@ -10,7 +10,7 @@ const LIMIT := 60.0 ## seconds of play to wait for all the moments
 
 var play: Play
 var near_cam := Camera3D.new()
-var rows: Array = [[], []]
+var rows: Array = [[], [], []]
 
 
 func _ready() -> void:
@@ -61,8 +61,8 @@ func _run() -> void:
 		print("never seen in %d s: %s" % [LIMIT, left.keys()])
 	await _people()
 	var size: Vector2i = (rows[0][0] as Image).get_size()
-	var sheet := Image.create(size.x * (rows[1] as Array).size(), size.y * 2, false, Image.FORMAT_RGB8)
-	for r in 2:
+	var sheet := Image.create(size.x * (rows[1] as Array).size(), size.y * 3, false, Image.FORMAT_RGB8)
+	for r in 3:
 		for i in (rows[r] as Array).size():
 			sheet.blit_rect(rows[r][i], Rect2i(Vector2i.ZERO, size), Vector2i(size.x * i, size.y * r))
 	sheet.save_png(a[0])
@@ -83,19 +83,20 @@ func _people() -> void:
 func _shoot(what: String, who: Node3D) -> void:
 	print("%s at %s" % [what, who.global_position.snappedf(0.1)])
 	get_tree().paused = true
-	var at := who.global_position + UP * 1.0
 	var ahead := -who.global_basis.z
 	if who is Player:
 		ahead = (who as Player).facing
-	for r in 2:
+	for r in 3:
 		var cam := near_cam
+		var at := who.global_position + UP * (1.6 if r == 2 else 1.0)
+		near_cam.fov = 17.0 if r == 2 else 40.0
 		if r == 0 and who is Player:
 			cam = play.rig.camera
 		else:
 			# in front and to the side, wherever there is a clear view
 			var side := ahead.cross(UP)
 			for d: Vector3 in [ahead + side * 0.7, ahead - side * 0.7, side, -side, -ahead + side, -ahead - side]:
-				var eye := at + d.normalized() * (2.9 if r == 1 else 5.0) + UP * 0.45
+				var eye := at + d.normalized() * (5.0 if r == 0 else (2.9 if r == 1 else 2.0)) + UP * (0.1 if r == 2 else 0.45)
 				near_cam.look_at_from_position(eye, at - UP * 0.05)
 				var q := PhysicsRayQueryParameters3D.create(at, eye, 1 | 4 | 8) # walls, people, washing
 				q.collide_with_areas = true

@@ -82,25 +82,30 @@ def main():
                 failed.append("the app's signature is broken: " + r.stderr.strip())
         env = home_env(tmp / "home")
 
-        # First as it ships, with nothing beside it. It is closed at several
-        # moments, because what is left open depends on when a player quits.
-        for frames in (20, 60, 120, 300):
-            r = subprocess.run([binary(app), "--headless", "--verbose", "--quit-after", str(frames)], cwd=tmp, env=env,
-                               timeout=LIMIT, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
-                               errors="replace")
-            said = (r.stdout + r.stderr).splitlines()
-            bad = [x.strip() for x in said if "ERROR" in x]
-            if r.returncode or bad:
-                # --verbose names what was still held when the game closed.
-                left = [x.strip() for x in said if "still in use:" in x or "Leaked instance:" in x]
-                failed.append(f"as shipped, closed after {frames} frames: exit {r.returncode}\n    " + "\n    ".join(bad[:10] + left[:60]))
-            print(f"{'FAIL' if r.returncode or bad else 'ok  '} as shipped, closed after {frames} frames", flush=True)
+        def as_shipped(when):
+            """With nothing beside it. It is closed at several moments, because
+            what is left open depends on when a player quits."""
+            for frames in (20, 60, 120, 300):
+                r = subprocess.run([binary(app), "--headless", "--verbose", "--quit-after", str(frames)], cwd=tmp, env=env,
+                                   timeout=LIMIT, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                                   encoding="utf-8", errors="replace")
+                said = (r.stdout + r.stderr).splitlines()
+                bad = [x.strip() for x in said if "ERROR" in x]
+                what = f"as shipped, {when}, closed after {frames} frames"
+                if r.returncode or bad:
+                    # --verbose names what was still held when the game closed.
+                    left = [x.strip() for x in said if "still in use:" in x or "Leaked instance:" in x]
+                    failed.append(f"{what}: exit {r.returncode}\n    " + "\n    ".join(bad[:10] + left[:60]))
+                print(f"{'FAIL' if r.returncode or bad else 'ok  '} {what}", flush=True)
+
+        as_shipped("new computer")
         shutil.rmtree(tmp / "home")
         env = home_env(tmp / "home")
 
         probe = tmp / "smoke_probe.gd"
         shutil.copy(HERE / "smoke_probe.gd", probe)
-        (binary(app).parent / "override.cfg").write_text(f'[autoload]\nSmoke="*{probe.as_posix()}"\n', encoding="utf-8")
+        hook = binary(app).parent / "override.cfg"
+        hook.write_text(f'[autoload]\nSmoke="*{probe.as_posix()}"\n', encoding="utf-8")
         reports = tmp / "reports"
         reports.mkdir()
         for phase in ["boot", "again", "files", "job"] + (["picture"] if o.picture else []):
@@ -128,6 +133,9 @@ def main():
             if bad:
                 failed.append(f"{phase}: " + "\n    ".join(bad))
                 print((reports / f"{phase}.log").read_text(encoding="utf-8", errors="replace")[-3000:])
+        # Again as it ships: past the first-run pages now, so it reaches the title.
+        hook.unlink()
+        as_shipped("played before")
         if o.keep:
             shutil.copytree(reports, o.keep, dirs_exist_ok=True)
     if failed:

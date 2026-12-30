@@ -93,6 +93,11 @@ static func build(at: Vector3, batch: CityBatch, solids: CitySolids, markers: Di
 	solids.hull(o, shell, &"tile")
 	solids.box(o * Transform3D(Basis(), Vector3(0, H2 + 10.4, 0)), Vector3(1.7, 3.0, 1.7), &"stone")
 	_furnish(o, batch, solids, markers)
+	var city := solids.root as City
+	if city != null:
+		var props := CityProps.new(batch, solids)
+		CityDomeDress.build(o, city, props)
+		CityDomeDress.square(city, props)
 
 
 static func _facet(solids: CitySolids, o: Transform3D, bs: Basis, r: float, w: float, y: float, h: float, door: float, top: float) -> void:
@@ -114,7 +119,7 @@ static func _furnish(o: Transform3D, batch: CityBatch, solids: CitySolids, marke
 	tc.height = 0.9
 	solids.add(up * Transform3D(Basis(), Vector3(0, 0.45, 0)), tc, &"wood")
 	batch.put(&"letter", up * Transform3D(Basis(Vector3.UP, 0.2), Vector3(-0.6, 0.9, 1.0)), Color(1, 1, 1, 0.5))
-	for k: float in [2, 4, 6, 8, 10, 16, 18, 20, 22, 0]:
+	for k: float in [2, 4, 6, 8, 10, 18, 20, 22, 0]: # the portrait has 16
 		var a := deg_to_rad(15.0 * k + 180.0)
 		batch.put(&"curtain", up * Transform3D(Basis(Vector3.UP, a), at_facet(k, 8.02, 0.55)), Color(1, 1, 1, k * 0.09))
 	for k: float in [2, 6, 10, 18, 22]:
