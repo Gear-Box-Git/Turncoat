@@ -19,6 +19,8 @@ static func data() -> Dictionary:
 	_cloth(k)
 	_street_level(k)
 	_people(k)
+	_landmarks(k)
+	_days(k)
 	return k.d
 
 
@@ -39,7 +41,7 @@ static func _houses(k: LayoutKit) -> void:
 	k.house("y13", 54, 18.5, 66, 27, 2, "flat", {"carpet": true, "deck": "screed", "doors": [{"side": W, "at": 0.0}]})
 	k.house("y14", 70, 19, 80, 27, 3, "gable_x", {"doors": [{"side": O, "at": 0.0}]})
 	k.house("y15", 84, 18, 92, 28, 2, "flat", {"doors": [{"side": W, "at": 0.0}]})
-	k.house("hall", 62, 31, 78, 45, 2, "gable_x", {"hollow": 2, "tint": "f0dcae", "win": "c", "shutters": false, "chimneys": [],
+	k.house("hall", 62, 31, 78, 45, 2, "gable_x", {"hollow": 2, "inner": "f0cc90", "tint": "f0dcae", "win": "c", "shutters": false, "chimneys": [],
 		"doors": [{"side": W, "at": 3.7, "kind": "b", "open": true}, {"side": O, "at": -4.0, "kind": "b", "open": true}, {"side": E, "at": 2.0, "kind": "a", "open": true}]})
 	k.house("y16", 54, 31, 62, 38, 2, "flat", {"doors": [{"side": W, "at": 0.0}]})
 	k.house("y17", 82, 32, 92, 46, 3, "gable_z", {"doors": [{"side": W, "at": 2.0}]})
@@ -69,6 +71,7 @@ static func _overhead(k: LayoutKit) -> void:
 	# ways up: at least two per block
 	k.climb("y1", O, 34, "trellis", 1.8, {"green": "ivy_a"})
 	k.climb("y4", E, 26.5, "ladder", 0.8)
+	k.climb("y2", E, 4.7, "ladder", 0.8, {"base": 6.66}) # from the top of the gate
 	k.climb("y6", E, 41, "trellis", 1.8, {"green": "vine_a"})
 	k.climb("y7", W, 35, "ladder", 0.8)
 	k.climb("y11", O, 71.5, "trellis", 1.8, {"green": "ivy_a"})
@@ -156,26 +159,37 @@ static func _cloth(k: LayoutKit) -> void:
 static func _street_level(k: LayoutKit) -> void:
 	# shop awnings down both sides of the market street and round the square
 	for e: Array in [["y2", E, 9.5, 4.0], ["y4", E, 21.5, 3.6], ["y8", E, 34.7, 3.0], ["y10", W, 7.0, 3.6], ["y13", W, 22.5, 3.2], ["y16", W, 35.5, 3.0],
-			["hall", W, 41.7, 2.4], ["y7", O, 34.0, 3.4], ["y20", E, 57.0, 3.4], ["y20", N, 32.5, 3.4], ["y19", N, 25.5, 3.2], ["y27", W, 58.6, 0.0], ["y23", E, 72.5, 3.8],
+			["hall", W, 41.7, 2.4], ["y7", O, 34.0, 3.4], ["y20", E, 57.0, 3.4], ["y20", N, 32.5, 3.4], ["y19", N, 25.5, 3.2], ["y27", W, 58.6, 0.0], ["y23", E, 73.0, 3.8],
 			["y29", W, 71.0, 4.0], ["y32", W, 85.0, 3.6], ["y26", E, 86.0, 0.0], ["y18", N, 9.5, 3.8], ["y28", N, 81.0, 4.0], ["y28", N, 87.0, 3.6], ["y6", N, 18.5, 3.8],
-			["y3", W, 23.0, 3.6], ["y12", N, 87.0, 3.6], ["y1", N, 32.0, 3.2], ["y22", N, 24.5, 3.4], ["y25", N, 28.0, 3.2], ["y30", N, 70.0, 0.0]]:
+			["y3", W, 23.0, 3.6], ["y12", N, 87.0, 3.6], ["y1", N, 32.0, 3.2], ["y22", N, 24.5, 3.4], ["y25", N, 28.0, 3.2], ["y30", N, 70.0, 0.0], ["y5", O, 12.4, 2.8], ["y10", W, 12.1, 3.0], ["y17", O, 86.0, 3.2]]:
 		if e[3] > 0.0:
 			k.awning(e[0], e[1], e[2], e[3], {"striped": int(e[2]) % 3 != 0})
 	# stalls round the well
 	k.prop("well", 50, 50)
 	for e: Array in [["a", 42.5, 42.5, 0.0], ["b", 46.5, 42.3, 0.0], ["c", 54.5, 42.4, 0.0], ["b", 42.4, 47.0, 90.0], ["cloth", 57.6, 46.8, -90.0], ["a", 57.6, 53.8, -90.0],
-			["c", 42.4, 54.4, 90.0], ["cloth", 45.5, 57.7, 180.0], ["b", 54.6, 57.7, 180.0], ["a", 49.8, 16.8, 90.0], ["c", 50.6, 65.8, -90.0], ["b", 49.6, 79.0, 90.0],
-			["cloth", 12.0, 49.6, 0.0], ["a", 24.0, 50.4, 180.0], ["c", 73.0, 49.6, 0.0], ["b", 66.0, 50.4, 180.0], ["a", 84.0, 49.6, 0.0]]:
+			["c", 42.4, 54.4, 90.0], ["cloth", 45.5, 57.7, 180.0], ["b", 54.6, 57.7, 180.0]]:
 		k.stall(e[0], e[1], e[2], e[3])
-	for e: Array in [["cart", 47.6, 29.5, 20], ["cart", 33.5, 48.3, 95], ["cart", 88.5, 50.8, 80], ["cart", 60.0, 60.0, 35], ["barrel", 47.0, 5.2, 0], ["barrel", 47.1, 6.0, 0],
-			["crate", 53.2, 15.6, 12], ["crate", 53.3, 16.6, -8], ["crate", 46.9, 30.4, 30], ["barrel", 39.0, 47.0, 0], ["barrel", 39.8, 47.1, 0], ["sack", 40.6, 41.2, 0],
+	# and along the walls of the market street, under the shop awnings
+	for e: Array in [["b", 53.2, 6.4, -90.0], ["b", 46.8, 13.0, 90.0], ["a", 53.2, 12.1, -90.0], ["b", 46.8, 19.9, 90.0], ["b", 53.2, 20.2, -90.0], ["cloth", 46.8, 24.4, 90.0],
+			["b", 46.8, 36.8, 90.0], ["c", 53.2, 36.7, -90.0], ["b", 53.2, 74.4, -90.0], ["a", 46.8, 82.2, 90.0], ["cloth", 12.4, 46.8, 0.0],
+			["a", 27.3, 53.2, 180.0], ["b", 69.6, 53.2, 180.0], ["c", 63.6, 45.8, 0.0], ["a", 82.2, 53.2, 180.0], ["c", 86.0, 46.8, 0.0]]:
+		k.stall(e[0], e[1], e[2], e[3], {"awning": false})
+	for e: Array in [["cart", 47.6, 29.5, 20], ["cart", 60.0, 60.0, 35], ["barrel", 46.7, 6.0, 0], ["barrel", 46.8, 6.9, 0],
+			["crate", 53.4, 14.6, 12], ["crate", 53.3, 15.6, -8], ["crate", 53.4, 16.5, 20], ["crate", 46.9, 30.4, 30], ["barrel", 39.0, 47.0, 0], ["barrel", 39.8, 47.1, 0], ["sack", 40.6, 41.2, 0],
 			["sack", 41.0, 40.4, 60], ["basket_fruit", 44.6, 43.6, 0], ["basket_lemon", 56.6, 43.5, 0], ["basket_cloth", 56.2, 48.4, 0], ["basket_fruit", 48.2, 57.0, 0], ["basket", 44.0, 47.6, 0],
-			["bench", 47.6, 50.0, 90], ["bench", 52.4, 50.0, 90], ["bench", 9.0, 65.5, 0], ["bench", 75.0, 46.3, 0], ["lamp_post", 45.2, 45.2, 0], ["lamp_post", 54.8, 54.8, 0],
+			["bench", 47.6, 50.0, 90], ["bench", 52.4, 50.0, 90], ["bench", 9.0, 65.5, 0], ["bench", 74.6, 45.4, 0], ["lamp_post", 45.2, 45.2, 0], ["lamp_post", 54.8, 54.8, 0],
 			["lamp_post", 54.8, 45.2, 0], ["lamp_post", 45.2, 54.8, 0], ["lamp_post", 47.0, 16.8, 0], ["lamp_post", 53.0, 64.8, 0], ["lamp_post", 20.0, 47.0, 0], ["lamp_post", 74.0, 53.0, 0],
 			["lamp_post", 3.2, 50.0, 0], ["lamp_post", 26.0, 30.0, 0], ["pot_lemon", 38.6, 53.2, 0], ["pot_lemon", 53.2, 38.8, 0], ["pot_herb", 53.0, 28.2, 0], ["pot_ivy", 46.8, 17.6, 0],
 			["pot_herb", 15.8, 66.0, 0], ["pot_lemon", 61.4, 46.0, 0], ["pot_lemon", 61.4, 40.3, 0], ["crate", 16.4, 82.0, 10], ["crate", 17.3, 82.2, -12], ["crate", 16.7, 82.0, 25, 0.8],
 			["crate", 80.8, 47.4, 5], ["crate", 81.6, 47.0, 40], ["barrel", 68.0, 65.6, 0], ["barrel", 68.8, 66.2, 0], ["cart", 80.2, 66.0, 10], ["crate", 31.6, 66.0, 15], ["sack", 32.6, 79.6, 0],
-			["barrel", 67.8, 89.0, 0], ["barrel", 67.8, 88.2, 0], ["crate", 78.8, 29.6, 8], ["crate", 79.7, 29.4, 30], ["tree_olive", 74.6, 48.2, 0], ["tree_lemon", 2.2, 30.0, 0], ["tree_lemon", 26.0, 48.2, 0]]:
+			["barrel", 67.8, 89.0, 0], ["barrel", 67.8, 88.2, 0], ["crate", 78.8, 29.6, 8], ["crate", 79.7, 29.4, 30], ["tree_olive", 57.4, 62.4, 0], ["tree_lemon", 2.2, 30.0, 0], ["tree_lemon", 26.0, 48.2, 0],
+			["basket_fruit", 47.8, 14.6, 0], ["basket_fruit", 52.4, 8.2, 0], ["basket_fruit", 52.5, 10.3, 0], ["basket_fruit", 47.7, 21.6, 0], ["basket_fruit", 52.3, 21.9, 0],
+			["crate", 53.4, 24.4, 6], ["crate", 46.6, 33.0, -10], ["basket_fruit", 47.9, 38.4, 0], ["crate", 53.4, 38.4, 15],
+			["basket_fruit", 52.2, 75.9, 0], ["barrel", 53.4, 77.2, 0], ["crate", 53.4, 88.4, 10],
+			["basket_fruit", 13.9, 47.6, 0], ["basket_fruit", 28.8, 52.6, 0], ["crate", 30.8, 46.7, 12], ["barrel", 36.6, 46.6, 0], ["crate", 71.4, 53.4, -8], ["basket_fruit", 65.2, 46.4, 0],
+			["crate", 83.8, 53.4, 10], ["crate", 88.0, 46.6, 14], ["basket_fruit", 84.5, 47.6, 0],
+			["crate", 15.5, 57.0, 9], ["barrel", 15.4, 62.4, 0], ["pot_lemon", 18.6, 56.0, 0], ["crate", 18.6, 61.6, 25], ["pot_lemon", 15.5, 70.6, 0], ["crate", 18.5, 75.4, -12],
+			["crate", 80.4, 21.6, 10], ["pot_lemon", 83.5, 24.6, 0], ["crate", 78.6, 34.0, -8], ["pot_lemon", 75.5, 57.4, 0], ["crate", 75.5, 60.6, 15], ["pot_lemon", 81.5, 75.4, 0], ["crate", 78.5, 71.2, 12]]:
 		k.prop(e[0], e[1], e[2], e[4] if e.size() > 4 else 0.0, e[3])
 	# the dyers' roof beside the lookout, with vats
 	for e: Array in [["y4", "vat", -2.6, 2.6, 0, Y], ["y4", "vat", -2.6, -2.4, 0, R], ["y6", "vat", 3.4, -4.0, 0, Y], ["y23", "vat", 3.6, 3.0, 0, Y], ["y28", "vat", -5.6, 2.8, 0, B], ["y28", "vat", -5.6, -2.6, 0, Y]]:
@@ -221,14 +235,11 @@ static func _people(k: LayoutKit) -> void:
 	k.street([Vector2(55.5, 45), Vector2(59.5, 42), Vector2(64, 41.7), Vector2(70, 41)], 1.6)
 	for e: Array in [[48.6, 46.5, 4], [52.0, 38.8, 3], [40.6, 50.6, 3], [58.6, 49.0, 4], [50.4, 73.0, 3], [12.0, 51.0, 3], [51.0, 22.0, 3], [80.0, 51.0, 4], [26.0, 47.0, 3], [67.0, 38.0, 3]]:
 		k.spot("group", Vector3(e[0], 0, e[1]), 0.0, {"count": e[2]})
-	for e: Array in [[47.6, 50.0, PI * 0.5], [52.4, 50.0, -PI * 0.5], [9.0, 65.5, 0.0], [75.0, 46.3, PI]]:
+	for e: Array in [[47.6, 50.0, PI * 0.5], [52.4, 50.0, -PI * 0.5], [9.0, 65.5, 0.0], [74.6, 45.4, 0.0]]:
 		k.spot("sit", Vector3(e[0], 0, e[1]), e[2])
-	for e: Array in [[47.4, 12.0], [53.0, 71.0], [18.0, 47.2], [79.0, 53.0]]:
+	for e: Array in [[51.8, 16.8], [52.4, 71.0], [18.0, 47.2], [79.0, 53.0]]:
 		k.spot("sweep", Vector3(e[0], 0, e[1]))
 	k.patrol([Vector2(50, 10), Vector2(50, 36), Vector2(44.5, 50), Vector2(50, 62), Vector2(55.5, 50)])
-	k.patrol([Vector2(10, 50), Vector2(34, 50), Vector2(44.5, 50)])
-	k.patrol([Vector2(66, 50), Vector2(90, 50), Vector2(80, 40), Vector2(80, 30)])
-	k.patrol([Vector2(50, 70), Vector2(50, 90), Vector2(34, 78), Vector2(32, 66)])
 	k.flow(Vector2(50, 2), Vector2(50, 92), 3.0)
 	k.flow(Vector2(2, 50), Vector2(92, 50), 3.0)
 	k.flow(Vector2(25.5, 2), Vector2(82, 92))
@@ -240,3 +251,99 @@ static func _people(k: LayoutKit) -> void:
 	k.marker("yellow_edge", Vector3(90, 0, 50), PI * 0.5)
 	k.marker("home_yellow", Vector3(31.5, 6.4, 9), 0.0)
 	k.marker("yellow_dyers", Vector3(41.5, 6.4, 23.2), 0.0)
+
+
+static func _mark(k: LayoutKit, building: String, make: String, opt := {}) -> void:
+	var e := {"kind": "landmark", "building": building, "make": make}
+	e.merge(opt)
+	k.d.interiors.append(e)
+
+
+static func _landmarks(k: LayoutKit) -> void:
+	_mark(k, "y8", "noon_tower")
+	_mark(k, "y23", "well_canopy", {"at": Vector3(50, 0, 50)})
+	_mark(k, "y23", "drying_screen", {"at": Vector3(57.4, 0, 59.4), "yaw": 45.0})
+	_mark(k, "y2", "gate", {"at": Vector3(50, 0, 4.6), "yaw": 0.0, "w": 8.0})
+	_mark(k, "y28", "gate", {"at": Vector3(91.2, 0, 50), "yaw": 90.0, "w": 8.0})
+	_mark(k, "hall", "loggia", {"at": Vector3(73.0, 0, 45), "bays": 4, "step": 2.4, "out": 2.2})
+	for e: Array in [["y2", E, 11.7, "loaf", "7a3a22"], ["y10", W, 15.0 - 1.4, "fish", "24427a"], ["y4", E, 25.6, "shears", "7a2430"], ["y13", W, 18.9, "pear", "24564a"], ["y16", W, 37.4, "boot", "e2c890"],
+			["y8", E, 32.2, "jug", "24427a"], ["y23", E, 74.8, "dyers", "efe4c8"], ["y29", W, 67.0, "pear", "24427a"], ["y20", N, 30.2, "loaf", "24564a"], ["y27", N, 63.2, "jug", "24427a"], ["y28", N, 84.4, "shears", "7a2430"], ["y7", O, 37.2, "fish", "24427a"]]:
+		_mark(k, e[0], "sign", {"side": e[1], "at": e[2], "sign": e[3], "tint": e[4]})
+
+
+## Three washing days. What hangs in `_cloth` hangs always; this is on top of it.
+static func _days(k: LayoutKit) -> void:
+	DayKit.on(k, 0, _wash_day.bind(k))
+	DayKit.on(k, 1, _windy_day.bind(k))
+	DayKit.on(k, 2, _market_day.bind(k))
+
+
+## The first wash of the week: yellow in every lane, few people about. The
+## porters' store has a line to swing on over the west street.
+static func _wash_day(k: LayoutKit) -> void:
+	var d := [0]
+	k.cross("y4", "y8", 42.0, "low", [[Y, d]])
+	k.cross("y30", "y33", 73.0, "low", [[Y, d]])
+	k.cross("y13", "y16", 58.0, "low", [[Y, d]])
+	k.cross("y24", "y21", 10.0, "low", [[Y, d]])
+	k.cross("y20", "y23", 36.0, "low", [[R, d]])
+	k.cross("y14", "hall", 76.0, "mid", [[Y, d]])
+	k.roof_line("y15", "x", 23.0, [[Y, d], [Y, d]])
+	k.swing("y19", "y6", 20.9, 2.8)
+	k.stall("cloth", 12.0, 49.6, 0.0)
+	k.stall("cloth", 24.0, 50.4, 180.0)
+	for e: Array in [["cart", 33.5, 48.3, 95], ["cart", 88.0, 50.8, 80], ["basket_cloth", 39.6, 29.0, 0], ["basket_cloth", 71.4, 79.0, 0], ["basket_cloth", 60.0, 28.0, 0]]:
+		k.prop(e[0], e[1], e[2], 0.0, e[3])
+	k.spot("group", Vector3(17.0, 0, 49.0), 0.0, {"count": 3})
+	k.spot("group", Vector3(74.0, 0, 62.0), 0.0, {"count": 3})
+	k.spot("sweep", Vector3(34.6, 0, 80.6))
+	k.patrol([Vector2(10, 50), Vector2(34, 50), Vector2(44.5, 50)])
+	k.patrol([Vector2(66, 50), Vector2(90, 50), Vector2(80, 40), Vector2(80, 30)])
+	k.patrol([Vector2(50, 70), Vector2(50, 90), Vector2(34, 78), Vector2(32, 66)])
+
+
+## Wind from the harbour: the dyers rent out blue and red, and a plank joins the
+## market house to the roofs south of it.
+static func _windy_day(k: LayoutKit) -> void:
+	var d := [1]
+	k.cross("y2", "y4", 41.0, "low", [[B, d]])
+	k.cross("y15", "y17", 88.0, "low", [[Y, d]])
+	k.cross("y25", "y26", 88.0, "low", [[Y, d]])
+	k.cross("y31", "y34", 88.0, "low", [[R, d]])
+	k.cross("y20", "y23", 36.0, "low", [[Y, d]])
+	k.cross("hall", "y28", 77.4, "mid", [[Y, d], [Y, d]])
+	k.roof_line("y16", "z", 58.0, [[Y, d], [B, d]])
+	k.beam("hall", "y28", 76.6, {"y": 7.0, "over": 0.4})
+	k.stall("cloth", 24.0, 50.4, 180.0)
+	k.stall("cloth", 84.0, 49.6, 0.0)
+	k.stall("cloth", 49.6, 79.0, 90.0)
+	for e: Array in [["cart", 33.5, 51.0, 85], ["crate", 40.0, 29.3, 25], ["basket_cloth", 87.0, 29.0, 0], ["basket_cloth", 33.4, 86.4, 0]]:
+		k.prop(e[0], e[1], e[2], 0.0, e[3])
+	k.spot("group", Vector3(22.0, 0, 48.4), 0.0, {"count": 3})
+	k.spot("group", Vector3(86.0, 0, 51.6), 0.0, {"count": 3})
+	k.spot("sweep", Vector3(56.0, 0, 62.4))
+	k.patrol([Vector2(50, 70), Vector2(50, 90), Vector2(34, 78), Vector2(32, 66)])
+	k.patrol([Vector2(68, 16.6), Vector2(68, 29), Vector2(80, 29), Vector2(80, 50), Vector2(66, 50)])
+	k.patrol([Vector2(26, 30), Vector2(26, 50), Vector2(10, 50)])
+
+
+## Market day: stalls down the middle of every street, twice the talk, three
+## rounds of wardens, and one long leap from the clock tower over all of it.
+static func _market_day(k: LayoutKit) -> void:
+	var d := [2]
+	k.cross("y4", "y8", 40.0, "low", [[B, d]])
+	k.cross("y14", "hall", 74.0, "low", [[Y, d]])
+	k.cross("y30", "y33", 76.0, "low", [[Y, d]])
+	k.cross("y7", "y20", 31.5, "mid", [[Y, d], [Y, d]])
+	k.cross("y13", "y16", 58.0, "mid", [[Y, d]])
+	k.roof_line("y25", "x", 85.0, [[Y, d], [B, d]])
+	k.swing("y8", "y16", 34.7, 4.2)
+	for e: Array in [["a", 49.8, 16.8, 90.0], ["b", 49.6, 79.0, 90.0], ["cloth", 12.0, 50.2, 0.0], ["a", 24.0, 50.4, 180.0], ["b", 66.0, 50.4, 180.0], ["a", 84.0, 49.6, 0.0]]:
+		k.stall(e[0], e[1], e[2], e[3])
+	for e: Array in [["cart", 34.0, 48.4, 95], ["basket_fruit", 48.6, 18.0, 0], ["basket_lemon", 64.6, 51.4, 0], ["basket_fruit", 82.6, 48.6, 0], ["basket", 51.0, 80.0, 0], ["sack", 22.4, 51.0, 0], ["sack", 13.6, 51.0, 30]]:
+		k.prop(e[0], e[1], e[2], 0.0, e[3])
+	for e: Array in [[50.6, 27.0, 4], [50.4, 69.6, 4], [18.4, 51.8, 4], [30.6, 50.6, 3], [70.4, 49.4, 4], [74.0, 58.0, 3]]:
+		k.spot("group", Vector3(e[0], 0, e[1]), 0.0, {"count": e[2]})
+	k.patrol([Vector2(50, 8), Vector2(50, 36), Vector2(26, 30), Vector2(26, 50), Vector2(44.5, 50)])
+	k.patrol([Vector2(55.5, 50), Vector2(90, 50), Vector2(74, 50), Vector2(74, 66), Vector2(60, 65)])
+	k.patrol([Vector2(50, 62), Vector2(50, 90), Vector2(34, 78), Vector2(32, 66)])
