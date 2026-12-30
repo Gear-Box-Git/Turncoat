@@ -27,7 +27,7 @@ D4:.5 A4:1 D5:1.5 C5:.5 Bb4:.5 | A4:.5 Bb4:.5 A4:.5 G4:.5 F4:1 G4:1 | G#4:.5 A4:
 | hub / title | 3/4, 80, F / 4/4, 66, D minor | harp, concertina / flute | 90 / 87.3 s |
 | credits | 4/4, 104 | everyone, once each, then together | 135 s, no loop |
 
-Quarter stems: `bed`, `rhythm`, `lead`, `speed` (sprint), `suspicion` (Noticed), `chase` (Wanted, Washed). Bed, rhythm and lead together sit near -16 LUFS. Tails and reverb are wrapped round the loop when rendered, so there is no seam.
+Quarter stems: `bed`, `rhythm`, `lead`, `speed` (sprint), `suspicion` (Noticed), `chase` (Wanted, Washed). Bed, rhythm and lead together sit near -16 LUFS. `tone` in `Song` is one EQ given to every stem of a track, so the balance between them stays; `CHASE_EQ` keeps the chase from piling up under 100 Hz. Red and the Purple Room are meant to be the darkest, about 2 to 6 dB under the others above 2 kHz, no more. Tails and reverb are wrapped round the loop when rendered, so there is no seam.
 
 ## Build
 
@@ -57,6 +57,10 @@ Every build rewrites `game/audio/audio_manifest.gd`, the only list of files the 
 
 - `quarter_entered` starts `"city"` if nothing else was asked for. A named track stays until the next `music()` call.
 - `mission_event`: `ui {sound}`, `sound {name, pos}`, `job_complete`, `job_failed`, `letter_taken`, `letter_delivered {quarter}`.
+- The title, the laundry and the credits start their own music, place and vats (`SCENES`); a new job starts silent and the first `quarter_entered` brings the city in.
+- Found by themselves as they enter the tree: `MissionThing` (a sound by what it looks like and says, or `sound` in its data), `SwingLoad` (winch, rope), `Bucket`, `Crowd`, fountains of the `City`.
+- `CrowdCues`: steps of the five nearest neighbours, wardens' boots up to 36 m, a murmur placed where the people are that turns to whispers when Ilo is wanted, a gasp when a change is seen, a cheer for each letter in the finale.
+- `wait_for_mixer()` runs at the start of every frame. Do not remove it: without it Godot 4.7.2 can crash in the mixer thread when frames are much faster than the mixer (`AudioServer` frees a sound's bus volumes two frames after replacing them).
 - Layer changes wait for a bar line; chase and suspicion wait only for a beat. Tracks cross-fade from a bar line.
 - Buses: Master, Music, Sfx, Voice, Ambience, Reverb. Placed sounds reach Reverb through an area on physics layer 20.
 - `vol_sfx` also sets ambience.

@@ -24,7 +24,8 @@ var seed_v := 0.0
 
 ## Everything drawn next goes to the chunk holding p.
 func aim(p: Vector3, shadow := true) -> void:
-	var k := Vector3i(floori(p.x / CHUNK), floori(p.z / CHUNK), int(shadow))
+	var size := CHUNK if shadow else CHUNK * 2.0 # ground is cheap: fewer, larger pieces
+	var k := Vector3i(floori(p.x / size), floori(p.z / size), int(shadow))
 	if not parts.has(k):
 		parts[k] = Part.new()
 	part = parts[k]

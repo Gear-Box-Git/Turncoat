@@ -22,10 +22,19 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": false,
+		"split": false,
+		"tone": [
+			0.42,
+			0.245,
+			0.165
+		],
+		"hats": 2,
+		"scarf_on_head": true,
+		"shawl": true,
 		"tris": {
-			"LOD0": 7018,
-			"LOD1": 2029,
-			"LOD2": 692
+			"LOD0": 8737,
+			"LOD1": 2578,
+			"LOD2": 921
 		}
 	},
 	"folk_b": {
@@ -48,10 +57,19 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": false,
+		"split": true,
+		"tone": [
+			0.115,
+			0.056,
+			0.034
+		],
+		"hats": 3,
+		"scarf_on_head": false,
+		"shawl": true,
 		"tris": {
-			"LOD0": 7017,
-			"LOD1": 2028,
-			"LOD2": 693
+			"LOD0": 8737,
+			"LOD1": 2578,
+			"LOD2": 923
 		}
 	},
 	"folk_c": {
@@ -74,10 +92,19 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": false,
+		"split": true,
+		"tone": [
+			0.54,
+			0.335,
+			0.25
+		],
+		"hats": 2,
+		"scarf_on_head": false,
+		"shawl": true,
 		"tris": {
-			"LOD0": 7018,
-			"LOD1": 2028,
-			"LOD2": 693
+			"LOD0": 8738,
+			"LOD1": 2578,
+			"LOD2": 921
 		}
 	},
 	"folk_d": {
@@ -100,10 +127,19 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": false,
+		"split": true,
+		"tone": [
+			0.088,
+			0.042,
+			0.026
+		],
+		"hats": 2,
+		"scarf_on_head": true,
+		"shawl": true,
 		"tris": {
-			"LOD0": 7019,
-			"LOD1": 2029,
-			"LOD2": 692
+			"LOD0": 8738,
+			"LOD1": 2579,
+			"LOD2": 921
 		}
 	},
 	"folk_e": {
@@ -126,10 +162,19 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": false,
+		"split": false,
+		"tone": [
+			0.43,
+			0.255,
+			0.165
+		],
+		"hats": 2,
+		"scarf_on_head": true,
+		"shawl": true,
 		"tris": {
-			"LOD0": 7019,
-			"LOD1": 2029,
-			"LOD2": 692
+			"LOD0": 8740,
+			"LOD1": 2578,
+			"LOD2": 923
 		}
 	},
 	"folk_f": {
@@ -152,10 +197,19 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": false,
+		"split": true,
+		"tone": [
+			0.5,
+			0.305,
+			0.195
+		],
+		"hats": 3,
+		"scarf_on_head": false,
+		"shawl": true,
 		"tris": {
-			"LOD0": 7017,
-			"LOD1": 2028,
-			"LOD2": 694
+			"LOD0": 8737,
+			"LOD1": 2576,
+			"LOD2": 922
 		}
 	},
 	"ilo": {
@@ -167,21 +221,30 @@ const CAST := {
 			-0.122
 		],
 		"hair": [
-			0.035,
-			0.022,
-			0.014
+			0.05,
+			0.03,
+			0.019
 		],
 		"iris": [
-			0.04,
-			0.017,
-			0.007
+			0.03,
+			0.013,
+			0.006
 		],
 		"chains": true,
 		"scarf": true,
+		"split": true,
+		"tone": [
+			0.17,
+			0.078,
+			0.043
+		],
+		"hats": 0,
+		"scarf_on_head": false,
+		"shawl": false,
 		"tris": {
-			"LOD0": 24885,
-			"LOD1": 7316,
-			"LOD2": 1377
+			"LOD0": 34350,
+			"LOD1": 7318,
+			"LOD2": 1378
 		}
 	},
 	"judge": {
@@ -204,6 +267,15 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": false,
+		"split": false,
+		"tone": [
+			0.255,
+			0.135,
+			0.085
+		],
+		"hats": 0,
+		"scarf_on_head": false,
+		"shawl": false,
 		"tris": {
 			"LOD0": 11896,
 			"LOD1": 3749,
@@ -230,10 +302,19 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": false,
+		"split": true,
+		"tone": [
+			0.52,
+			0.335,
+			0.255
+		],
+		"hats": 0,
+		"scarf_on_head": false,
+		"shawl": false,
 		"tris": {
 			"LOD0": 11896,
-			"LOD1": 3746,
-			"LOD2": 799
+			"LOD1": 3745,
+			"LOD2": 800
 		}
 	},
 	"oda": {
@@ -256,9 +337,18 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": true,
+		"split": false,
+		"tone": [
+			0.5,
+			0.305,
+			0.215
+		],
+		"hats": 0,
+		"scarf_on_head": false,
+		"shawl": false,
 		"tris": {
-			"LOD0": 11896,
-			"LOD1": 3747,
+			"LOD0": 11895,
+			"LOD1": 3748,
 			"LOD2": 800
 		}
 	},
@@ -282,9 +372,18 @@ const CAST := {
 		],
 		"chains": true,
 		"scarf": false,
+		"split": true,
+		"tone": [
+			0.55,
+			0.335,
+			0.245
+		],
+		"hats": 0,
+		"scarf_on_head": false,
+		"shawl": false,
 		"tris": {
 			"LOD0": 10715,
-			"LOD1": 3468,
+			"LOD1": 3467,
 			"Helmet": 1099,
 			"LOD2": 779
 		}

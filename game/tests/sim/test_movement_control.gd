@@ -94,7 +94,7 @@ func test_losing_the_controller_asks_for_a_pause() -> void:
 	Settings.device = was
 	Events.mission_event.disconnect(f)
 	await get_tree().process_frame
-	get_tree().paused = false # the pause screen has done its job
+	UiOverlays.instance._resume() # the notice and the pause have done their job
 	eq(got, [&"controller_lost"], "only when the pad was in use")
 
 
@@ -157,6 +157,71 @@ func test_camera_looks_down_before_a_drop() -> void:
 	var level := rig.camera.global_basis.z.y
 	await b.until(func() -> bool: return p.global_position.z < 0.1)
 	check(rig.camera.global_basis.z.y > level + 0.03, "tips down %.2f -> %.2f" % [level, rig.camera.global_basis.z.y])
+
+
+func test_turning_a_corner_keeps_the_runner_in_view() -> void:
+	var b := _bench()
+	b.floor_at()
+	b.box(Vector3(-20, 0, 0.8), Vector3(40, 8, 4)) # a wall behind, and a lane along it
+	b.box(Vector3(-20, 0, -9), Vector3(40, 8, 4))
+	var p := b.spawn(Vector3(0, 0.05, -4), Vector3.BACK)
+	var rig := CameraRig.new()
+	b.add_child(rig)
+	rig.follow(p)
+	rig.yaw = 0.0
+	b.drive(func(i: PlayerIntent, q: Player, _dt: float) -> void:
+		i.dir = Vector3.BACK if q.global_position.z < -0.6 else Vector3.RIGHT)
+	var worst := 0
+	for k in 240:
+		await get_tree().process_frame
+		if k > 60:
+			worst += int(rig.camera.global_position.distance_to(p.global_position + Vector3.UP * 1.5) < 1.2)
+	check(worst < 25, "%d frames pressed against the head" % worst)
+
+
+func test_view_never_jerks_round_at_a_wall() -> void:
+	var b := _bench()
+	b.floor_at()
+	b.add_child(ClimbSurface.make("trellis", Vector2(2, 7), Vector3(0, 0, -6), Vector3.BACK))
+	b.box(Vector3(-5, 0, -10.05), Vector3(10, 7, 4))
+	var p := b.spawn(Vector3(0, 0.05, 0))
+	var rig := CameraRig.new()
+	b.add_child(rig)
+	rig.follow(p)
+	b.drive(func(i: PlayerIntent, _p: Player, _dt: float) -> void: i.dir = F)
+	await b.until(func() -> bool: return p.state == &"climb", 200)
+	rig.yaw = 1.8
+	var last := rig.yaw
+	var speed := 0.0
+	var jerk := 0.0
+	for k in 100:
+		await get_tree().process_frame
+		var now := angle_difference(last, rig.yaw) * 60.0
+		last = rig.yaw
+		if k > 0:
+			jerk = maxf(jerk, absf(now - speed))
+		speed = now
+	eq(p.state, &"climb")
+	check(absf(angle_difference(rig.yaw, 0.0)) < 0.5, "it does come round")
+	check(jerk < 1.6, "turning speed changes by %.1f rad/s in a frame" % jerk)
+
+
+func test_cloth_in_the_way_turns_sheer() -> void:
+	var b := _bench()
+	b.floor_at()
+	var c := Cloth.make(Dye.RED, true, Vector2(4, 3))
+	c.position = Vector3(0, 3, 2)
+	b.add_child(c)
+	var p := b.spawn(Vector3(0, 0.05, 0))
+	var rig := CameraRig.new()
+	b.add_child(rig)
+	rig.follow(p)
+	await b.ticks(30)
+	var sheer := func() -> float: return (c.find_children("*", "GeometryInstance3D", true, false)[0] as GeometryInstance3D).transparency
+	check(sheer.call() > 0.6, "between view and runner: %.2f" % sheer.call())
+	p.warp(Transform3D(Basis(), Vector3(0, 0.05, -12)))
+	await b.ticks(40)
+	near(sheer.call(), 0.0, 0.01, "solid again")
 
 
 class Walker extends CharacterBody3D:

@@ -41,7 +41,9 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `flows` | `{from, to, quarter, weight}` foot traffic | `flow` |
 | `markers` | `id -> {pos, yaw (radians)}` | `marker` |
 | `perches` | positions to look from; also markers | `perch(id, building)` |
-| `variants` | weather name or day index -> `{key: [extra entries]}`, added to the lists above. Supported, not used yet | |
+| `variants` | weather name or day index -> `{key: [extra entries]}`, added to the lists above | `DayKit.on(k, day, func() -> void: ...)`: the same helpers, for one day only |
+
+`interiors` also takes `{kind "landmark", building, make}`: `CityLandmarks` calls the function named by `make` in `<quarter>_landmarks.gd` (yellow and red), which draws arches, columns, tiled caps and turned stone into the merged shell, so landmarks add no draw calls.
 
 `jobs.gd` holds what the missions add (ladders that are always there, and one layout per job). It may also use:
 
@@ -74,12 +76,20 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 - Every quarter has 3 ways up from the ground, 2 perches, 3 swing lines, and three quarters of its roofs reachable without a line.
 - Line ends touch a building, pole, spar or beam. Markers have a floor and room to stand.
 - A bot running the real player takes every climb, swing and flat-roof jump, and walks each interior.
-- Budget: under 1500 draw calls and 2.5 M primitives from any perch.
+- Budget: under 1050 draw calls, shadows included, and 2.5 M primitives from any perch at quality 2, before people. `tools/city/view.gd` with `{"perches": 2}` counts them.
+- Hanging cloth is drawn together: whatever differs between sheets is an instance uniform in `cloth.gdshader`. Small pieces cast one merged shadow for each 48 m chunk (`CityBatch`).
 
 ## What the builder gives back
 
-`streets` (`StreetGraph`, bent round obstacles, with roof nodes, beams and climbs), `roof_links` `[{a, b, kind walk/climb/jump/beam, gap, rise}]`, `marker(id)`, `has_marker(id)`, `markers()`, `cloths()`, `spots()`, `flows()`, `perches()`, `buildings()`, `occupied(point, grow)`, `is_wet(entry)`, `weather.change(look, seconds, wind)`, `fx.splash(at, velocity, dye)`, `fx.drip(...)`, `City.render_stats()`, `build_ms`.
+`streets` (`StreetGraph`, bent round obstacles, with roof nodes, beams and climbs), `roof_links` `[{a, b, kind walk/climb/jump/beam, gap, rise}]`, `marker(id)`, `has_marker(id)`, `markers()`, `cloths()`, `spots()`, `flows()`, `perches()`, `buildings()`, `occupied(point, grow)`, `is_wet(entry)`, `weather.change(look, seconds, wind)`, `fx.splash(at, velocity, dye)`, `fx.drip(...)`, `City.render_stats()`, `build_ms`, `indoors(point)`, and `light_at(point)`: 1 in daylight, about 0.1 in the dark between lanterns at night, up to 1 beside one.
 
 ## Looks
 
-`tools/city/textures.py` and `foliage.py` paint the textures, `build_kit.py` builds the pieces with Blender's Python module. Run `godot --headless --path game --import` afterwards. All pieces share the layers in `shaders/city_common.gdshaderinc`; near windows, tiles and ridges swap to flat twins beyond 44 m.
+`tools/city/textures.py` and `foliage.py` paint the textures, `build_kit.py` builds the pieces with Blender's Python module. Run `godot --headless --path game --import` afterwards. All pieces share the layers in `shaders/city_common.gdshaderinc`; near windows, tiles and ridges swap to flat twins beyond 44 m. `CityMaterials.set_env` reaches every city material: `wetness`, `rain`, `night`, `wind`, `boost` (bold patterns). `tools/city/view.gd` takes stills of chosen views in any weather and quality.
+
+| Quality | Shadows | Adds |
+| --- | --- | --- |
+| 0 low | 45 m, hard | 1,600 rain streaks |
+| 1 medium | 75 m | contact shadows (SSAO) |
+| 2 high | 110 m, room lamps cast | glow; screen reflections, only while it is wet |
+| 3 ultra | 160 m | reflections always, bounced light, volumetric haze |

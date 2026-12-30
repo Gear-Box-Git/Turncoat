@@ -13,6 +13,7 @@ var _wall := Vector3.ZERO ## leaping along a wall: keep looking at it
 var _good_end := false
 var _jump: StringName = &""
 var _still := 0.0
+var _turned := false ## the stick came round just after the jump
 
 
 ## data: jump (kind), bend, coyote, wall, spent, chained
@@ -29,10 +30,11 @@ func enter(d: Dictionary) -> void:
 	_start_y = p.fall_ref
 	_reach = maxf(p.speed(), 3.0)
 	_still = 0.0
+	_turned = false
 	_good_end = false
 	if p.is_low() and p.probe.fits(p.global_position):
 		p.set_low(false)
-	if _jump != &"":
+	if not p.is_on_floor() or _jump != &"":
 		var r := p.probe.predict(p.global_position, p.velocity, [], p.near(&"beam"))
 		_good_end = r.what == "beam" or (r.what in ["floor", "ledge"] and r.drop < 2.6)
 	p.set_state(&"air")
@@ -65,7 +67,21 @@ func tick(dt: float) -> void:
 func _steer(dt: float) -> void:
 	var d := p.intent.dir
 	var flat := p.planar()
-	if _bend != Vector3.ZERO and _t < 0.35:
+	# thumb and jump button are pressed as one, but the thumb arrives later
+	if _jump in [&"run", &"stand"] and _t <= T.TURN_GRACE * p.assist() and d.length() > 0.5:
+		if _turned or d.normalized().dot(_bend_dir) < 0.9:
+			_turned = true
+			_bend = Vector3.ZERO
+			flat = flat.move_toward(d.normalized() * maxf(_reach, T.JUMP_STAND_PLANAR), T.TURN_RATE * dt)
+			p.velocity.x = flat.x
+			p.velocity.z = flat.z
+			p.turn_to(d, 16.0)
+			return
+	elif _turned:
+		_turned = false
+		_bend = _assist_bend(p.velocity)
+		_bend_dir = flat.normalized()
+	if _bend != Vector3.ZERO and _t < 0.5:
 		if d.length() > 0.2 and d.normalized().dot(_bend_dir) < 0.8:
 			_bend = Vector3.ZERO
 		else:
@@ -159,7 +175,7 @@ func _try_runup(d: Vector3) -> void:
 		return
 	var feet := p.global_position
 	var h := p.probe.ray(feet + UP * 0.9, feet + UP * 0.9 + d * (T.RADIUS + 0.2))
-	if h.is_empty() or h.normal == Vector3.ZERO or absf(h.normal.y) > 0.25 or h.normal.dot(d) > -0.75:
+	if h.is_empty() or h.normal == Vector3.ZERO or absf(h.normal.y) > 0.25 or h.normal.dot(d) > -T.WALL_FACE:
 		return
 	var limit := minf(_start_y + T.RUNUP_RISE, feet.y + 1.5)
 	if limit < feet.y + 0.1 or p.probe.ledge(feet, d, T.REACH_UP, limit + T.REACH_UP - feet.y, 0.35) == null:
@@ -169,7 +185,9 @@ func _try_runup(d: Vector3) -> void:
 
 func _catch_line() -> bool:
 	var more := p.line_reach
-	if more <= 0.0 and not p.intent.jump_held and not (p.intent.run and not _good_end):
+	# a tap that lands well needs no line; holding on asks for one
+	var asked := p.intent.jump_held and (not _good_end or _t > T.LINE_TAP)
+	if more <= 0.0 and not asked and not (p.intent.run and not _good_end):
 		return false
 	var hands := p.global_position + UP * T.HANG
 	for l: SwingLine in p.near(&"swing_line"):
@@ -182,6 +200,9 @@ func _catch_line() -> bool:
 			continue
 		var across := l.dir().cross(UP).normalized()
 		if absf(p.velocity.dot(across)) < 1.2 and absf(p.velocity.y) < 2.0:
+			continue
+		# running along under a line is not swinging on it
+		if more <= 0.0 and p.speed() > 1.0 and absf(p.velocity.dot(across)) < 0.45 * p.speed():
 			continue
 		if (p.moves(&"swing") as MoveState).call(&"room", l, t):
 			p.go(&"swing", {"line": l, "t": t})
@@ -210,7 +231,7 @@ func _catch_climb() -> bool:
 		return false
 	for c: ClimbSurface in p.near(&"climb"):
 		var q := c.local(p.global_position)
-		if absf(q.x) < c.size.x * 0.5 + 0.2 and q.y > -0.4 and q.y < c.size.y - 0.9 and q.z > -0.1 and q.z < 0.75 \
+		if absf(q.x) < c.size.x * 0.5 + T.CLIMB_ASIDE and q.y > -0.4 and q.y < c.size.y - 0.9 and q.z > -0.1 and q.z < 0.75 \
 				and p.intent.dir.dot(-c.normal()) > 0.3 and p.velocity.dot(c.normal()) < 1.0:
 			p.go(&"climb", {"surface": c})
 			return true

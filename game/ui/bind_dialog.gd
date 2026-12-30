@@ -30,7 +30,7 @@ func build() -> void:
 	_v = UiKit.vbox(20)
 	card.add_child(_v)
 	_v.add_child(UiKit.label(Bindings.row(action)[1], "Title"))
-	_v.add_child(UiKit.label("Press a button or move a stick on the controller." if dev == Bindings.PAD
+	_v.add_child(UiKit.label("Press a button or move a stick on the controller. Wait, and the old one stays." if dev == Bindings.PAD
 			else "Press a key or a mouse button. Esc keeps the old one."))
 	_count = UiKit.label("", "Gold")
 	_v.add_child(_count)
@@ -70,6 +70,8 @@ func _input(e: InputEvent) -> void:
 	var tok := Bindings.from_event(e)
 	if tok == "":
 		return
+	if e is InputEventJoypadMotion:
+		ignore_held(e.device)
 	if tok == "key:%d" % KEY_ESCAPE and not (action == "pause" and dev == Bindings.KB):
 		closed.emit()
 	elif Bindings.is_for(tok, dev):

@@ -1,23 +1,25 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
-// Hanging cloth. mode 0 sheet on a line, 1 banner on a wall, 2 awning canvas.
+// Hanging cloth. Everything that differs from sheet to sheet is an instance uniform, so
+// the renderer draws all sheets of one mesh together. mode 0 sheet on a line, 1 banner on a wall, 2 awning canvas.
 #include "patterns.gdshaderinc"
 
 uniform sampler2D t_noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2DArray t_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray t_surface : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D sim_tex : filter_linear, repeat_disable;
-uniform float sim_mix = 0.0;
-uniform vec2 size = vec2(3.0, 2.6);
-uniform int mode = 0;
-uniform int dye = 1;
-uniform float wet = 0.0;
-uniform float seed = 0.0;
+instance uniform float sim_mix = 0.0;
+instance uniform vec2 size = vec2(3.0, 2.6);
+instance uniform int mode = 0;
+instance uniform int dye = 1;
+instance uniform float wet = 0.0;
+instance uniform float seed = 0.0;
 uniform float wind = 0.3;
-uniform bool striped = false;
-uniform vec2 swing = vec2(0.0);
-uniform vec3 rope = vec3(0.0); // height of the line at the left edge, middle and right edge
-uniform vec3 part = vec3(0.5, 0.5, 0.0);
+uniform float boost = 0.0;
+instance uniform bool striped = false;
+instance uniform vec2 swing = vec2(0.0);
+instance uniform vec3 rope = vec3(0.0); // height of the line at the left edge, middle and right edge
+instance uniform vec3 part = vec3(0.5, 0.5, 0.0);
 varying float v_fold;
 varying vec3 wpos;
 
@@ -33,8 +35,8 @@ vec3 hang(vec2 uv, out float fold) {
 	if (mode == 2) {
 		// taut between frame bars, sagging a hand's breadth in each bay
 		float bay = abs(sin(uv.x * 3.14159 * max(1.0, floor(size.x / 1.2))));
-		p.z += (0.055 * bay * sin(uv.y * 3.14159) + 0.012 * sin(uv.y * 9.0 + t * 2.2 + s) * wd) ;
-		p.z -= part.z * 0.3 * exp(-6.0 * dot(uv - part.xy, uv - part.xy));
+		p.z -= 0.055 * bay * sin(uv.y * 3.14159) + 0.012 * sin(uv.y * 9.0 + t * 2.2 + s) * wd; // +z is up
+		p.z += swing.x * exp(-6.0 * dot(uv - part.xy, uv - part.xy)) * smoothstep(0.0, 0.25, uv.y) * smoothstep(1.0, 0.75, uv.y);
 		fold = bay;
 		return p;
 	}
@@ -76,11 +78,24 @@ vec3 hang(vec2 uv, out float fold) {
 	return p;
 }
 
+// The simulation is coarse; a cubic B-spline over it (four linear taps) rounds the folds.
+vec3 simulated(vec2 uv) {
+	vec2 grid = vec2(textureSize(sim_tex, 0));
+	vec2 x = uv * (grid - 1.0);
+	vec2 i = floor(x), f = x - i;
+	vec2 f2 = f * f, f3 = f2 * f;
+	vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+	vec2 w3 = f3 / 6.0, w2 = 1.0 - w0 - w1 - w3;
+	vec2 g0 = w0 + w1, g1 = w2 + w3;
+	vec2 a = (i - 0.5 + w1 / g0) / grid, b = (i + 1.5 + w3 / g1) / grid;
+	return (textureLod(sim_tex, a, 0.0).xyz * g0.x + textureLod(sim_tex, vec2(b.x, a.y), 0.0).xyz * g1.x) * g0.y
+		+ (textureLod(sim_tex, vec2(a.x, b.y), 0.0).xyz * g0.x + textureLod(sim_tex, b, 0.0).xyz * g1.x) * g1.y;
+}
+
 vec3 place(vec2 uv, out float fold) {
 	vec3 p = hang(uv, fold);
 	if (sim_mix > 0.0) {
-		vec2 grid = vec2(textureSize(sim_tex, 0));
-		vec3 q = textureLod(sim_tex, (uv * (grid - 1.0) + 0.5) / grid, 0.0).xyz;
+		vec3 q = simulated(uv);
 		p = mix(p, q, sim_mix);
 	}
 	float k = uv.x * 2.0 - 1.0;
@@ -109,17 +124,17 @@ void fragment() {
 	float n2 = texture(t_noise, m / 1.1 + seed * 2.0).g;
 	// print: deep dye and a paler resist
 	vec3 deep = base * mix(0.8, 1.08, n);
-	vec3 pale = mix(base, vec3(0.80, 0.70, 0.52), 0.24);
+	vec3 pale = dye_figure(dye, boost);
 	float fig = dye_pattern(dye, vec2(m.x, m.y) * (mode == 0 ? 1.15 : 0.85));
 	float inside = smoothstep(0.05, 0.07, min(min(m.x, size.x - m.x), min(m.y, size.y - m.y)));
-	vec3 c = mix(deep, pale, fig * 0.75 * inside);
+	vec3 c = mix(deep, pale, fig * inside);
 	if (mode == 2) {
 		if (striped) {
 			float w = fwidth(m.x) + 0.004;
 			float s = smoothstep(-w, w, 0.25 - abs(fract(m.x / 0.72) - 0.5));
 			c = mix(vec3(0.82, 0.74, 0.58), base, s);
 		} else {
-			c = mix(deep, pale, fig * 0.6);
+			c = mix(deep, pale, fig * 0.9);
 		}
 	}
 	// dry cloth is chalky and sun-bleached on the folds; wet is deep, glossy, darkest at the hem

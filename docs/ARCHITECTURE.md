@@ -64,6 +64,7 @@ Godot 4.7.2, GDScript, Forward+ with Jolt. `game/` is the Godot project; `tools/
 **Missions** `MissionDef.all()`; `MissionRunner` drives objectives; each route in a definition is also a bot script used by `tests/sim`.
 - `Play` (`game/missions/play.tscn`) builds the day and joins city, player, crowd, camera, HUD and runner; set `cfg` before adding it, wait for `ready_to_play`. `Game.mission` is the runner.
 - `RoutePlanner.new(city)`: `to_point(from, to, opt)`, `to_dye(from, dye, coat, opt)` return `{ok, steps, seconds, end, cloths}`; `steps` feed `BotDriver.along`. `RouteBot` plays a whole job.
+- `Game.tools` is the running `MissionTools` (null outside a job): `left`, `flask`, `owned(id)`. The HUD draws it.
 - `player.line_reach`: extra metres at which a line is caught (the line hook sets it).
 - `Settings` key `route_lines`: dotted lines for each way in, from high roofs. Off by default.
 - `SoundPool.muted`: silence; set for `cfg.light` runs, which go faster than real time.

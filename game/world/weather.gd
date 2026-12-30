@@ -3,17 +3,20 @@ extends Node3D
 ## Sun, sky, haze, rain and lanterns. City owns one; missions may call change().
 
 const LOOKS := {
-	"clear": {"sun": "ffe9c4", "energy": 2.5, "elev": 41.0, "azim": 302.0, "amb": 0.42, "zen": "3f76b8", "hor": "d8dcd8", "haze": "cfd3d2", "fog": 0.0017,
-		"cloud": 0.16, "dark": 0.0, "wet": 0.0, "rain": 0.0, "night": 0.0, "exposure": 1.0, "sky": 1.3},
-	"overcast": {"sun": "f2f0ea", "energy": 0.55, "elev": 55.0, "azim": 302.0, "amb": 1.05, "zen": "8d9cab", "hor": "d5d8d8", "haze": "c6cbcd", "fog": 0.0038,
+	"clear": {"sun": "ffdfae", "energy": 3.5, "elev": 41.0, "azim": 302.0, "amb": 0.5, "zen": "3573b8", "hor": "d9dfdc", "haze": "d3d2c8", "fog": 0.72, "near": 30.0, "far": 420.0,
+		"cloud": 0.2, "dark": 0.0, "wet": 0.0, "rain": 0.0, "night": 0.0, "exposure": 0.95, "sky": 1.15},
+	"overcast": {"sun": "fff4e2", "energy": 0.9, "elev": 55.0, "azim": 302.0, "amb": 0.9, "zen": "8294a8", "hor": "d5d8d8", "haze": "c2c8cb", "fog": 0.85, "near": 18.0, "far": 330.0,
 		"cloud": 0.85, "dark": 0.55, "wet": 0.12, "rain": 0.0, "night": 0.0, "exposure": 1.05, "sky": 0.95},
-	"rain": {"sun": "dfe6ee", "energy": 0.32, "elev": 58.0, "azim": 302.0, "amb": 1.05, "zen": "74828f", "hor": "b9c2c8", "haze": "9aa6ae", "fog": 0.0048,
-		"cloud": 0.95, "dark": 0.85, "wet": 1.0, "rain": 1.0, "night": 0.12, "exposure": 1.12, "sky": 0.9},
-	"dusk": {"sun": "ffa35c", "energy": 1.25, "elev": 11.0, "azim": 236.0, "amb": 0.6, "zen": "566a9c", "hor": "f0caa6", "haze": "d2b09a", "fog": 0.0022,
-		"cloud": 0.45, "dark": 0.1, "wet": 0.0, "rain": 0.0, "night": 0.55, "exposure": 1.08, "sky": 0.8},
-	"night": {"sun": "a8c0ee", "energy": 0.42, "elev": 38.0, "azim": 205.0, "amb": 0.75, "zen": "16233f", "hor": "34456a", "haze": "26344f", "fog": 0.0036,
-		"cloud": 0.35, "dark": 0.3, "wet": 0.05, "rain": 0.0, "night": 1.0, "exposure": 1.35, "sky": 0.9},
+	"rain": {"sun": "dfe9f4", "energy": 0.55, "elev": 58.0, "azim": 302.0, "amb": 0.85, "zen": "5f7387", "hor": "b4c1ca", "haze": "93a3af", "fog": 0.96, "near": 6.0, "far": 210.0,
+		"cloud": 0.95, "dark": 0.85, "wet": 1.0, "rain": 1.0, "night": 0.4, "exposure": 1.2, "sky": 0.85},
+	"dusk": {"sun": "ff9d55", "energy": 2.0, "elev": 11.0, "azim": 236.0, "amb": 0.55, "zen": "4f66a0", "hor": "f2c69e", "haze": "cfa58c", "fog": 0.8, "near": 25.0, "far": 380.0,
+		"cloud": 0.45, "dark": 0.1, "wet": 0.0, "rain": 0.0, "night": 0.55, "exposure": 1.05, "sky": 0.8},
+	"night": {"sun": "a8c0ee", "energy": 0.4, "elev": 38.0, "azim": 205.0, "amb": 0.6, "zen": "0f1a30", "hor": "2b3a59", "haze": "1f2b44", "fog": 0.88, "near": 15.0, "far": 300.0,
+		"cloud": 0.35, "dark": 0.3, "wet": 0.05, "rain": 0.0, "night": 1.0, "exposure": 1.3, "sky": 0.85},
 }
+const STREAKS := [1600, 3200, 5200, 8000] ## of rain, by quality
+const LANTERN := 5.0
+const ROOM_AIR := Color(0.72, 0.62, 0.53) ## what the walls of a room throw back
 
 var look := "clear"
 var wind := 0.35
@@ -26,9 +29,11 @@ var _to := {}
 var _t := 1.0
 var _dur := 1.0
 var _sky: ShaderMaterial
-var _rain: GPUParticles3D
-var _splash: GPUParticles3D
-var _shelter := 0.0
+var _rain: MeshInstance3D
+var _rain_mat: ShaderMaterial
+var _look_in := 0.0
+var _inside := -1.0 ## 0 outdoors .. 1 in a room; below 0 until first known
+var _inside_to := 0.0
 
 
 func setup(day: Dictionary) -> void:
@@ -58,6 +63,8 @@ func setup(day: Dictionary) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 5.0
 	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH # clear up close, so that each row of roofs stands off the next
+	env.fog_depth_curve = 0.8
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = 0.12
 	env.adjustment_enabled = true
@@ -71,6 +78,7 @@ func setup(day: Dictionary) -> void:
 
 func _ready() -> void:
 	_quality()
+	_patterns()
 	Settings.changed.connect(_on_setting)
 	_apply()
 
@@ -83,6 +91,12 @@ func _exit_tree() -> void:
 func _on_setting(key: String) -> void:
 	if key == "quality":
 		_quality()
+	elif key == "patterns_boost":
+		_patterns()
+
+
+func _patterns() -> void:
+	CityMaterials.set_env("boost", 1.0 if Settings.get_v("patterns_boost") else 0.0)
 
 
 ## Eases to another look over some seconds.
@@ -103,7 +117,8 @@ func is_raining() -> bool:
 	return _now.rain > 0.3
 
 
-## 0 low: near shadows only. 1 medium: AO. 2 high: longer shadows, glow. 3 ultra: volumetric haze, reflections.
+## 0 low: near shadows only. 1 medium: AO. 2 high: longer shadows, glow, and in the wet cheap
+## reflections. 3 ultra: volumetric haze, bounced light, reflections always.
 func _quality() -> void:
 	var q := clampi(int(Settings.get_v("quality")), 0, 3)
 	sun.shadow_enabled = true
@@ -114,12 +129,15 @@ func _quality() -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
 	env.ssao_enabled = q >= 1
-	env.ssao_radius = 1.4
-	env.ssao_intensity = 2.2
+	env.ssao_radius = 1.1
+	env.ssao_intensity = 3.0
 	env.ssao_power = 1.4
-	env.ssao_light_affect = 0.12
+	env.ssao_light_affect = 0.2
 	env.ssil_enabled = q >= 3
-	env.ssr_enabled = q >= 3
+	env.ssr_max_steps = 64 if q >= 3 else 28
+	env.ssr_fade_in = 0.1
+	env.ssr_fade_out = 1.6
+	_reflect()
 	env.glow_enabled = q >= 2
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.04
@@ -127,13 +145,20 @@ func _quality() -> void:
 	env.volumetric_fog_enabled = q >= 3
 	env.volumetric_fog_density = 0.002
 	env.volumetric_fog_length = 120.0
-	_rain.amount = [900, 1800, 3000, 4800][q]
-	_splash.amount = [120, 260, 460, 700][q]
+	_rain.mesh = _streaks(STREAKS[q])
 	if is_inside_tree():
+		for l: Light3D in get_tree().get_nodes_in_group(&"city_room_lamp"):
+			l.shadow_enabled = q >= 2
+			l.shadow_blur = 1.5
 		var vp := get_viewport()
 		vp.use_occlusion_culling = true
 		vp.mesh_lod_threshold = [4.0, 2.0, 1.2, 1.0][q]
 	CityMaterials.set_env("wind", wind)
+
+
+func _reflect() -> void:
+	var q := int(Settings.get_v("quality"))
+	env.ssr_enabled = q >= 3 or q == 2 and float(_now.wet) > 0.3
 
 
 func _process(dt: float) -> void:
@@ -143,20 +168,24 @@ func _process(dt: float) -> void:
 		for key: String in _to:
 			_now[key] = lerp(_from[key], _to[key], k)
 		_apply()
-	var cam := get_viewport().get_camera_3d()
-	if cam != null and _now.rain > 0.01:
-		var c := cam.global_position
-		_rain.global_position = c + Vector3(0, 9, 0) - cam.global_basis.z * 5.0
-		_splash.global_position = Vector3(c.x, 0, c.z) - cam.global_basis.z * Vector3(7, 0, 7)
-		_splash.global_position.y = _ground_under(_splash.global_position, c.y)
+	_look_in -= dt
+	if _look_in < 0.0:
+		_look_in = 0.1
+		var cam := get_viewport().get_camera_3d()
+		var room := cam != null and Game.city is City and (Game.city as City).indoors(cam.global_position)
+		_inside_to = 1.0 if room else 0.0
+		_rain.visible = _now.rain > 0.01 and not room
+	if _inside != _inside_to:
+		# eyes take a moment to get used to a room; the open sky does not light it
+		_inside = _inside_to if _inside < 0.0 else move_toward(_inside, _inside_to, dt * 2.0)
+		_air()
 
 
-func _ground_under(p: Vector3, top: float) -> float:
-	var w := get_world_3d()
-	if w == null or not Engine.is_in_physics_frame() and get_tree() == null:
-		return 0.0
-	var h := w.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, top + 1.0, p.z), Vector3(p.x, -2, p.z), 1))
-	return h.position.y if h else 0.0
+func _air() -> void:
+	var k := smoothstep(0.0, 1.0, _inside)
+	env.ambient_light_color = ROOM_AIR
+	env.ambient_light_sky_contribution = lerpf(1.0, 0.2, k)
+	env.ambient_light_energy = lerpf(_now.amb, lerpf(0.4, 0.24, _now.night), k)
 
 
 func _resolve(n: String) -> Dictionary:
@@ -179,9 +208,11 @@ func _apply() -> void:
 	_sky.set_shader_parameter(&"cloud_dark", _now.dark)
 	_sky.set_shader_parameter(&"night", _now.night)
 	env.background_energy_multiplier = _now.sky
-	env.ambient_light_energy = _now.amb
+	_air()
 	env.fog_light_color = _now.haze
 	env.fog_density = _now.fog
+	env.fog_depth_begin = _now.near
+	env.fog_depth_end = _now.far
 	env.fog_aerial_perspective = 0.5
 	env.tonemap_exposure = _now.exposure
 	CityMaterials.set_env("wetness", _now.wet)
@@ -190,73 +221,54 @@ func _apply() -> void:
 	CityMaterials.set_env("wind", wind)
 	Game.raining = _now.rain > 0.3
 	Game.wind = wind
-	_rain.emitting = _now.rain > 0.05
-	_rain.visible = _rain.emitting
-	_rain.amount_ratio = clampf(_now.rain, 0.05, 1.0)
-	_splash.emitting = _rain.emitting
-	_splash.visible = _rain.emitting
+	_look_in = 0.0
+	_rain_mat.set_shader_parameter(&"rain", minf(1.0, _now.rain * 2.0)) # streaks come before the sky has turned
+	_rain_mat.set_shader_parameter(&"lean", 0.05 + 0.3 * wind)
+	_reflect()
 	if is_inside_tree():
+		var day: float = clampf(_now.energy / LOOKS.clear.energy, 0.0, 1.0) * (1.0 - _now.night)
+		for l: Light3D in get_tree().get_nodes_in_group(&"city_day_lamp"):
+			var power: Vector2 = l.get_meta(&"power")
+			l.light_energy = lerpf(power.x, power.y, day)
+			l.visible = l.light_energy > 0.03
 		for l in get_tree().get_nodes_in_group(&"city_lantern"):
-			(l as Light3D).light_energy = _now.night * 2.4
+			(l as Light3D).light_energy = _now.night * LANTERN
 			(l as Light3D).visible = _now.night > 0.05
 
 
 func _make_rain() -> void:
-	_rain = GPUParticles3D.new()
-	_rain.lifetime = 1.0
-	_rain.preprocess = 1.0
-	_rain.local_coords = false
-	_rain.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
-	_rain.visibility_aabb = AABB(Vector3(-16, -24, -16), Vector3(32, 34, 32))
-	var m := ParticleProcessMaterial.new()
-	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	m.emission_box_extents = Vector3(14, 3, 14)
-	m.direction = Vector3(0.12, -1, 0.05)
-	m.spread = 2.0
-	m.initial_velocity_min = 16.0
-	m.initial_velocity_max = 21.0
-	m.gravity = Vector3(0.6, -4, 0.2)
-	m.scale_min = 0.6
-	m.scale_max = 1.2
-	_rain.process_material = m
-	var q := QuadMesh.new()
-	q.size = Vector2(0.011, 0.55)
-	var mat := StandardMaterial3D.new()
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.82, 0.88, 0.94, 0.26)
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	mat.billboard_keep_scale = true
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
-	mat.distance_fade_min_distance = 1.2
-	mat.distance_fade_max_distance = 4.5
-	q.material = mat
-	_rain.draw_pass_1 = q
+	_rain_mat = ShaderMaterial.new()
+	_rain_mat.shader = load("res://world/shaders/rain.gdshader")
+	_rain = MeshInstance3D.new()
+	_rain.name = "Rain"
+	_rain.material_override = _rain_mat
+	_rain.custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 300, 800))
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_rain.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_rain.visible = false
 	add_child(_rain)
-	# crowns where drops hit
-	_splash = GPUParticles3D.new()
-	_splash.lifetime = 0.28
-	_splash.local_coords = false
-	_splash.visibility_aabb = AABB(Vector3(-12, -4, -12), Vector3(24, 8, 24))
-	var s := ParticleProcessMaterial.new()
-	s.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	s.emission_box_extents = Vector3(9, 0.01, 9)
-	s.direction = Vector3.UP
-	s.spread = 55.0
-	s.initial_velocity_min = 0.5
-	s.initial_velocity_max = 1.3
-	s.gravity = Vector3(0, -8, 0)
-	s.scale_min = 0.5
-	s.scale_max = 1.4
-	_splash.process_material = s
-	var b := QuadMesh.new()
-	b.size = Vector2(0.009, 0.013)
-	var bm := mat.duplicate() as StandardMaterial3D
-	bm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	bm.albedo_color = Color(0.9, 0.94, 0.98, 0.38)
-	b.material = bm
-	_splash.draw_pass_1 = b
-	_splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_splash)
+
+
+static func _streaks(n: int) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	for i in n:
+		var at := Vector3(rng.randf(), rng.randf(), rng.randf())
+		var rank := Color(1, 1, 1, (i + 0.5) / n)
+		v.append_array([at, at, at, at])
+		c.append_array([rank, rank, rank, rank])
+		uv.append_array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+		idx.append_array([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v
+	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
