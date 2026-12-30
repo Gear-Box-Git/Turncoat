@@ -33,11 +33,7 @@ func _ready() -> void:
 	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_child(_cover)
 	page = Page.new()
-	page.leave.connect(func() -> void:
-		if live != null:
-			live.quit() # once the builder is done
-		else:
-			get_tree().quit())
+	page.leave.connect(Loading.Builder.quit) # once no city is being built
 	l.add_child(page)
 	_go_live()
 
@@ -127,7 +123,8 @@ class Page extends UiScreen:
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = MOUSE_FILTER_IGNORE
 		v.size_flags_horizontal = SIZE_SHRINK_BEGIN
-		v.custom_minimum_size.x = 620
+		var big := UiKit.scale() > 1.3
+		v.custom_minimum_size.x = 1040 if big else 620
 		body.add_child(v)
 		var name_card := UiKit.panel()
 		name_card.mouse_filter = MOUSE_FILTER_IGNORE
@@ -138,7 +135,10 @@ class Page extends UiScreen:
 		n.add_child(UiKit.label("Be whoever the washing says you are", "Sub"))
 		var card := UiKit.panel()
 		v.add_child(card)
-		var list := UiKit.vbox(12)
+		var list := GridContainer.new()
+		list.columns = 2 if big else 1 # six rows of large text would not fit
+		list.add_theme_constant_override("h_separation", 12)
+		list.add_theme_constant_override("v_separation", 12)
 		card.add_child(list)
 		var used := Save.slot_info(Save.slot)
 		if used.used:
@@ -150,11 +150,16 @@ class Page extends UiScreen:
 		list.add_child(UiKit.button("New game", _slots.bind(true)))
 		if any:
 			list.add_child(UiKit.button("Load a game", _slots.bind(false)))
-		list.add_child(UiKit.button("Settings", func() -> void: open_child(SettingsScreen.new())))
+		list.add_child(UiKit.button("Settings", _settings))
 		list.add_child(UiKit.button("Credits", func() -> void: open_child(Credits.new())))
 		if not OS.has_feature("web"):
 			list.add_child(UiKit.button("Leave the game", leave.emit))
 		_notice.call_deferred()
+
+	func _settings() -> void:
+		var s := SettingsScreen.new()
+		s.from_title = true
+		open_child(s)
 
 	func _notice() -> void:
 		var d := SaveNotice.dialog()
@@ -185,10 +190,10 @@ class Page extends UiScreen:
 		Save.use_slot(slot)
 		if fresh:
 			Save.wipe()
-			Game.job_id = ""
-			Game.mode = Game.Mode.STORY
-			Game.day_index = 0
-		else:
+		Game.job_id = "" # that was another game's
+		Game.mode = Game.Mode.STORY
+		Game.day_index = 0
+		if not fresh:
 			var d := SaveNotice.dialog(_continue)
 			if d != null:
 				child.open_child(d, false)

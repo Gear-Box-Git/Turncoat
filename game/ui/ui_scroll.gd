@@ -5,6 +5,8 @@ extends ScrollContainer
 
 const STEP := 90
 
+var _laid_out := Vector2.ZERO ## height of the page and of what is in it
+
 
 func _init() -> void:
 	follow_focus = true
@@ -13,6 +15,7 @@ func _init() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	get_v_scroll_bar().custom_minimum_size.x = 12
 	get_v_scroll_bar().changed.connect(_check)
+	sort_children.connect(func() -> void: _show_selected.call_deferred())
 
 
 func overflows() -> bool:
@@ -24,6 +27,19 @@ func _check() -> void:
 	var want := Control.FOCUS_ALL if overflows() and not _has_focusable(self) else Control.FOCUS_NONE
 	if focus_mode != want:
 		focus_mode = want
+
+
+## Selected before the page had its size, or the page has changed since: the
+## engine only follows the selection at the moment it moves. Scrolling also
+## ends up here, and must be left alone.
+func _show_selected() -> void:
+	var now := Vector2(size.y, get_v_scroll_bar().max_value)
+	if now == _laid_out:
+		return
+	_laid_out = now
+	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if f != null and f != self and is_ancestor_of(f):
+		ensure_control_visible(f)
 
 
 func _has_focusable(n: Node) -> bool:
