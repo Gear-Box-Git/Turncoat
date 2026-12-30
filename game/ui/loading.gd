@@ -228,7 +228,7 @@ class Builder extends Node:
 	signal finished
 
 	const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water",
-		&"water_low", &"boat", &"boat_out", &"cloth", &"contact", &"eye"] ## all of them: a shader with an #include, first read on a thread, waits for the next frame, and when the game closes there is none
+		&"water_low", &"boat", &"boat_out", &"cloth", &"contact", &"eye", &"life", &"smoke"] ## all of them: a shader with an #include, first read on a thread, waits for the next frame, and when the game closes there is none
 	const FEED := 8 ## ms of each frame spent answering the thread; one answer a frame would make a build take ten times as long
 	const PATIENCE := 30000 ## ms to wait for the thread when the game is closed: it must not close under it
 	const ANSWER := 2000 ## us of answering the thread without a break
