@@ -30,6 +30,7 @@ var sight: CrowdSight
 var spawner: CrowdSpawner
 var refill: CrowdRefill
 var view: CrowdView
+var scenes: CrowdScenes
 var mass: CrowdMass
 var voice: CrowdVoice
 var people: Array[Npc] = []
@@ -85,6 +86,7 @@ func _init() -> void:
 	voice = CrowdVoice.new(self)
 	refill = CrowdRefill.new(self)
 	view = CrowdView.new(self)
+	scenes = CrowdScenes.new(self)
 	mass = CrowdMass.new(self)
 	add_child(mass)
 
@@ -163,6 +165,7 @@ func step(dt: float) -> void:
 	hunt.tick(dt)
 	view.tick()
 	refill.step(dt)
+	scenes.step(dt)
 	mass.step(dt)
 	for b: Bucket in _buckets.duplicate():
 		if b.step(dt):

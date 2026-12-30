@@ -26,7 +26,7 @@ instance uniform float fade_seed : instance_index(6) = 0.0;
 
 // Who this is among those who share the model; see CharacterVisual.vary().
 instance uniform vec4 look_skin : instance_index(13) = vec4(1.0, 1.0, 1.0, 255.0); // a: bits of what is worn
-instance uniform vec4 look_hair : instance_index(14) = vec4(1.0);
+instance uniform vec4 look_hair : instance_index(14) = vec4(1.0); // a: 1 plain cloth, up to 2 the sign of the dye woven all over
 instance uniform vec4 look_cloth : instance_index(15) = vec4(1.0, 1.0, 1.0, 0.0); // undyed things; a: apron takes the dye
 
 varying float hem_h;
@@ -56,7 +56,9 @@ void vertex() {
 			VERTEX = vec3(0.0); // not worn: no triangle has any area
 		}
 		if (option > 0 && option < 5) {
-			tint.rgb = mix(vec3(0.95), look_cloth.gbr, 0.65); // hat and shawl differ from the rest
+			// hat and shawl: white, brown or grey, whatever the rest is
+			float pick = fract(dot(look_cloth.rgb, vec3(3.7, 1.9, 5.3)));
+			tint.rgb = pick < 0.4 ? vec3(1.42, 1.38, 1.30) : (pick < 0.75 ? vec3(0.80, 0.56, 0.38) : vec3(0.60, 0.61, 0.64));
 		}
 		int kind = int(COLOR.g * 255.0 + 0.5);
 		if (far_model && kind == 1) {
@@ -118,8 +120,9 @@ void fragment() {
 		mark = max(mark, dye_aa(abs(d - 0.0085) - 0.0016));
 		mark = max(mark, dye_aa(abs(d - 0.0615) - 0.0016));
 		mark *= band * (id == 0 ? 0.0 : 1.0);
-		float big = id == 0 ? 0.0 : dye_pattern(id, m / 0.13) * patterns_boost * (1.0 - band);
-		float faint = id == 0 ? 0.0 : dye_pattern(id, m / 0.075) * 0.022 * (1.0 - patterns_boost) * (1.0 - band);
+		float all_over = max(patterns_boost, look_hair.a - 1.0);
+		float big = id == 0 ? 0.0 : dye_pattern(id, m / 0.13) * all_over * (1.0 - band);
+		float faint = id == 0 ? 0.0 : dye_pattern(id, m / 0.075) * 0.022 * (1.0 - all_over) * (1.0 - band);
 		dye = mix(dye, dye_thread(dye), clamp(mark * 0.9 + big * 0.8 + faint, 0.0, 1.0));
 		col = mix(col, a.rgb * dye, takes);
 		// Dries from the shoulders down; the tails stay dark and shining longest.

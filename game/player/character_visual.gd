@@ -692,7 +692,7 @@ func vary(n: int) -> void:
 		bits |= 1 << (hat + 1)
 		if not (hat == 0 and info.scarf_on_head):
 			bits |= 1 << 7
-	if info.shawl and _spread(n, 0.569840) < 0.4:
+	if info.shawl and _spread(n, 0.569840) < 0.5:
 		bits |= 1 << 4
 	if info.get("cuts", false):
 		if _spread(n, 0.445042) < 0.5:
@@ -705,7 +705,8 @@ func vary(n: int) -> void:
 	if character == "warden":
 		tint = Vector3.ONE # a uniform
 	_instance_param(&"look_skin", Vector4(skin.x, skin.y, skin.z, bits))
-	_instance_param(&"look_hair", Vector4(hair.x, hair.y, hair.z, 1.0))
+	var woven := _spread(n, 0.850651)
+	_instance_param(&"look_hair", Vector4(hair.x, hair.y, hair.z, 1.0 if character == "warden" or woven > 0.35 else lerpf(1.45, 1.8, woven / 0.35)))
 	_instance_param(&"look_cloth", Vector4(tint.x, tint.y, tint.z, 1.0 if _spread(n, 0.324718) < 0.4 else 0.0))
 
 

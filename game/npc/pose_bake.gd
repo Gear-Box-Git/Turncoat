@@ -15,7 +15,10 @@ const SLOW := 10.0
 ## Clips of the player's that nobody in the street ever needs.
 const NOT_HERE: Array[StringName] = [&"awning_bounce", &"balance_idle", &"balance_walk", &"banner_slide", &"crouch_perch", &"cut", &"hang",
 	&"mantle", &"roll", &"roll_quick", &"soar", &"shimmy_l", &"shimmy_r", &"slide", &"swing", &"vault", &"wallrun_up", &"jump_start", &"fall", &"land_hard"]
-const HOLDS := {&"carry_walk": &"basket", &"carry_idle": &"basket", &"sweep": &"broom", &"throw_water": &"bucket", &"warden_run": &"bucket"}
+const CHILD := ":child" ## after a model's name: the same person, small, with a child's head
+const CHILD_SIZE := 0.64
+const CHILD_HEAD := 1.38
+const HOLDS := {&"whisper": &"apple", &"carry_walk": &"basket", &"carry_idle": &"basket", &"sweep": &"broom", &"throw_water": &"bucket", &"warden_run": &"bucket"}
 
 var model := ""
 var first: Dictionary = {} ## clip -> first row
@@ -41,7 +44,7 @@ static func of(who: String, host: Node) -> PoseBake:
 	if b == null:
 		b = PoseBake.new()
 		b.model = who
-	b.template = CharacterVisual.create(who, true)
+	b.template = CharacterVisual.create(who.trim_suffix(CHILD), true)
 	b.template.visible = false
 	b.template.process_mode = Node.PROCESS_MODE_DISABLED
 	host.add_child(b.template)
@@ -78,7 +81,7 @@ func person(n: int) -> Dictionary:
 	if template.has_method(&"vary"):
 		template.vary(n)
 	var m: MeshInstance3D = template.find_child("LOD1", true, false)
-	var out := {"scale": (template.get_child(0) as Node3D).scale}
+	var out := {"scale": (template.get_child(0) as Node3D).scale * (CHILD_SIZE if model.ends_with(CHILD) else 1.0)}
 	for p: StringName in [&"look_skin", &"look_hair", &"look_cloth"]:
 		out[p] = m.get_instance_shader_parameter(p)
 	return out
@@ -117,6 +120,8 @@ func _bake() -> void:
 		for i in n:
 			## just short of the end: a loop would wrap to its start, which is the same pose
 			player.seek(minf(i / float(rate[clip]), a.length - 0.0005), true)
+			if model.ends_with(CHILD):
+				sk.set_bone_pose_scale(sk.find_bone("Head"), Vector3.ONE * CHILD_HEAD)
 			var at := (rows + i) * wide * 4
 			for k in binds:
 				var t := sk.get_bone_global_pose(bone[k]) * rest[k]
@@ -156,7 +161,7 @@ func _bake() -> void:
 func _meshes() -> void:
 	mid = ArrayMesh.new()
 	far = ArrayMesh.new()
-	var scene: Node = (load(CharacterVisual.DIR + model + ".glb") as PackedScene).instantiate()
+	var scene: Node = (load(CharacterVisual.DIR + model.trim_suffix(CHILD) + ".glb") as PackedScene).instantiate()
 	var binds := (poses.get_width() - LEGS.size()) / 3
 	for m: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		if m.name == &"LOD0":
