@@ -32,9 +32,9 @@ const CAST := {
 		"scarf_on_head": true,
 		"shawl": true,
 		"tris": {
-			"LOD0": 8737,
+			"LOD0": 8736,
 			"LOD1": 2578,
-			"LOD2": 921
+			"LOD2": 920
 		}
 	},
 	"folk_b": {
@@ -68,8 +68,8 @@ const CAST := {
 		"shawl": true,
 		"tris": {
 			"LOD0": 8737,
-			"LOD1": 2578,
-			"LOD2": 923
+			"LOD1": 2576,
+			"LOD2": 924
 		}
 	},
 	"folk_c": {
@@ -103,8 +103,8 @@ const CAST := {
 		"shawl": true,
 		"tris": {
 			"LOD0": 8738,
-			"LOD1": 2578,
-			"LOD2": 921
+			"LOD1": 2580,
+			"LOD2": 923
 		}
 	},
 	"folk_d": {
@@ -137,9 +137,9 @@ const CAST := {
 		"scarf_on_head": true,
 		"shawl": true,
 		"tris": {
-			"LOD0": 8738,
-			"LOD1": 2579,
-			"LOD2": 921
+			"LOD0": 8737,
+			"LOD1": 2577,
+			"LOD2": 922
 		}
 	},
 	"folk_e": {
@@ -173,7 +173,7 @@ const CAST := {
 		"shawl": true,
 		"tris": {
 			"LOD0": 8740,
-			"LOD1": 2578,
+			"LOD1": 2577,
 			"LOD2": 923
 		}
 	},
@@ -208,7 +208,7 @@ const CAST := {
 		"shawl": true,
 		"tris": {
 			"LOD0": 8737,
-			"LOD1": 2576,
+			"LOD1": 2578,
 			"LOD2": 922
 		}
 	},
@@ -242,9 +242,9 @@ const CAST := {
 		"scarf_on_head": false,
 		"shawl": false,
 		"tris": {
-			"LOD0": 34350,
-			"LOD1": 7318,
-			"LOD2": 1378
+			"LOD0": 34348,
+			"LOD1": 7317,
+			"LOD2": 1377
 		}
 	},
 	"judge": {
@@ -277,9 +277,9 @@ const CAST := {
 		"scarf_on_head": false,
 		"shawl": false,
 		"tris": {
-			"LOD0": 11896,
-			"LOD1": 3749,
-			"LOD2": 798
+			"LOD0": 24617,
+			"LOD1": 5897,
+			"LOD2": 1178
 		}
 	},
 	"mordant": {
@@ -312,9 +312,9 @@ const CAST := {
 		"scarf_on_head": false,
 		"shawl": false,
 		"tris": {
-			"LOD0": 11896,
-			"LOD1": 3745,
-			"LOD2": 800
+			"LOD0": 24616,
+			"LOD1": 5897,
+			"LOD2": 1180
 		}
 	},
 	"oda": {
@@ -347,9 +347,9 @@ const CAST := {
 		"scarf_on_head": false,
 		"shawl": false,
 		"tris": {
-			"LOD0": 11895,
-			"LOD1": 3748,
-			"LOD2": 800
+			"LOD0": 24618,
+			"LOD1": 5898,
+			"LOD2": 1180
 		}
 	},
 	"warden": {
@@ -382,8 +382,8 @@ const CAST := {
 		"scarf_on_head": false,
 		"shawl": false,
 		"tris": {
-			"LOD0": 10715,
-			"LOD1": 3467,
+			"LOD0": 10716,
+			"LOD1": 3466,
 			"Helmet": 1099,
 			"LOD2": 779
 		}

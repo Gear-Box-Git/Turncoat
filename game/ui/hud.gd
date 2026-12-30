@@ -84,6 +84,23 @@ func _unhandled_input(e: InputEvent) -> void:
 		PauseMenu.open(self)
 
 
+## Switching to another window must not leave Ilo standing about to be caught.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_wait_for_player.call_deferred() # the tree takes no new nodes while it tells everybody
+
+
+func _wait_for_player() -> void:
+	if _somebody_plays():
+		PauseMenu.open(self)
+
+
+func _somebody_plays() -> bool:
+	return is_inside_tree() and not get_tree().paused and not is_instance_valid(Loading.instance) and UiScreen.modal == null \
+			and is_instance_valid(Game.player) and Game.player.get(&"driver") is HumanDriver \
+			and not Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--shot"))
+
+
 func _bark(npc: Node3D, text: String, kind: String) -> void:
 	if text == "":
 		return

@@ -1,6 +1,8 @@
 extends RefCounted
 ## Small passes over the finished pose, used by CharacterVisual.
 
+const Acting := preload("res://player/acting.gd")
+
 
 ## See brace(). Runs before the arms are solved.
 class Brace extends SkeletonModifier3D:
@@ -113,6 +115,8 @@ class GripPose extends SkeletonModifier3D:
 ## Blinks and small eye movements, which is most of what makes a face look awake.
 class FaceLife extends SkeletonModifier3D:
 	const TOE_IN := 1.2 ## degrees; eyes that run parallel look through you
+	var act: Acting
+	var lid_rest := 0.0
 	var _t := randf() * 3.0
 	var _next := 2.0
 	var _gaze := Vector2.ZERO
@@ -128,6 +132,7 @@ class FaceLife extends SkeletonModifier3D:
 		if _ids.is_empty():
 			for n: String in ["LeftLid", "RightLid", "LeftEye", "RightEye"]:
 				_ids.append(sk.find_bone(n))
+		act.apply(delta, false, lid_rest)
 		_t += delta
 		_shift -= delta
 		if _shift < 0.0:
@@ -138,10 +143,10 @@ class FaceLife extends SkeletonModifier3D:
 			_t = 0.0
 			_next = randf_range(1.8, 5.0) if randf() > 0.15 else 0.12
 		var x := clampf((_t - _next) / 0.17, 0.0, 1.0)
-		var shut := sin(PI * sqrt(x)) * 30.0 + maxf(-_gaze.y, 0.0) * 0.6
+		var shut : float = sin(PI * sqrt(x)) * 30.0 + maxf(-_gaze.y, 0.0) * 0.6 + act.lids
 		for i in 2:
 			sk.set_bone_pose_rotation(_ids[i], sk.get_bone_pose_rotation(_ids[i]) * Quaternion(Vector3.RIGHT, deg_to_rad(-shut)))
-			sk.set_bone_pose_rotation(_ids[i + 2], Quaternion.from_euler(Vector3(deg_to_rad(_gaze.y), deg_to_rad(_gaze.x + (TOE_IN if i == 1 else -TOE_IN)), 0.0)))
+			sk.set_bone_pose_rotation(_ids[i + 2], Quaternion.from_euler(Vector3(deg_to_rad(_gaze.y) + act.eyes.y, act.eyes.x + deg_to_rad(_gaze.x + (TOE_IN if i == 1 else -TOE_IN)), 0.0)))
 
 
 ## Takes the coat along when foot IK lifts a thigh; the clips cannot know of it.

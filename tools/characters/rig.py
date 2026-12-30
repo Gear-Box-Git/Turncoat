@@ -18,7 +18,7 @@ def _bones():
     b = [("Hips", None), ("LowerBack", "Hips"), ("Spine", "LowerBack"), ("Spine1", "Spine"),
          ("Neck", "Spine1"), ("Head", "Neck"), ("Jaw", "Head")]
     for s, *_ in SIDES:
-        b += [(f"{s}Eye", "Head"), (f"{s}Lid", "Head")]
+        b += [(f"{s}Eye", "Head"), (f"{s}Lid", "Head"), (f"{s}Brow", "Head"), (f"{s}Smile", "Head")]
     for s, *_ in SIDES:
         b += [(f"{s}Shoulder", "Spine1"), (f"{s}Arm", f"{s}Shoulder"), (f"{s}ArmTwist", f"{s}Arm"),
               (f"{s}ForeArm", f"{s}Arm"), (f"{s}ForeArmTwist", f"{s}ForeArm"), (f"{s}Hand", f"{s}ForeArmTwist")]
@@ -45,7 +45,7 @@ NB = len(NAMES)
 def _weight_map():
     m = {"root": "Hips", "spine05": "Hips", "spine04": "LowerBack", "spine03": "Spine", "spine02": "Spine1",
          "spine01": "Spine1", "neck01": "Neck", "neck02": "Neck", "neck03": {"Neck": 0.4, "Head": 0.6}, "head": "Head"}
-    for n in ("jaw", "special04", "oris05", "oris06", "tongue00", "tongue01", "tongue02", "tongue03", "tongue04"):
+    for n in ("jaw", "special04", "oris01", "oris06", "tongue00", "tongue01", "tongue02", "tongue03", "tongue04"):
         m[n] = "Jaw"
     for s, _, x, _ in SIDES:
         m |= {f"pelvis.{x}": "Hips", f"breast.{x}": "Spine1", f"clavicle.{x}": f"{s}Shoulder",
@@ -67,6 +67,16 @@ def _weight_map():
     return m
 
 
+# Bones for expressions: where they sit on the base mesh, and how far they reach.
+FACE = {"Brow": ((0.0265, 0.7490, -0.146), (0.0165, 0.0095, 0.03)), "Smile": ((0.0252, 0.6621, -0.144), (0.0125, 0.0105, 0.03))}
+
+
+def _face_field(name, sg):
+    c, r = FACE[name]
+    d = (mh.base().v - np.array(c) * [sg, 1, 1]) / r
+    return np.exp(-(d ** 2).sum(1))
+
+
 @lru_cache(maxsize=1)
 def base_weights():
     """(n_base_vertices, NB) weights for the raw base mesh."""
@@ -78,7 +88,14 @@ def base_weights():
             w[i, INDEX[b]] += x * f
     s = w.sum(1, keepdims=True)
     w[s[:, 0] < 1e-6, INDEX["Hips"]] = 1.0
-    return w / np.maximum(w.sum(1, keepdims=True), 1e-6)
+    w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
+    for s, *_, sg in SIDES:
+        for n in FACE:
+            g = _face_field(n, sg) * (w[:, INDEX["Head"]] + w[:, INDEX["Jaw"]])
+            g = np.where(g > 0.03, g, 0).astype(np.float32)
+            w *= 1 - g[:, None]
+            w[:, INDEX[s + n]] += g
+    return w
 
 
 def one(name, n=1):
@@ -101,6 +118,8 @@ def joints(v):
               f"{s}ForeArmTwist": 0.5 * (j(f"{x}-elbow") + j(f"{x}-hand")), f"{s}Hand": j(f"{x}-hand"),
               f"{s}UpLeg": j(f"{x}-upper-leg"), f"{s}Leg": j(f"{x}-knee"), f"{s}Foot": j(f"{x}-ankle"),
               f"{s}ToeBase": j(f"{x}-foot-1")}
+        for n in FACE:
+            p[s + n] = v[np.argmax(_face_field(n, sg)[:13380])]
         for i, f in enumerate(FINGERS):
             for k in (1, 2, 3):
                 p[f"{s}{f}{k}"] = j(f"{x}-finger-{i+1}-{k}")

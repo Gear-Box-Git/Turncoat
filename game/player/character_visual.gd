@@ -6,11 +6,13 @@ extends Node3D
 const DIR := "res://assets/characters/"
 const CastData := preload("res://assets/characters/cast_data.gd")
 const Body := preload("res://player/body_modifiers.gd")
+const Acting := preload("res://player/acting.gd")
 const COAT := preload("res://player/shaders/coat.gdshader")
 const SKIN := preload("res://player/shaders/skin.gdshader")
 const HAIR := preload("res://player/shaders/hair.gdshader")
 const EYE := preload("res://player/shaders/eye.gdshader")
 const ANIMS := DIR + "anims.res"
+const WASHING := preload("res://player/shaders/washing.gdshader")
 const LOD1_AT := 9.0
 const LOD2_AT := 24.0
 const HIPS_REF := 0.9506 ## hip height the clips were made for (Ilo)
@@ -28,6 +30,7 @@ const HAIRS: Array[Vector3] = [Vector3(0.016, 0.011, 0.009), Vector3(0.045, 0.02
 	Vector3(0.30, 0.19, 0.085), Vector3(0.42, 0.41, 0.39)]
 const TINTS: Array[Vector3] = [Vector3(1.0, 1.0, 1.0), Vector3(1.25, 0.95, 0.72), Vector3(0.72, 0.86, 1.15), Vector3(0.85, 1.05, 0.72),
 	Vector3(0.55, 0.55, 0.60), Vector3(1.45, 1.35, 1.20), Vector3(1.05, 0.72, 0.62)]
+const ACT_FAR := 10.0 ## faces and turning heads of crowd figures rest beyond this
 const SPRING_FAR := 14.0 ## springs and foot IK rest beyond this distance from the camera
 
 @export var character := "ilo"
@@ -45,6 +48,11 @@ var wind := Vector3.ZERO ## world space, moves coat tails and scarf
 static var _born: Dictionary = {} ## how many of each townsperson so far, for vary()
 static var _mats: Dictionary = {} ## shared per character, so crowds batch
 
+var _act: Acting
+var _word: StringName = &"" ## what act() was asked for
+var _way := 0
+var _way_left := 0.0
+var _washing: MeshInstance3D
 var _model: Node3D
 var _meshes: Array[MeshInstance3D] = []
 var _springs: SpringBoneSimulator3D
@@ -93,6 +101,8 @@ func _ready() -> void:
 	player.root_node = player.get_path_to(skeleton.get_parent())
 	player.add_animation_library(&"", load(ANIMS))
 	_phase_seed = randf()
+	_debt = _phase_seed / 11.0 # or people who appear together are all posed in the same frame
+	_act = Acting.new(skeleton, character, int(_born.get(character, 0)))
 	if cheap:
 		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	else:
@@ -123,6 +133,8 @@ func play(anim: StringName, blend := 0.15, speed := 1.0) -> void:
 	if not player.has_animation(anim):
 		push_warning("CharacterVisual: no clip " + anim)
 		return
+	_word = &""
+	_act.clip(anim)
 	if player.current_animation == anim:
 		player.speed_scale = speed
 		if player.is_playing():
@@ -137,6 +149,51 @@ func play(anim: StringName, blend := 0.15, speed := 1.0) -> void:
 		player.seek(phase * player.current_animation_length)
 	elif player.get_animation(anim).loop_mode == Animation.LOOP_NONE:
 		player.seek(0.0)
+
+
+## Do something for as long as it takes: a word from Acting.WAYS, or a clip. Two
+## people asked for the same do it differently, and each changes now and then.
+func act(word: StringName, speed := 1.0) -> void:
+	if word == _word:
+		return
+	_way = _act.number + randi() % 2
+	_next_way(word, speed, 0.25)
+
+
+## The clips that show a word given to act(), for people drawn some other way.
+static func clips_for(word: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(Acting.WAYS.get(word, [word]))
+	return out
+
+
+func _next_way(word: StringName, speed: float, blend: float) -> void:
+	var ways := clips_for(word)
+	var anim: StringName = ways[_way % ways.size()]
+	play(anim, blend, speed)
+	if player.has_animation(anim) and player.get_animation(anim).loop_mode != Animation.LOOP_NONE and Acting.WAYS.has(word):
+		player.seek(randf() * player.get_animation(anim).length)
+	_word = word
+	_way += 1
+	_way_left = randf_range(7.0, 14.0)
+
+
+## Once a clip of act() has had its time, on to the next way of doing it.
+func _go_on(dt: float) -> void:
+	if _word == &"":
+		return
+	_way_left -= dt
+	if not player.is_playing():
+		if clips_for(_word).size() > 1:
+			_next_way(_word, 1.0, 0.35)
+		else: # done: stand and watch
+			var word := _word
+			play(&"idle", 0.35)
+			_word = word
+	elif _way_left <= 0.0:
+		_way_left = 9.0
+		if clips_for(_word).size() > 1:
+			_next_way(_word, player.speed_scale, 0.5)
 
 
 ## Pick and pace the gait for a ground speed in m/s, so planted feet do not slide.
@@ -182,13 +239,25 @@ func _process(delta: float) -> void:
 	var dist := cam.global_position.distance_to(global_position) if cam else 0.0
 	_far = dist
 	if cheap:
-		# Distant people move at a third of the frame rate, then a sixth.
+		# Distant people move at a third of the frame rate, then a sixth. Out of view
+		# it is a step less: only their shadows may show.
 		_debt += delta
-		var step := 1.0 / 60.0 if dist < 8.0 else (1.0 / 24.0 if dist < 22.0 else 1.0 / 11.0)
+		var seen := cam == null or cam.global_basis.z.dot(cam.global_position - global_position) > dist * 0.34 - 1.0
+		var step := 1.0 / 11.0
+		if dist < 8.0:
+			step = 1.0 / 60.0 if seen else 1.0 / 24.0
+		elif dist < 22.0 and seen:
+			step = 1.0 / 24.0
 		if _debt >= step:
 			player.advance(_debt)
+			_go_on(_debt)
+			if dist < ACT_FAR:
+				_act.apply(_debt, true, LID_REST)
+			_hold_washing(dist)
 			_debt = 0.0
 		return
+	_go_on(delta)
+	_hold_washing(dist)
 	var near := dist < SPRING_FAR
 	_springs.active = near
 	# At a run the clip's own cloth keeps closest to the legs.
@@ -321,6 +390,68 @@ func look_at_point(p: Variant) -> void:
 	_look.influence = 0.85
 
 
+## Look at a world point, or null to stop: eyes first, then the head, then the
+## shoulders. For anybody, crowd figures too; turn the body yourself, a little later.
+func look_towards(p: Variant) -> void:
+	_act.look(p)
+
+
+## An expression from Acting.MOODS that stays until the next; "" returns to the
+## person's own nature and to what the clip brings.
+func mood(m: StringName) -> void:
+	if m != &"" and not Acting.MOODS.has(m):
+		push_warning("CharacterVisual: no mood " + m)
+		return
+	_act.asked = m
+
+
+## The sheet between the hands of someone folding.
+func _hold_washing(dist: float) -> void:
+	var on := player.current_animation == "fold_wash" and dist < LOD2_AT
+	if _washing == null:
+		if not on:
+			return
+		_washing = MeshInstance3D.new()
+		var sheet := PlaneMesh.new()
+		sheet.orientation = PlaneMesh.FACE_Z
+		sheet.size = Vector2.ONE
+		sheet.subdivide_width = 14
+		sheet.subdivide_depth = 5
+		_washing.mesh = sheet
+		if not _mats.has("washing"):
+			var m := ShaderMaterial.new()
+			m.shader = WASHING
+			_mats["washing"] = m
+		_washing.material_override = _mats["washing"]
+		_washing.custom_aabb = AABB(Vector3(-1, -1.5, -1), Vector3(2, 2, 2))
+		skeleton.add_child(_washing)
+		var c := TINTS[_act.number % TINTS.size()] * 0.55
+		_washing.set_instance_shader_parameter(&"colour", c)
+	_washing.visible = on
+	if not on:
+		return
+	var l := _fingers("Left")
+	var r := _fingers("Right")
+	var across := r - l
+	var wide := maxf(across.length(), 0.03)
+	var x := across / wide
+	var z := x.cross(Vector3.UP).normalized()
+	_washing.transform = Transform3D(Basis(x * maxf(wide, 0.14), z.cross(x), z), (l + r) * 0.5)
+	# Folded once when the hands have met, and again on the way down.
+	var t := player.current_animation_position / player.current_animation_length
+	var fresh := smoothstep(0.84, 0.97, t) # takes up the next one
+	var once := smoothstep(0.36, 0.5, t) * (1.0 - fresh)
+	var twice := smoothstep(0.42, 0.56, t) * (1.0 - fresh)
+	var laid := smoothstep(0.72, 0.8, t) * (1.0 - fresh)
+	var cloth := lerpf(0.72, 0.36, once)
+	_washing.set_instance_shader_parameter(&"sag", 0.5 * sqrt(maxf(cloth * cloth - wide * wide, 0.0004)))
+	_washing.set_instance_shader_parameter(&"drop", lerpf(0.62, 0.3, twice) * (1.0 - laid * 0.8))
+
+
+func _fingers(side: String) -> Vector3:
+	return skeleton.get_bone_global_pose(skeleton.find_bone(side + "Index2")).origin
+
+
 ## Call after a teleport so that cloth does not whip across the level.
 func settle() -> void:
 	if _springs:
@@ -342,6 +473,8 @@ func _add_modifiers() -> void:
 	_look.target_node = _look.get_path_to(_look_target)
 	_look.active = false
 	_face = Body.FaceLife.new()
+	_face.act = _act
+	_face.lid_rest = LID_REST
 	skeleton.add_child(_face)
 	_brace = Body.Brace.new()
 	skeleton.add_child(_brace)

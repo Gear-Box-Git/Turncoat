@@ -1,7 +1,7 @@
 extends SceneTree
 ## Capture dressed figures in sun and shade.
 ##   godot --path game -s <this> -- out.png "name[:dye[:to:soak:wet]],..." light "x,y,z>tx,ty,tz@fov"...  light: sun | shade
-## Optional --anim=clip@time and --boost.
+## Optional --anim=clip@time, --mood=name, --look=x,y,z and --boost.
 
 const D := preload("res://core/dye.gd")
 
@@ -14,10 +14,17 @@ func _run() -> void:
 	var anim := ""
 	var at := 0.0
 	var boost := false
+	var moods := PackedStringArray()
+	var look: Variant = null
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--anim="):
 			anim = s.trim_prefix("--anim=").get_slice("@", 0)
 			at = float(s.get_slice("@", 1))
+		elif s.begins_with("--mood="):
+			moods = s.trim_prefix("--mood=").split(",")
+		elif s.begins_with("--look="):
+			var l := s.trim_prefix("--look=").split_floats(",")
+			look = Vector3(l[0], l[1], l[2])
 		elif s == "--boost":
 			boost = true
 		else:
@@ -40,10 +47,17 @@ func _run() -> void:
 			v.set_wet(float(p[4]))
 		if boost:
 			CharacterVisual._mats[p[0] + "/cloth"].set_shader_parameter("patterns_boost", 1.0)
+		if moods.size() > 0:
+			v.mood(moods[int(x - 1.0) % moods.size()])
+		if look != null:
+			v.look_towards(v.position + look)
 		if anim != "":
 			v.play(anim, 0.0)
 			v.player.pause()
 			v.player.seek(at, true)
+	if moods.size() > 0 or look != null:
+		for k in 40:
+			await process_frame
 	var shots: Array[Image] = []
 	for i in range(3, a.size()):
 		var p := a[i].split(">")
