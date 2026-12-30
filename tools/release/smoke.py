@@ -83,11 +83,14 @@ def main():
         env = home_env(tmp / "home")
 
         # First as it ships, with nothing beside it.
-        r = subprocess.run([binary(app), "--headless", "--quit-after", "120"], cwd=tmp, env=env, timeout=LIMIT,
+        r = subprocess.run([binary(app), "--headless", "--verbose", "--quit-after", "120"], cwd=tmp, env=env, timeout=LIMIT,
                            stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        bad = [x for x in (r.stdout + r.stderr).splitlines() if "ERROR" in x]
+        said = (r.stdout + r.stderr).splitlines()
+        bad = [x.strip() for x in said if "ERROR" in x]
         if r.returncode or bad:
-            failed.append(f"as shipped: exit {r.returncode}, {bad[:10]}")
+            # --verbose names what was still held when the game closed.
+            left = [x.strip() for x in said if "still in use:" in x or "Leaked instance:" in x]
+            failed.append(f"as shipped: exit {r.returncode}\n    " + "\n    ".join(bad[:10] + left[:60]))
         print(f"{'FAIL' if r.returncode or bad else 'ok  '} as shipped", flush=True)
         shutil.rmtree(tmp / "home")
         env = home_env(tmp / "home")
