@@ -36,8 +36,10 @@ void fragment() {
 		if (layer == 12 && pat > 0) {
 			o = turf_surf(UV, wpos, tint.rgb, worn);
 		} else if (layer == L_STONE) {
+			// rain marks are faint: strong ones on a narrow ledge look like the grain of wood
 			float s = texture(t_noise, vec2(UV.x / 2.6 + seed, UV.y / 6.0)).a;
-			o.col *= 1.0 - 0.32 * smoothstep(0.45, 0.85, s);
+			float m = texture(t_noise, UV / 3.1 + seed).g;
+			o.col *= (1.0 - 0.1 * smoothstep(0.45, 0.85, s)) * mix(1.06, 0.8, smoothstep(0.3, 0.75, m));
 		} else if (layer == L_COBBLE || layer == L_FLAGS) {
 			float g = dot(o.col, vec3(0.3, 0.6, 0.1));
 			o.col = mix(vec3(g) * vec3(1.03, 1.0, 0.95), o.col, 0.25) * (layer == L_COBBLE ? 0.5 : 0.72); // grey stone, dark with use
