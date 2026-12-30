@@ -51,3 +51,15 @@ func test_the_foot_stays_low_and_off_the_water() -> void:
 	check(top < 0.08, "feet do not sink in it: %.3f" % top)
 	eq(wet, 0, "no puddles on the harbour")
 	c.free()
+
+
+func test_no_house_wears_its_neighbours_limewash() -> void:
+	var near := {}
+	for q: int in [Quarter.YELLOW, Quarter.RED, Quarter.BLUE, Quarter.GREEN]:
+		for i in 20:
+			near = {&"pink": 1, &"white": 2}
+			var k := CityPalette.wall_kind(q, near, i / 20.0)
+			check(k in [&"ochre", &"blue"], "%s beside pink and white" % k)
+	for k: StringName in CityPalette.WALLS:
+		for c: String in CityPalette.WALLS[k]:
+			eq(CityPalette.kind_of(Color.html(c)), k, "#%s is told as its kind" % c)

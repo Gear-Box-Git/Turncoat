@@ -4,6 +4,9 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Limewash in pink, ochre, pale blue and white, no two neighbours alike, with more bare brick, deeper windows, a chimney on nearly every roof, and tall houses and works chimneys behind the town.
+
 ## [0.2.0-alpha.1] - 2026-12-30
 
 The first build to download, for trying the game early. Expect rough edges, and expect things to change.
