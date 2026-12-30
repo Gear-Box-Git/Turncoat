@@ -159,6 +159,12 @@ func _begin() -> void:
 		else:
 			player.coat.set_dry(Game.start_dye if not cfg.get("bot", false) or cfg.has("dye") else Dye.NONE)
 			runner.start()
+			if not def.has("start_at"): # the first look is towards the first goal
+				var to := runner.target() - player.global_position
+				if Vector2(to.x, to.z).length() > 2.0:
+					player.warp(Transform3D(Basis.looking_at(Vector3(to.x, 0, to.z)), player.global_position))
+			if rig != null:
+				rig.snap()
 			if cfg.has("stage"):
 				runner.enter(cfg.stage)
 	Events.coat_changed.emit(player.coat.dye, player.coat.dye, false, player.global_position)

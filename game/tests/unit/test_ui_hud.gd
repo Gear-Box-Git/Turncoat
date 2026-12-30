@@ -294,6 +294,12 @@ func test_one_gold_sign_at_a_time() -> void:
 	hud.callouts.add(at[2], "")
 	await _frames(2)
 	check(hud.callouts._find(at[0]).shown, "then the goal is back")
+	at[0].position.x = 200.0
+	at[2].position.x = 200.0
+	hud.callouts.add(at[0], "The goal", "gold", 0.6)
+	hud.callouts.add(at[2], "A lesson", "gold", 3.0)
+	await _frames(2)
+	eq([hud.callouts._find(at[0]).shown, hud.callouts._find(at[2]).shown], [true, false], "out of view, only the goal points the way")
 	for n in at:
 		n.queue_free()
 	cam.queue_free()

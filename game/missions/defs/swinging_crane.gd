@@ -13,7 +13,7 @@ static func data() -> Dictionary:
 	return {
 		"id": "swinging_crane", "title": "The swinging crane", "quarter": Quarter.BLUE,
 		"blurb": "The forged letters come in by sea. The shipping manifest says for whom. It is nailed inside a crate that hasn't stood still all week.",
-		"start": "home_blue",
+		"start": "home_blue", "start_at": [Vector3(-35.0, 6.45, -40.5), Vector3(-51.0, 6.45, -23.0)], # clear of the drying posts
 		"brief": [["Oda", "The manifest is in the crate on the big crane."], ["Ilo", "Which crate?"], ["Oda", "The one that's moving."],
 			["Ilo", "Of course it is."]],
 		"closing": [["Oda", "Two hundred reams of paper, four colours of wax."], ["Ilo", "Four? That's one for each quarter."],

@@ -117,7 +117,8 @@ func _process(dt: float) -> void:
 		var r := Hud.project(cam, Hud.anchor(s.node), inside)
 		s.dot = r[0]
 		s.seen = r[1]
-		s.shown = (s.seen or s.kind != "info") and (labels or s.kind != "info") and (s.forever or s.left > 0.0)
+		# goals and dangers point off the screen; a lesson about something out of view helps nobody
+		s.shown = (s.seen or s.kind == "danger" or (s.kind == "gold" and not s.lesson)) and (labels or s.kind != "info") and (s.forever or s.left > 0.0)
 		if s.shown:
 			use.append(s)
 	use.sort_custom(func(a: Sign, b: Sign) -> bool:

@@ -2,7 +2,7 @@ class_name HudSubtitles
 extends VBoxContainer
 ## Who speaks and what they say, with an arrow when they are out of view.
 
-const MOST := 3
+const MOST := 2 ## more than two lines at once nobody reads while running
 
 var max_width := 1200.0
 var _box := UiKit.box(Color(UiKit.NAVY_DEEP, 0.82), 10, Vector2(20, 8))

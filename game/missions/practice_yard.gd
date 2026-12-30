@@ -11,8 +11,8 @@ const TRIES := [ ## id, task, sign on the nearest one, [key, word]
 	["mix", "Mix two colours before the first one dries", "", ["hold:run", "Run"]],
 	["swing", "Catch a line and let fly", "Run off the edge towards this line", ["hold:jump", "Catch the line"]],
 	["banner", "Slide down a long cloth", "Run off the roof over this cloth", ["hold:run", "Run"]],
-	["climb", "Climb a trellis, a net or a ladder", "Walk into it and keep going up", ["move_forward", "Climb"]],
-	["beam", "Cross a beam", "Walk across, and slowly", ["move", "Walk"]],
+	["climb", "Climb a trellis, a net or a ladder", "Climb this: just walk into it", ["move_forward", "Climb"]],
+	["beam", "Cross a beam", "Walk across this", ["move", "Walk"]],
 ]
 const EVERY := 0.25
 
@@ -100,9 +100,9 @@ func nearest(id: String) -> Vector3:
 		elif n is Cloth:
 			p = n.centre() if _suits(id, n) else Vector3.INF
 		elif n is SwingLine:
-			p = n.point(0.5)
+			p = n.point(0.5) if play.coach.drop_under(n.point(0.5)) > 5.0 else Vector3.INF
 		elif n is Beam:
-			p = Geometry3D.get_closest_point_to_segment(here, n.a, n.b)
+			p = _onto(n)
 		elif n is ClimbSurface:
 			p = n.global_position + Vector3.UP
 		if not p.is_finite():
@@ -111,6 +111,17 @@ func nearest(id: String) -> Vector3:
 		if d.length() < least:
 			least = d.length()
 			best = p
+	return best
+
+
+## The end of a beam that can be stepped on from a roof, if it has one.
+func _onto(n: Beam) -> Vector3:
+	var best := Vector3.INF
+	for e: Array in [[n.a, n.b], [n.b, n.a]]:
+		var off: Vector3 = e[0] + (e[0] - e[1]).normalized() * 0.7 + Vector3.UP * 0.5
+		if play.coach.drop_under(off) < 1.3 and play.coach.drop_under((n.a + n.b) * 0.5 + Vector3.DOWN * 0.6) > 2.0 \
+				and (not best.is_finite() or e[0].distance_to(play.player.global_position) < best.distance_to(play.player.global_position)):
+			best = e[0]
 	return best
 
 

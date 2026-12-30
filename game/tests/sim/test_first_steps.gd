@@ -124,3 +124,16 @@ func test_a_flask_that_would_help_and_a_catch_that_is_not_the_end() -> void:
 	Events.prompt.disconnect(_note)
 	Events.callout.disconnect(_sign)
 	await end(p)
+
+
+func test_only_cloth_of_the_quarter_is_pointed_out() -> void:
+	Save.data.jobs["first_wash"] = {"best": {}, "unseen": false, "routes": [], "done": true}
+	Save.data.heard.append(FirstSteps.KEY)
+	_signs.clear()
+	Events.callout.connect(_sign)
+	var p := await begin("high_wind", 0, "")
+	await seconds(0.6)
+	check(_signs.has("Wet blue: run through it"), "blue in the blue quarter")
+	check(not _signs.has("Wet yellow: run through it"), "yellow hangs just as near and would stand out")
+	Events.callout.disconnect(_sign)
+	await end(p)

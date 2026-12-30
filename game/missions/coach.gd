@@ -11,6 +11,7 @@ var yard: PracticeYard
 var player: Player
 var city: City
 var mark: Node3D ## stands where the stage wants you
+var _on_line := Node3D.new() ## where the swing lesson points
 var _t := 0.0
 var _shown := []
 var _told := {}
@@ -25,6 +26,7 @@ func setup(r: MissionRunner, p: Player, c: City) -> void:
 	mark = Node3D.new()
 	mark.name = "Mark"
 	add_child(mark)
+	add_child(_on_line)
 	if FirstSteps.wanted(r):
 		_first = FirstSteps.new(p)
 	Events.player_thrown_out.connect(_thrown_out)
@@ -75,8 +77,8 @@ func _prompts() -> void:
 		out = _first.prompt()
 	elif out.size() < 2 and _flask_helps():
 		out.append(["tool_flask", "Splash of %s" % Dye.label((Game.tools as MissionTools).flask)])
-	elif out.is_empty() and yard != null:
-		out = yard.prompt()
+	elif yard != null:
+		out = yard.prompt() + (out if player.state != &"ground" else [])
 	if out != _shown:
 		_shown = out
 		Events.prompt.emit(out)
@@ -136,17 +138,9 @@ func _lessons() -> void:
 	if _first != null:
 		_belong(c)
 		return
-	for s: Cloth in player.near(&"cloth"):
-		if s.wet and s.dye != c.dye and s.kind == "sheet" and s.size.x > 1.2 and s.centre().distance_to(player.global_position) < 9.0:
-			tell("wet", s, "Wet %s: run through it" % Dye.label(s.dye), "gold")
-			if c.is_wet() and c.dye in Dye.PRIMARIES and s.dye != c.dye and s.dye in Dye.PRIMARIES:
-				tell("mix%d%d" % [c.dye, s.dye], s, "Now, still wet: %s" % Dye.label(Dye.mix(c.dye, s.dye)), "gold")
-			break
-	if player.state == &"ground":
-		for l: SwingLine in player.near(&"swing_line"):
-			if l.point(0.5).y - player.global_position.y > 2.2 and player.global_position.y > 5.0:
-				tell("line", player, "Sprint off the edge and hold jump to catch the line")
-				break
+	if yard == null: # the yard points these out itself
+		_cloth_lesson(c)
+		_line_lesson()
 	_belong(c)
 	var s := Game.suspicion
 	if s.level == Suspicion.Level.WANTED and s.matches(c.dye):
@@ -161,12 +155,53 @@ func _lessons() -> void:
 		tell("blend", player, "In company nobody looks twice")
 
 
+## The closest wet sheet that would change the coat, and only one in plain view.
+func _cloth_lesson(c: CoatState) -> void:
+	var best: Cloth = null
+	var least := 9.0
+	var here := Quarter.dye(Quarter.at(player.global_position))
+	var mixing := c.is_wet() and c.dye in Dye.PRIMARIES
+	for s: Cloth in player.near(&"cloth"):
+		var d := s.centre().distance_to(player.global_position)
+		var helps := s.dye != c.dye and (s.dye == here or (mixing and s.dye in Dye.PRIMARIES)) # any other colour stands out here
+		if helps and s.wet and s.kind == "sheet" and s.size.x > 1.2 and d < least:
+			least = d
+			best = s
+	if best == null or not in_view(best.centre()):
+		return
+	if best.dye == here:
+		tell("wet", best, "Wet %s: run through it" % Dye.label(best.dye), "gold")
+	if mixing and best.dye in Dye.PRIMARIES:
+		tell("mix%d%d" % [c.dye, best.dye], best, "Now, still wet: %s" % Dye.label(Dye.mix(c.dye, best.dye)), "gold")
+
+
+func _line_lesson() -> void:
+	if player.state != &"ground" or player.global_position.y < 5.0:
+		return
+	for l: SwingLine in player.near(&"swing_line"):
+		if l.point(0.5).y - player.global_position.y > 2.2 and drop_under(l.point(0.5)) > 5.0 and in_view(l.point(0.5)):
+			_on_line.global_position = l.point(0.5)
+			tell("line", _on_line, "Run off the edge and hold jump to swing")
+			return
+
+
+func in_view(at: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	return cam == null or (cam.is_position_in_frustum(at) and not cam.is_position_behind(at))
+
+
+## Metres of air below a point.
+func drop_under(at: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 30.0, 1)
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	return at.y - (hit.position as Vector3).y if hit else 30.0
+
+
 ## The first time in each colour: what it is good for.
 func _belong(c: CoatState) -> void:
 	if c.dye == Dye.NONE:
 		return
-	var name := UiKit.cap(Dye.label(c.dye))
-	var words := "%s coat: now you belong in the %s quarter" % [name, Dye.label(c.dye)]
+	var words := "In %s you belong in the %s quarter" % [Dye.label(c.dye), Dye.label(c.dye)]
 	match c.dye:
 		Dye.ORANGE: words = "Orange coat: messengers may run anywhere"
 		Dye.PURPLE: words = "Purple coat: sealed doors open for you"
