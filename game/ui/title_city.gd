@@ -19,7 +19,7 @@ const SHOT_TIME := 18.0
 const PEOPLE := 34
 const NEAR := 42.0 ## people are only put this close to what a shot looks at
 const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water",
-	&"water_low", &"boat", &"boat_out", &"cloth", &"contact", &"eye"] ## all of them: a shader with an #include, first read on a thread, waits for the next frame, and when the game closes there is none
+	&"water_low", &"boat", &"boat_out", &"cloth", &"contact", &"eye", &"foot"] ## all of them: a shader with an #include, first read on a thread, waits for the next frame, and when the game closes there is none
 const PATIENCE := 30000 ## ms to wait for the builder when leaving: the game must not close under it
 const ANSWER := 2000 ## us of answering the builder without a break
 const NAP := 50 ## us between; some systems make this many times longer
