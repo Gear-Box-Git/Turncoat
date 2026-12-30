@@ -22,6 +22,7 @@ func test_practice_yard() -> void:
 
 
 func test_time_trial_keeps_a_ghost() -> void:
+	Save.data.jobs["first_wash"] = {"best": {}, "unseen": false, "routes": [], "done": true} # so there is no looking round first
 	Game.mode = Game.Mode.TIME_TRIAL
 	var p := await begin("first_wash", 0, "hatch")
 	check(p.ghost.best.is_empty(), "no ghost the first time")
@@ -56,14 +57,14 @@ func test_tools() -> void:
 func test_lines_from_a_roof() -> void:
 	Settings.values["route_lines"] = true
 	var p := await begin("before_noon", 0, "")
-	p.runner.enter(1)
+	p.runner.enter(p.runner.stage_index("swap"))
 	p.player.warp(Transform3D(Basis(), Vector3(44.0, 6.4, 68.0)))
 	await seconds(4.0)
 	var lines: RouteLines = p.find_children("*", "RouteLines", true, false)[0]
 	eq(lines.shown, 3, "a line for each way")
 	for r: Dictionary in p.def.routes:
 		var way := lines.points(r, p.player.global_position)
-		check(way.size() > 3 and way[-1].distance_to(p.runner.target()) < 4.0, "%s ends at the target" % r.id)
+		check(way.size() > 3 and way[-1].distance_to(p.runner.goal()) < 4.0, "%s ends at the target" % r.id)
 	p.player.warp(p.city.marker("square"))
 	await seconds(0.5)
 	eq(lines.shown, 0, "gone on the way")
@@ -115,7 +116,7 @@ func test_a_hunted_coat_hears_nothing_and_is_told_why() -> void:
 	var hear := func(_at: Node3D, text: String, _kind: String, _s: float) -> void: said.append(text)
 	Events.callout.connect(hear)
 	p.runner.enter(p.runner.stage_index("listen"))
-	p.player.warp(Transform3D(Basis(), p.runner.target()))
+	p.player.warp(Transform3D(Basis(), p.runner.goal()))
 	Game.suspicion.raise(Dye.RED)
 	p.runner._listen(p.runner.stage(), 5.0)
 	eq(p.runner.heard, 0, "nothing heard while hunted")

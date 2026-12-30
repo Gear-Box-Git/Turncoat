@@ -8,7 +8,8 @@ extends RefCounted
 ##   plan: {ok, steps, seconds, end: Vector3, cloths: [Cloth]}
 ##
 ## Options: by "street" | "roof" | "" ; keep: Dye the coat should still have on
-## arrival (wet cloth of another colour is walked round); pace; banned: {key:
+## arrival (wet cloth of another colour is walked round); pace; hands_full: no
+## jumping or climbing if there is a way round; banned: {key:
 ## seconds} links that went wrong before.
 
 const LIMIT := 60000
@@ -21,6 +22,7 @@ var expanded := 0
 var _veils := {} ## cell -> Array[Cloth]
 var _passes := {} ## Cloth uid -> Array of [near node, far node]
 var _pairs := {} ## mixed dye -> Array of pairs
+var _cloth_key := 0
 
 
 func _init(p_city: City) -> void:
@@ -31,8 +33,19 @@ func _init(p_city: City) -> void:
 	cloth_changed()
 
 
+## Sheets come and go, and get wet or dry, while a job runs.
+func _look_at_cloth() -> void:
+	if _cloth_key != _key():
+		cloth_changed()
+
+
+func _key() -> int:
+	return city.cloths().map(func(c: Cloth) -> int: return c.uid * 2 + int(c.wet)).hash()
+
+
 ## A sheet was cut, or hung.
 func cloth_changed() -> void:
+	_cloth_key = _key()
 	_veils.clear()
 	_pairs.clear()
 	_passes.clear()
@@ -53,14 +66,20 @@ func cloth_changed() -> void:
 
 func to_point(from: Vector3, to: Vector3, opt := {}) -> Dictionary:
 	nav.refresh()
+	_look_at_cloth()
 	var a := _start(from)
 	var b := nav.nearest(to, opt.get("dy", 1.2), int(opt.get("reach", 3)))
+	var beam := _beam_under(to) if b < 0 else []
+	if not beam.is_empty():
+		b = beam[0]
 	if a < 0 or b < 0:
 		return {"ok": false, "why": "no floor at %s" % (from if a < 0 else to)}
 	var r := search(a, {b: 0.0}, opt)
 	if not r.ok:
 		return r
 	var steps := to_steps(r, opt)
+	if not beam.is_empty():
+		steps.append(beam[1])
 	if nav.pos(b).distance_to(to) > 0.25:
 		steps.append({"to": to, "radius": opt.get("radius", 0.6), "pace": opt.get("pace", "jog")})
 	return {"ok": true, "steps": steps, "seconds": r.cost, "end": to, "cloths": []}
@@ -69,6 +88,7 @@ func to_point(from: Vector3, to: Vector3, opt := {}) -> Dictionary:
 ## The quickest way to wear a colour, starting from what the coat holds now.
 func to_dye(from: Vector3, dye: int, coat: CoatState = null, opt := {}) -> Dictionary:
 	nav.refresh()
+	_look_at_cloth()
 	var a := _start(from)
 	if a < 0:
 		return {"ok": false, "why": "no floor at %s" % from}
@@ -85,6 +105,28 @@ func to_dye(from: Vector3, dye: int, coat: CoatState = null, opt := {}) -> Dicti
 		if quick.ok:
 			return quick
 	return _mix(a, dye, halves, opt)
+
+
+## Places too narrow for the grid, a beam or a crow's nest: [the floor to start
+## from, the step that leads on to it], or [].
+func _beam_under(p: Vector3) -> Array:
+	for l in city.layouts:
+		for e: Dictionary in l.beams:
+			if Geometry3D.get_closest_point_to_segment(p, e.a, e.b).distance_to(p) > 0.8:
+				continue
+			for ends: Array in [[e.a, e.b], [e.b, e.a]]:
+				var way := (ends[1] - ends[0] as Vector3).normalized()
+				var n := nav.nearest(ends[0] - way * 1.3 - Vector3.UP * 0.4, 1.4, 1)
+				if n >= 0 and CityLinks.on_to(nav, ends[0], way):
+					return [n, {"to": ends[0] + way * 0.7, "radius": 0.4}]
+		for e: Dictionary in l.climbs:
+			var top := Vector3(e.pos.x, e.pos.y + e.size.y, e.pos.z)
+			if top.distance_to(p) < 1.3 and e.pos.y < 2.0:
+				var at: Vector3 = e.pos + LayoutKit.normal(e.side) * 0.75
+				var n := nav.nearest(at, 1.0, 1)
+				if n >= 0:
+					return [n, {"to": p, "via": "climb", "at": at, "radius": 0.8}]
+	return []
 
 
 func _start(p: Vector3) -> int:
@@ -225,6 +267,7 @@ func search(a: int, goals: Dictionary, opt := {}) -> Dictionary:
 	var keep: int = opt.get("keep", -1)
 	var banned: Dictionary = opt.get("banned", {})
 	var by: String = opt.get("by", "")
+	var hands_full: bool = opt.get("hands_full", false)
 	var aims: Array[Vector3] = []
 	for g: int in goals:
 		if g >= 0:
@@ -265,6 +308,8 @@ func search(a: int, goals: Dictionary, opt := {}) -> Dictionary:
 				c *= 3.0
 			elif by == "street" and q.y > STREET_TOP:
 				c = c * 3.0 + 1.0
+			if hands_full and l.size() > 2 and l[2] != "":
+				c += 40.0 # whatever is carried would be left behind
 			if not banned.is_empty():
 				c += banned.get(Vector2i(id, to), 0.0)
 			if _veils.has(CityNav.cell_of(to)) or _veils.has(CityNav.cell_of(id)):
@@ -292,8 +337,8 @@ func _guess(p: Vector3, aims: Array[Vector3]) -> float:
 func _veil(p: Vector3, q: Vector3, keep: int, l: Array) -> float:
 	var extra := 0.0
 	for k: Vector2i in [Vector2i(roundi(q.x), roundi(q.z)), Vector2i(roundi(p.x), roundi(p.z))]:
-		for c: Cloth in _veils.get(k, []):
-			if not is_instance_valid(c) or c.gone or c.dye == keep or (l[2] == "banner" and l[3].cloth == c):
+		for c: Variant in _veils.get(k, []):
+			if not is_instance_valid(c) or c.gone or c.dye == keep or (keep <= Dye.NONE and l[2] == "banner" and l[3].cloth == c):
 				continue
 			if l[2] == "drop":
 				var over := Vector3(q.x, p.y, q.z)
@@ -371,6 +416,8 @@ func to_steps(r: Dictionary, opt := {}) -> Array:
 			"vault":
 				steps.append({"to": q, "via": "vault", "radius": 0.8, "key": key})
 			"climb":
+				for m: Vector3 in l[3].get("over", []):
+					steps.append({"to": m, "radius": 0.45, "key": key})
 				var s := {"to": q, "via": "climb", "radius": l[3].get("radius", 1.0), "key": key}
 				if l[3].has("at"):
 					s.at = l[3].at

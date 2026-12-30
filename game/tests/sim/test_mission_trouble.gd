@@ -96,19 +96,20 @@ func test_resume_everyones_colours() -> void:
 
 func test_late_for_noon() -> void:
 	var p := await begin("before_noon", 0, "over")
-	p.def.stages[1].clock.seconds = 1.0
+	var swap: Dictionary = p.def.stages.filter(func(s: Dictionary) -> bool: return s.has("clock"))[0]
+	swap.clock.seconds = 1.0
 	await until(p, func() -> bool: return p.runner.late, 90.0)
 	check(p.runner.late, "the bell rang")
 	eq(p.runner.goal_thing(), "copy", "the crier has it now")
 	await finish(p, 400.0)
-	p.def.stages[1].clock.seconds = 240.0
+	swap.clock.seconds = 240.0
 	await end(p)
 
 
 ## The dye runs out in the Purple Room: five seconds of grace, then all eyes.
 func test_purple_runs_out() -> void:
 	var p := await begin("purple_room", 0, "")
-	p.runner.enter(1)
+	p.runner.enter(p.runner.stage_index("seal"))
 	p.player.warp(p.city.marker("purple_room"))
 	p.player.coat.set_dry(Dye.PURPLE)
 	p.player.coat.dye_left = 2.0
