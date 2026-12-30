@@ -33,6 +33,7 @@ const REACH_UP := 1.95 ## highest catch above the feet
 const REACH_OUT := 0.5 ## beyond the body
 const RUNUP_RISE := 1.95 ## feet gained running up a wall
 const RUNUP_SPEED := 5.8
+const WALL_FACE := 0.62 ## a wall is run up when met within about 50 degrees of square
 const WALL_GAP := 0.34 ## body centre to wall when hanging
 
 const DROP_SOFT := 4.05
