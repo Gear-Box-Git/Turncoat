@@ -131,7 +131,7 @@ func _lessons() -> void:
 			tell("belong", player, "%s coat, %s quarter: now you belong" % [Dye.label(c.dye).capitalize(), Dye.label(c.dye)], "gold", 4.0)
 		return
 	for s: Cloth in player.near(&"cloth"):
-		if s.wet and s.kind == "sheet" and s.size.x > 1.2 and s.centre().distance_to(player.global_position) < 9.0:
+		if s.wet and s.dye != c.dye and s.kind == "sheet" and s.size.x > 1.2 and s.centre().distance_to(player.global_position) < 9.0:
 			tell("wet", s, "Wet %s: run through it" % Dye.label(s.dye), "gold")
 			if c.is_wet() and c.dye in Dye.PRIMARIES and s.dye != c.dye and s.dye in Dye.PRIMARIES:
 				tell("mix%d%d" % [c.dye, s.dye], s, "Now, still wet: %s" % Dye.label(Dye.mix(c.dye, s.dye)), "gold")
