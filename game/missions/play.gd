@@ -151,6 +151,7 @@ func _begin() -> void:
 			runner.start()
 			if cfg.has("stage"):
 				runner.enter(cfg.stage)
+	crowd.immune_until = maxf(crowd.immune_until, crowd.now + 3.0) # setting out is no change of coat
 	Events.coat_changed.emit(player.coat.dye, player.coat.dye, false, player.global_position)
 	player.set_control(true)
 	_drive()

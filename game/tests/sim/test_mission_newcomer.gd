@@ -25,3 +25,15 @@ func test_swinging_crane_first() -> void:
 
 func test_high_wind_first() -> void:
 	await _first("high_wind", 0, "gangplank")
+
+
+func test_under_glass_first() -> void:
+	await _first("under_glass", 0, "door")
+
+
+func test_hidden_book_first() -> void:
+	await _first("hidden_book", 0, "lane")
+
+
+func test_running_orange_first() -> void:
+	await _first("running_orange", 0, "messenger")
