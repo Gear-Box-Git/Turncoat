@@ -128,6 +128,8 @@ func _build() -> void:
 	coach.setup(runner, player, city)
 	if cfg.get("light", false):
 		_lighten()
+	else:
+		await city.warm_up()
 	await _step(0.95)
 	_begin()
 

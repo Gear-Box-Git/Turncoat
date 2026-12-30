@@ -9,6 +9,7 @@ uniform float wetness = 0.0;
 uniform float rain = 0.0;
 uniform float night = 0.0;
 uniform float boost = 0.0;
+uniform float rings = 1.0; // 0 at the two lower quality levels
 
 const int L_PLASTER = 0, L_BRICK = 1, L_STONE = 2, L_COBBLE = 3, L_CLAY = 4, L_SLATE = 5, L_PAINT = 7, L_BRASS = 10, L_IRON = 11, L_SCREED = 13, L_FLAGS = 14;
 const int L_GLASS = 16, L_LIQUID = 17, L_FRIEZE = 19, L_TILEFAR = 20, L_PANE = 18, L_PLAIN = 21, L_LAMP = 22, L_CLEAN = 24;
@@ -134,7 +135,7 @@ void wet_surf(inout Surf o, vec3 wpos, float up) {
 	o.rough = mix(o.rough, min(o.rough, mix(0.42, 0.16, clamp(up, 0.0, 1.0))), w);
 	vec2 r = vec2(0.0);
 	float flat_up = smoothstep(0.6, 0.85, up) * rain;
-	if (flat_up > 0.01) {
+	if (flat_up > 0.01 && rings > 0.5) {
 		// every drop lands: a ring in the puddles, a bright crown for an instant on stone
 		vec2 fw = fwidth(wpos.xz);
 		float near = smoothstep(0.09, 0.02, max(fw.x, fw.y));

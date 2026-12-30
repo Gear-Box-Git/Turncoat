@@ -6,7 +6,7 @@ const TEX := "res://assets/city/tex/"
 const SH := "res://world/shaders/"
 
 static var _all := {} ## StringName -> ShaderMaterial
-static var _env := {"wetness": 0.0, "rain": 0.0, "night": 0.0, "wind": 0.3, "boost": 0.0}
+static var _env := {"wetness": 0.0, "rain": 0.0, "night": 0.0, "wind": 0.3, "boost": 0.0, "rings": 1.0}
 
 
 static func get_mat(n: StringName) -> ShaderMaterial:
@@ -14,16 +14,18 @@ static func get_mat(n: StringName) -> ShaderMaterial:
 		return _all[n]
 	var m := ShaderMaterial.new()
 	var file := {&"city": "city", &"kit": "kit", &"tiles": "tiles", &"tiles_far": "tiles", &"foliage": "foliage",
-		&"glass": "glass", &"water": "water", &"water_low": "water_low", &"boat": "kit", &"boat_out": "kit", &"cloth": "cloth", &"contact": "contact", &"eye": "eye"}[n] as String
+		&"glass": "glass", &"water": "water", &"water_low": "water_low", &"boat": "kit", &"boat_out": "kit", &"cloth": "cloth", &"contact": "contact", &"eye": "eye",
+		&"life": "life", &"smoke": "smoke"}[n] as String
 	m.shader = load(SH + file + ".gdshader")
 	match n:
-		&"contact", &"eye":
+		&"contact", &"eye", &"life":
 			pass
 		&"foliage":
 			m.set_shader_parameter(&"t_leaf", load(TEX + "foliage.png"))
 			m.set_shader_parameter(&"t_leaf_n", load(TEX + "foliage_normal.png"))
-		&"glass", &"water", &"water_low":
+		&"glass", &"water", &"water_low", &"smoke":
 			m.set_shader_parameter(&"t_noise", load(TEX + "city_noise.png"))
+			m.render_priority = 1 if n == &"smoke" else 0 # smoke is drawn after the water behind it
 		_:
 			m.set_shader_parameter(&"t_albedo", load(TEX + "city_albedo.png"))
 			m.set_shader_parameter(&"t_surface", load(TEX + "city_surface.png"))
@@ -38,7 +40,7 @@ static func get_mat(n: StringName) -> ShaderMaterial:
 	return m
 
 
-## Weather and time of day: wetness, rain, night (0..1) and wind (0..1); boost, the bold patterns.
+## Weather and time of day: wetness, rain, night (0..1) and wind (0..1); boost, the bold patterns; rings, those where drops land.
 static func set_env(key: String, v: float) -> void:
 	_env[key] = v
 	for n: StringName in _all:

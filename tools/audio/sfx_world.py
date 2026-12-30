@@ -101,18 +101,6 @@ def basket_down(r):
     return y
 
 
-def bucket(r):
-    """Pail swings, handle clanks, water leaves and lands."""
-    y = np.zeros(n_of(1.9))
-    put(y, metal(r, r.uniform(480, 560), .5, .22, 9, 7), .02, .45)
-    put(y, sweep_noise(r, .4, [300, 700], [1500, 4200], [0, .4, 1, .3], .7), .08, .7)
-    put(y, splash(r, .95, 1.3, 1), .42, 1.4)
-    put(y, lp(noise(r, n_of(.16)), 900, 1) * decay(n_of(.16), .12), .42, 1.1)
-    for _ in range(9):
-        put(y, drop(r), r.uniform(.8, 1.6), r.uniform(.1, .4))
-    return y
-
-
 def big_splash(r):
     y = np.zeros(n_of(2.4))
     put(y, thump(r, 48, .35, .3), 0, 1.4)
@@ -250,7 +238,7 @@ SOUNDS = {
     **many("sfx/tile_clatter", 4, tile_clatter, -18), **many("sfx/pot_break", 3, pot_break, -15), **many("sfx/bow_rustle", 2, bow_rustle, -25),
     **many("sfx/letter", 3, letter, -21), **many("sfx/seal", 2, seal, -20), **many("sfx/seal_press", 2, seal_press, -20),
     **many("sfx/coins", 4, coins, -22), **many("sfx/basket", 3, basket, -23), **many("sfx/basket_down", 3, basket_down, -20),
-    **many("sfx/bucket_throw", 3, bucket, -15), **many("sfx/splash", 3, big_splash, -15), **many("sfx/gull", 6, gull, -24),
+    **many("sfx/splash", 3, big_splash, -15), **many("sfx/gull", 6, gull, -24),
     **many("sfx/pigeon", 3, pigeon, -28), **many("sfx/wings", 3, wings, -24), **many("sfx/courts_bell", 2, courts_bell, -20),
     **many("sfx/noon_bell", 1, noon_bell, -16), **many("sfx/glasshouse", 3, glasshouse, -20), **many("sfx/crane", 2, crane, -23),
     **many("sfx/door_open", 2, door_open, -21), **many("sfx/door_close", 2, door_close, -18), **many("sfx/shutter", 3, shutter, -20),

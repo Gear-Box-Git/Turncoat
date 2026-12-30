@@ -219,6 +219,12 @@ func light_at(p: Vector3) -> float:
 	return minf(sum, 1.0)
 
 
+## Behind the loading cloth: see CityWarmUp.
+func warm_up() -> void:
+	if is_inside_tree() and DisplayServer.get_name() != "headless":
+		await CityWarmUp.run(self)
+
+
 ## Draw calls, primitives and objects of the last frame, for the current view.
 static func render_stats() -> Dictionary:
 	return {"draws": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
@@ -348,6 +354,8 @@ func _climb_look(e: Dictionary, batch: CityBatch) -> void:
 	var ups: Array[float] = [minf(2.5, e.size.y * 0.6), e.size.y - 0.35]
 	if e.size.y > 7.0:
 		ups.append(e.size.y * 0.5)
+	if e.size.y < 3.5: # no room for two
+		ups.remove_at(0)
 	for y: float in ups:
 		_rag(Transform3D(bs, e.pos + bs * Vector3(edge, y, 0.0)))
 
