@@ -29,10 +29,11 @@ var cast := VoiceCast.new()
 var coat := CoatCues.new()
 var jobs := JobCues.new()
 var crowd := CrowdCues.new()
+var danger := DangerCues.new()
 var life := LifeCues.new()
 var run := RunCues.new()
 var trail: Array[String] = [] ## last few cues, for tests and the debug overlay
-var _area: Area3D
+var _echo := Node3D.new()
 var _said := {"text": "", "at": -9.0}
 var _clock := 0.0
 var _cool: Dictionary = {}
@@ -60,6 +61,7 @@ func _ready() -> void:
 	coat.pool = pool
 	jobs.pool = pool
 	crowd.pool = pool
+	danger.pool = pool
 	life.pool = pool
 	run.pool = pool
 	run.box = box
@@ -67,7 +69,7 @@ func _ready() -> void:
 	jobs.reads.connect(crowd.hush)
 	get_tree().process_frame.connect(wait_for_mixer)
 	get_tree().node_added.connect(_on_node_added)
-	_make_reverb_area()
+	_make_echo_areas()
 	_settings = get_node_or_null(^"/root/Settings")
 	_game = get_node_or_null(^"/root/Game")
 	if _settings:
@@ -194,11 +196,12 @@ func _process(dt: float) -> void:
 		pool.advance(dt)
 	var cam := get_viewport().get_camera_3d()
 	var ear := cam.global_position if cam else (_player.global_position if _player else Vector3.ZERO)
-	_area.global_position = ear
+	_echo.global_position = ear
 	air.advance(dt, ear)
 	if not _paused:
 		jobs.advance(dt, _player)
 		crowd.advance(dt, ear, box.alarm)
+		danger.advance(dt, crowd.city_folk(), box.alarm)
 		_water(ear)
 		life.advance(dt, ear, air.raining, air.wind, _still_picture())
 	var i := AudioServer.get_bus_index(&"Music")
@@ -535,22 +538,26 @@ func _make_buses() -> void:
 	_room("yellow")
 
 
-## Positional sounds feed the reverb bus through an area that travels with the ear.
-func _make_reverb_area() -> void:
-	_area = Area3D.new()
-	_area.collision_layer = SoundPool.LISTEN_LAYER
-	_area.collision_mask = 0
-	_area.monitoring = false
-	_area.reverb_bus_enabled = true
-	_area.reverb_bus_name = &"Reverb"
-	_area.reverb_bus_amount = 0.35
-	_area.reverb_bus_uniformity = 0.4
-	var c := CollisionShape3D.new()
+## Positional sounds feed the reverb bus through areas that travel with the ear, one for each bus.
+func _make_echo_areas() -> void:
 	var s := SphereShape3D.new()
 	s.radius = 300.0
-	c.shape = s
-	_area.add_child(c)
-	add_child(_area)
+	for bus: StringName in SoundPool.ECHO:
+		var a := Area3D.new()
+		a.collision_layer = SoundPool.ECHO[bus]
+		a.collision_mask = 0
+		a.monitoring = false
+		a.audio_bus_override = true
+		a.audio_bus_name = bus
+		a.reverb_bus_enabled = true
+		a.reverb_bus_name = &"Reverb"
+		a.reverb_bus_amount = 0.35
+		a.reverb_bus_uniformity = 0.4
+		var c := CollisionShape3D.new()
+		c.shape = s
+		a.add_child(c)
+		_echo.add_child(a)
+	add_child(_echo)
 
 
 func _room(place: String) -> void:
