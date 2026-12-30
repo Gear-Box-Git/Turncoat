@@ -108,7 +108,7 @@ func _bark(npc: Node3D, text: String, kind: String) -> void:
 		callouts.add(npc, "“%s”" % text, "danger", 3.0)
 	elif kind == "whisper":
 		stares.whisper(npc)
-	subtitles.say(speaker(npc), text, 1.6 + text.length() * 0.055, npc)
+	subtitles.say(speaker(npc), text, 1.6 + text.length() * 0.055, npc, kind == "talk")
 
 
 static func speaker(npc: Node3D) -> String:
