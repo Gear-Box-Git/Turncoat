@@ -61,7 +61,7 @@ static func data() -> Dictionary:
 				"lines": [["Oda", "I've been nervous for twenty years. Today I'm only busy."]]},
 			{"id": "goose", "at": Vector3(16.0, 6.5, 40.0), "look": "basket", "text": "Look in the basket", "moment": true, "found": "Bernard, again",
 				"lines": [["Ilo", "You have the best seat in the house."]]},
-			{"id": "coat", "at": Vector3(16.6, 0.8, -1.4), "look": "", "reach": 1.0, "text": "Read the stone by the fountain", "moment": true, "found": "A small old thing",
+			{"id": "coat", "at": Vector3(16.6, 0.8, -1.4), "look": "", "reach": 1.0, "text": "Read the stone by the fountain", "from": "first", "moment": true, "found": "A small old thing",
 				"lines": [["Ilo", "\"Selvedge: the edge that keeps a cloth from coming apart.\" Huh."]]},
 		],
 		"sights": [
@@ -86,14 +86,14 @@ static func data() -> Dictionary:
 			{"id": "end", "type": "reach", "at": "mordant_end", "r": 4.0, "title": "Everyone", "text": "Walk back to the dome. Nobody is chasing you", "hint": "Mordant"},
 		],
 		"routes": [
-			{"id": "crowd", "name": "Through the crowd", "plain": true, "hint": "People are walking to the step already. Walk with them", "gate": [{"party": "walkers", "weight": 90.0}, {"used": "read_yellow"}],
+			{"id": "crowd", "name": "Through the crowd", "plain": true, "hint": "People are walking to the step already. Walk with them", "gate": [{"party": "walkers"}, {"at": Vector3(21.0, 0, 28.0), "r": 5.0, "weight": 90.0}, {"used": "read_yellow"}],
 				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "cook", "pace": "walk", "by": "street"}, {"use": "joss", "pace": "walk", "by": "street"}, {"use": "greta", "pace": "walk", "by": "street"}], "first": [{"to": Vector3(22.4, 6.4, 35.6), "by": "roof", "skip": "party:walkers"}, {"until": "party:walkers", "limit": 120.0}, {"to": Vector3(25.8, 0, 35.4)}, {"follow": "walkers", "limit": 90.0}, {"use": "*", "pace": "walk"}]}},
 			{"id": "roofs", "name": "Over the roofs", "plain": true, "hint": "From the south roof it's one drop and a short run", "gate": [{"at": Vector3(-8.0, 9.6, 35.0), "r": 6.0, "dy": 2.0, "weight": 90.0}, {"used": "read_yellow"}],
-				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "greta", "pace": "walk", "by": "street"}, {"use": "fern", "pace": "walk", "by": "street"}, {"use": "cook", "pace": "walk", "by": "street"}], "first": [{"to": Vector3(-6.0, 9.6, 35.0), "by": "roof"}, {"until": "captain_away", "limit": 60.0}, {"use": "read_yellow"}]}},
+				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "greta", "pace": "walk", "by": "street"}, {"use": "fern", "pace": "walk", "by": "street"}, {"use": "cook", "pace": "walk", "by": "street"}], "first": [{"to": Vector3(-9.0, 9.6, 36.4), "by": "roof"}, {"until": "captain_away", "limit": 60.0}, {"use": "read_yellow"}]}},
 			{"id": "stair", "name": "By the dome stair", "plain": false, "hint": "In purple, up the stair and out onto the balcony", "gate": [{"used": "read_balcony"}],
 				"bot": {"look": [{"dye": Dye.YELLOW}], "ask": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": Dye.PURPLE, "left": 80.0}, {"use": "fern", "pace": "walk", "by": "street"}, {"use": "joss", "pace": "walk", "by": "street"}, {"use": "cook", "pace": "walk", "by": "street"}], "first": [{"dye": Dye.PURPLE, "left": 60.0}, {"use": "read_balcony"}]}},
 		],
-		"exit": Vector3(-14.6, 0, 31.4), "letter": -1, "tool": "", "reward": "",
+		"exit": Vector3(33.0, 0, 16.4), "letter": -1, "tool": "", "reward": "",
 	}
 
 
@@ -101,9 +101,9 @@ static func data() -> Dictionary:
 static func _friends() -> Array:
 	var out := []
 	for e: Array in [["greta", "folk_b", "Marguerite", Dye.YELLOW, [Vector3(48.4, 0, 16.8), Vector3(31.6, 0, 30.2), Vector3(26.0, 0, 48.4)]],
-			["joss", "folk_d", "Joss", Dye.BLUE, [Vector3(-28.4, 0, -16.6), Vector3(-28.4, 0, -30.6), Vector3(-13.0, 0, -27.0)]],
+			["joss", "folk_d", "Joss", Dye.BLUE, [Vector3(-28.4, 0, -16.6), Vector3(-28.4, 0, -24.0), Vector3(-13.0, 0, -27.0)]],
 			["cook", "folk_e", "Cook Bramble", Dye.RED, [Vector3(-26.6, 0, 16.6), Vector3(-33.0, 0, 47.4), Vector3(-48.0, 0, 21.6)]],
-			["fern", "folk_c", "Gardener Fern", Dye.GREEN, [Vector3(26.0, 0, -17.4), Vector3(15.0, 0, -35.0), Vector3(48.6, 0, -16.4)]]]:
+			["fern", "folk_c", "Gardener Fern", Dye.GREEN, [Vector3(26.0, 0, -17.4), Vector3(14.8, 0, -27.0), Vector3(48.6, 0, -16.4)]]]:
 		for day in 3:
 			out.append({"id": e[0], "model": e[1], "name": e[2], "wears": e[3], "at": e[4][day], "face": Vector3(-8, 0, 8), "sight": 0.0, "days": [day]})
 	return out
@@ -144,6 +144,9 @@ static func _gather(r: MissionRunner, centre: Vector3, radius: float, count: int
 		else:
 			n.goto(p)
 		n.face(centre).hold_script()
+	if r.crowd.has_method(&"gather") and not (there and r.crowd.get(&"part_for_player")): # bystanders between the knots, more with each letter
+		r.crowd.set(&"part_for_player", true)
+		r.crowd.call(&"gather", Vector3(-4, 0, 6), 27.0, 60 if there else 80 + 15 * r.got.size(), QUARTERS.values())
 	return out
 
 
