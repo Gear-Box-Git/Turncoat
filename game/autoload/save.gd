@@ -11,7 +11,7 @@ const FRESH := {
 	"version": VERSION, "unlocked": 1, "seen_intro": false, "delivered": [],
 	"tools": [], "mixes": [], "jobs": {}, "checkpoint": {}, "coat_lesson": false,
 	"played": 0.0, "stamp": 0, "started": false, "heard": [],
-	"coat": Dye.YELLOW, "flask": Dye.YELLOW, ## what was last chosen at the vats
+	"coat": Dye.NONE, "flask": Dye.YELLOW, ## what was last chosen at the vats
 }
 const TOOLS := ["flask", "hook", "wax"]
 

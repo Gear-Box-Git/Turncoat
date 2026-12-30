@@ -16,6 +16,11 @@ on:
       - game/autoload/**
       - game/ui/**
   workflow_dispatch:
+    inputs:
+      mac_window:
+        description: Also close the game in a window on Apple silicon, where drawing is known to fail
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -62,6 +67,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          MAC: ${{ inputs.mac_window && '--window' || '' }}
         run: |
           linux='{"os":"ubuntu-24.04","args":"--picture --window"}'
           only=
@@ -79,7 +85,7 @@ jobs:
           if [ "$only" = linux ]; then
             echo "machines=[$linux]" >> "$GITHUB_OUTPUT"
           else
-            echo "machines=[$linux,{\"os\":\"windows-2025\",\"args\":\"--window\"},{\"os\":\"macos-15\"},{\"os\":\"macos-15-intel\"}]" >> "$GITHUB_OUTPUT"
+            echo "machines=[$linux,{\"os\":\"windows-2025\",\"args\":\"--window\"},{\"os\":\"macos-15\",\"args\":\"$MAC\"},{\"os\":\"macos-15-intel\"}]" >> "$GITHUB_OUTPUT"
           fi
           echo "only=$only" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4

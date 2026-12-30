@@ -1,11 +1,9 @@
 {
 	"entries": [
 		{"id": "welcome", "when": {}, "lines": [
-			["Oda", "There you are, Ilo. The coat is dry, the stove is on, and I have work for you."],
-			["Ilo", "What kind of work?"],
-			["Oda", "The kind nobody should notice. In this city people look at the coat, not at the face. Wear their colour and you are one of them."],
-			["Oda", "Wet washing dyes whatever runs through it. Look for the shine and the drips. Dry cloth does nothing."],
-			["Oda", "Take a job from the map, choose a washing day, dip your coat, and go."]]},
+			["Oda", "There you are, Ilo. I have work for you. The kind nobody should notice."],
+			["Oda", "People here look at the coat, not at the face. Wear their colour and you are one of them."],
+			["Oda", "Wet washing dyes whatever runs through it. The door is open. Off you go."]]},
 		{"id": "nest", "when": {"found": "found_gull_nest"}, "lines": [
 			["Oda", "Gulls steal my pegs. I see somebody has been to call on them."]]},
 		{"id": "bees", "when": {"found": "found_bee_roof"}, "lines": [
