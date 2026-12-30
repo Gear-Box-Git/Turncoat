@@ -95,6 +95,7 @@ func test_benchmark_page_takes_over_what_suits() -> void:
 	Settings.set_v("render_scale", 0.8)
 	check(b._fits(), "nothing to offer once it is set")
 	await _close()
+	BenchReport._latest = {} # another test may have left some
 	b = await _open(func() -> Control: return BenchmarkPage.new(), SIZES[0])
 	eq(b._first.text, "To the title", "without numbers there is only the way out")
 	await _close()
