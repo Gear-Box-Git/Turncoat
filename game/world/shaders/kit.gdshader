@@ -35,14 +35,14 @@ void vertex() {
 // far above the streets, so the roofs sit on the sill and slide along with the look.
 vec3 window_view(vec3 dir, float y) {
 	float up = clamp(y + dir.y * 0.2 - 0.1, 0.0, 1.0);
-	float along = atan(dir.x, dir.z) * 9.0;
-	float cloud = texture(t_noise, vec2(along * 0.045, dir.y * 0.8)).r;
+	float along = atan(dir.x, dir.z) * 17.0;
+	float cloud = texture(t_noise, vec2(along * 0.024, dir.y * 0.8)).r;
 	vec3 sky = mix(vec3(0.62, 0.60, 0.54), vec3(0.17, 0.30, 0.52), smoothstep(0.05, 0.95, up));
 	sky = mix(sky, vec3(0.66, 0.64, 0.60), smoothstep(0.52, 0.72, cloud) * 0.5);
 	sky = mix(sky, vec3(0.016, 0.028, 0.065) * (1.3 - up * 0.6), night);
 	float house = floor(along), in_it = abs(fract(along) - 0.5);
-	float top = 0.10 + 0.10 * hash12(vec2(house, 3.0)) - in_it * 0.09 * step(0.4, hash12(vec2(house, 7.0)));
-	vec3 roofs = mix(mix(vec3(0.36, 0.24, 0.19), vec3(0.46, 0.44, 0.42), 0.45), vec3(0.008, 0.010, 0.018), night);
+	float top = 0.10 + 0.10 * hash12(vec2(house, 3.0)) - in_it * 0.07 * step(0.4, hash12(vec2(house, 7.0)));
+	vec3 roofs = mix(mix(vec3(0.36, 0.17, 0.10), vec3(0.46, 0.44, 0.42), 0.4), vec3(0.008, 0.010, 0.018), night);
 	return mix(roofs, sky, smoothstep(top - 0.012, top + 0.012, up));
 }
 

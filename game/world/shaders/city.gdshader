@@ -59,5 +59,8 @@ void fragment() {
 	METALLIC = layer == L_BRASS ? 1.0 : 0.0;
 	AO = o.ao;
 	AO_LIGHT_AFFECT = 0.35;
+	if (layer == L_LINEN) { // white cloth catches the moon: it marks what can be climbed
+		o.emit += o.col * vec3(0.055, 0.070, 0.105) * night;
+	}
 	EMISSION = o.emit;
 }

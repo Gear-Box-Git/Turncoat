@@ -12,7 +12,7 @@ uniform float boost = 0.0;
 uniform float corners = 0.0; // 1 at those levels: corners are painted dark, as they have no SSAO
 uniform float rings = 1.0; // 0 at the two lower quality levels
 
-const int L_PLASTER = 0, L_BRICK = 1, L_STONE = 2, L_COBBLE = 3, L_CLAY = 4, L_SLATE = 5, L_PAINT = 7, L_BRASS = 10, L_IRON = 11, L_SCREED = 13, L_FLAGS = 14;
+const int L_PLASTER = 0, L_BRICK = 1, L_STONE = 2, L_COBBLE = 3, L_CLAY = 4, L_SLATE = 5, L_PAINT = 7, L_LINEN = 8, L_BRASS = 10, L_IRON = 11, L_SCREED = 13, L_FLAGS = 14;
 const int L_GLASS = 16, L_LIQUID = 17, L_FRIEZE = 19, L_TILEFAR = 20, L_PANE = 18, L_PLAIN = 21, L_LAMP = 22, L_CLEAN = 24;
 const float LSCALE[16] = float[](0.333, 0.833, 0.5, 0.4167, 1.0, 0.4167, 0.625, 1.0, 2.0, 5.0, 2.0, 2.0, 1.0, 0.333, 0.333, 2.5);
 const vec2 TILE = vec2(0.2, 0.4);
