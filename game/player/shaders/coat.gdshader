@@ -42,6 +42,9 @@ void vertex() {
 	bool worn = true;
 	float back = 0.0; // metres an underskirt is drawn further off where a coat covers it, or it comes through at a stride
 	int bits = int(look_skin.a + 0.5);
+	if (COLOR.a <= 0.95 && abs(COLOR.g - 0.592) < 0.002) {
+		back = -0.04; // the ends of a judge's stole, over the robe
+	}
 	if (cuts && COLOR.a <= 0.95) {
 		// four ranges: worn by all, first cut, second, second and closed in front
 		int cut = int(COLOR.b * 4.0);
