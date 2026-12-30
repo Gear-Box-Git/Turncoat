@@ -31,4 +31,5 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Pick the flask's dye at home; tool counts, keys and the wax timer sit under the coat meter.
 - The job map lists each way in, letters and rewards, and Oda has advice for every job.
 - Menus on a gamepad: a steady stick, held directions repeat, and the right stick scrolls.
+- A job pauses when you switch to another window.
 - Saves look after themselves: two running copies cannot overwrite each other, a file that cannot be opened is put aside, and the game says so whenever something had to be rescued.
