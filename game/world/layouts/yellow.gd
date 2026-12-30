@@ -324,7 +324,7 @@ static func _windy_day(k: LayoutKit) -> void:
 	k.spot("sweep", Vector3(56.0, 0, 62.4))
 	k.patrol([Vector2(50, 70), Vector2(50, 90), Vector2(34, 78), Vector2(32, 66)])
 	k.patrol([Vector2(68, 16.6), Vector2(68, 29), Vector2(80, 29), Vector2(80, 50), Vector2(66, 50)])
-	k.patrol([Vector2(26, 30), Vector2(26, 50), Vector2(10, 50)])
+	k.patrol([Vector2(10, 50), Vector2(17, 50), Vector2(17, 82)])
 
 
 ## Market day: stalls down the middle of every street, twice the talk, three

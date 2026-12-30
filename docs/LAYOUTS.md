@@ -41,7 +41,9 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `flows` | `{from, to, quarter, weight}` foot traffic | `flow` |
 | `markers` | `id -> {pos, yaw (radians)}` | `marker` |
 | `perches` | positions to look from; also markers | `perch(id, building)` |
-| `variants` | weather name or day index -> `{key: [extra entries]}`, added to the lists above. Supported, not used yet | |
+| `variants` | weather name or day index -> `{key: [extra entries]}`, added to the lists above | `DayKit.on(k, day, func() -> void: ...)`: the same helpers, for one day only |
+
+`interiors` also takes `{kind "landmark", building, make}`: `CityLandmarks` calls the function named by `make` in `<quarter>_landmarks.gd` (yellow and red), which draws arches, columns, tiled caps and turned stone into the merged shell, so landmarks add no draw calls.
 
 `jobs.gd` holds what the missions add (ladders that are always there, and one layout per job). It may also use:
 

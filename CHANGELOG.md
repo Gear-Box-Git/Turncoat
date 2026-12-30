@@ -14,3 +14,4 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Original score, sound and voices.
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
 - Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.
+- Market and courts: a noon clock tower, a tiled well, quarter gates, trade signs, a bell over the campanile, a court front and scales, a barred jail, a grand door and hall for the Red Dome, and three different washing days for each.

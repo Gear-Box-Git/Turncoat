@@ -63,7 +63,7 @@ static func _days(k: LayoutKit) -> void:
 		k.prop("crate", -11.6, -21.8, 0.0, 14.0)
 		k.prop("crate", -11.5, -21.7, 0.8, -8.0, {"scale": 0.8})
 		k.spot("group", Vector3(19.0, 0, -11.8), 0.0, {"count": 4})
-		k.patrol([Vector2(5, -6), Vector2(12, -18), Vector2(0, -26)]))
+		k.patrol([Vector2(-8, -8), Vector2(0, -26), Vector2(0, -50)]))
 	DayKit.on(k, 2, func() -> void: # busy: stalls from every quarter
 		_washing(k, Vector3(-19.5, 0, -20.5), Vector3(-13.5, 0, -20.5))
 		k.stall("b", 17.4, 24.6, 180.0, {"dye": Dye.YELLOW})
