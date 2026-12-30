@@ -2,7 +2,7 @@ extends TestCase
 ## The cast, the clips and the public calls of CharacterVisual.
 
 const CAST: Array[String] = ["ilo", "oda", "mordant", "warden", "judge", "folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]
-const LOOPS := "idle walk jog sprint fall hang shimmy_l shimmy_r climb_up climb_down slide banner_slide swing balance_walk balance_idle carry_walk carry_idle crouch_perch talk_a talk_b whisper stare warden_run buried sit sweep haggle sleep_stand idle_hip idle_crossed idle_brow call_wares browse fold_wash shade_eyes look_up look_about"
+const LOOPS := "idle walk jog sprint fall hang shimmy_l shimmy_r climb_up climb_down slide banner_slide swing balance_walk balance_idle carry_walk carry_idle crouch_perch talk_a talk_b whisper stare warden_run buried sit sweep haggle sleep_stand idle_hip idle_crossed idle_brow call_wares browse fold_wash shade_eyes look_up look_about eat"
 const ONCE := "roll_quick soar idle_look turn_180 jump_start land land_hard roll vault step_up wallrun_up mantle awning_bounce bow cut interact caught point_shout throw_water collar point_after gasp nod"
 
 
@@ -40,6 +40,10 @@ func test_every_clip_exists_and_loops_as_meant() -> void:
 	for n in ONCE.split(" "):
 		check(v.player.has_animation(n), "missing " + n)
 		check(v.player.get_animation(n).loop_mode == Animation.LOOP_NONE, n + " plays once")
+	for n: StringName in v.player.get_animation_list():
+		var a := v.player.get_animation(n)
+		for t in a.get_track_count():
+			check(a.track_get_key_count(t) > 0, "%s leaves %s without keys" % [n, a.track_get_path(t)])
 	near(v.clip_speed(&"walk"), 1.6, 0.05, "walk")
 	near(v.clip_speed(&"jog"), 4.6, 0.1, "jog")
 	near(v.clip_speed(&"sprint"), 7.4, 0.15, "sprint")

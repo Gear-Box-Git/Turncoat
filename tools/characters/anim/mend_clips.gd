@@ -146,8 +146,9 @@ func _eat(from: Animation, v: CharacterVisual) -> Animation:
 				an.rotation_track_insert_key(t, s, (poses[0][b] as Quaternion).slerp(poses[1][b], _bite(s)))
 	var head := an.find_track(^"Skeleton3D:Head", Animation.TYPE_ROTATION_3D)
 	var base := an.rotation_track_interpolate(head, 0.0)
-	head = _track(an, "Head")
+	_track(an, "Head")
 	var jaw := _track(an, "Jaw")
+	head = an.find_track(^"Skeleton3D:Head", Animation.TYPE_ROTATION_3D) # making the jaw's moved it
 	for i in 76:
 		var s := i / 15.0
 		if s > 5.0:
