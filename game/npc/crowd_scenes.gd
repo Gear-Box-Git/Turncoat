@@ -227,10 +227,11 @@ func _chase() -> void:
 func _find_racks() -> void:
 	var g := crowd.graph
 	_doors = _find_doors()
-	for i in g.edge_count():
+	var order := range(g.edge_count()) ## neighbours in the list are neighbours in town, so mix them
+	order.sort_custom(func(x: int, y: int) -> bool: return fposmod(x * 0.618034, 1.0) < fposmod(y * 0.618034, 1.0))
+	for e: int in order:
 		if racks.size() >= RACKS:
 			break
-		var e := (i * 37 + 11) % g.edge_count() ## neighbours in the list are neighbours in town
 		if g.kind[e] != StreetGraph.Kind.STREET or g.width[e] < 4.0:
 			continue
 		var a := g.pos[g.edge_a[e]]

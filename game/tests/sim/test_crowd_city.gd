@@ -348,3 +348,19 @@ func test_small_scenes_in_the_market() -> void:
 			crowd.step(DT)
 		check(s.buyer == null and not w.scripted.busy(), "he drops it when there is a hunt")
 	Game.suspicion.reset()
+
+
+## Whoever steps round a wall looks where the step leads: here into the pillar
+## at the wall's end.
+func test_a_step_round_a_wall_is_not_into_another() -> void:
+	await _town(10, 0, Vector3(-50, 0, -2))
+	var n: Npc = crowd.people[0]
+	n.place(Vector3(-53.7, 0, 4.05))
+	n.path = PackedVector3Array([Vector3(-52.1, 0, 5.7)])
+	n.path_nodes = PackedInt32Array([-1])
+	n.leg = 0
+	n._nudge = Vector3.ZERO
+	n._skirt = Vector3.LEFT
+	n._skirt_left = 2.0
+	n._probe()
+	check(n._nudge.x > 0.5, "steps away from the pillar: %s" % n._nudge)

@@ -389,6 +389,12 @@ func _probe() -> void:
 	elif along.dot(_skirt) < 0.0:
 		along = -along
 	_skirt_left = 2.0
+	## in an inside corner the way along one wall leads into the other
+	var corner := crowd.ray(chest, chest + along * 0.5, MASK_SOLID)
+	if not corner.is_empty():
+		_skirt = -along
+		along = -along
+		n = (n + corner.normal * Vector3(1, 0, 1)).normalized()
 	_nudge = (n * 0.4 + along * 1.2).limit_length(1.2)
 
 
