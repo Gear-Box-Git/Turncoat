@@ -77,37 +77,44 @@ None of this is a full-screen pass.
 
 It counts everything the processor does in a frame while playing: scripts, physics, people, figures, HUD and sound. **It does not count** handing the picture to the graphics card, compiling shaders, or loading. Those need a real card. The bot's own thinking is taken out.
 
-A job runs the same way every time, frame by frame. So each part of a frame counts with its fastest of three times, which drops what the shared machine was doing besides. A single run on it shows a 99th percentile of 12 to 14 ms for the same frames.
+A job runs the same way every time, frame by frame. So each part of a frame counts with its fastest of three times, which drops what the shared machine was doing besides. A single run shows a 99th percentile of 12 to 15 ms for the same frames.
 
 The aim is a 99th percentile under 6 ms and no frame over 25 ms. **It is not scaled.** The machine is a four-core share of a server processor at about 3.8 GHz, near a mid-range desktop, so its times are held to the aim as they are. The script also times a fixed piece of work once a second (0.076 ms at best here), to compare another computer with this one.
 
-| ms a frame | Median before | now | 99th before | now | Worst before | now |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| first_wash | 4.3 | 4.2 | 7.1 | 6.9 | 15.4 | 11.9 |
-| before_noon | 4.1 | 4.0 | 6.4 | 6.6 | 10.9 | 11.9 |
-| swinging_crane | 4.4 | 4.1 | 7.1 | 6.6 | 12.6 | 11.8 |
-| letter_writer | 4.5 | 4.3 | 7.1 | 6.9 | 12.0 | 12.0 |
-| hidden_book | 4.5 | 4.0 | 7.5 | 6.5 | 15.6 | 14.4 |
-| purple_room | 4.5 | 4.1 | 7.4 | 6.3 | 14.3 | 12.8 |
-| under_glass | 4.6 | 4.1 | 7.6 | 6.3 | 15.0 | 11.2 |
-| high_wind | 4.4 | 3.9 | 7.4 | 6.5 | 11.8 | 10.1 |
-| running_orange | 4.7 | 4.1 | 7.9 | 6.4 | 16.0 | 12.4 |
-| everyones_colours | 6.1 | 5.1 | 11.6 | 10.2 | 17.0 | 14.8 |
-| **All ten** | 4.5 | 4.1 | 8.1 | 6.8 | 17.0 | 14.8 |
+Two rounds, day 1, three runs each:
 
-Before and now are the same jobs, those of pull request 61, without and with the cheaper crowd. The hitch is well inside its aim. **The 99th percentile is not there yet.** The last job is a draft whose bot gets stuck after two minutes and dyes sheet after sheet, so its row says more about dyeing than about the job.
+- **Side by side:** the first minute of each job in the build before any of these changes and in the newest one, both running at the same moment, so that the machine's moods hit both.
+- **Whole jobs:** every job to its end in the newest build.
+
+| ms a frame | Median before | now | 99th before | now | Whole job, 99th | Whole job, worst |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| first_wash | 5.2 | 4.1 | 8.5 | 6.2 | 6.9 | 13.6 |
+| before_noon | 4.9 | 3.7 | 8.0 | 6.0 | 6.4 | 10.8 |
+| swinging_crane | 5.3 | 4.1 | 9.3 | 6.3 | 6.7 | 13.8 |
+| letter_writer | 5.0 | 4.0 | 8.4 | 6.1 | 6.9 | 12.7 |
+| hidden_book | 5.0 | 3.9 | 8.8 | 6.3 | 6.7 | 13.6 |
+| purple_room | 5.3 | 4.2 | 8.6 | 6.3 | 6.6 | 20.1 |
+| under_glass | 5.6 | 4.3 | 9.5 | 6.7 | 7.3 | 12.9 |
+| high_wind | 5.2 | 4.0 | 9.3 | 6.7 | 7.0 | 11.1 |
+| running_orange | 5.4 | 4.1 | 9.6 | 6.8 | 7.1 | 11.9 |
+| everyones_colours | 6.9 | 4.8 | 12.5 | 7.6 | 8.0 | 21.7 |
+| **All ten** | 5.3 | 4.1 | 9.6 | 6.6 | 7.3 | 21.7 |
+
+"Before" is pull request 61 on the main of that day. "Now" has a newer state of 61 and pull requests 77 (not merged at the time) and 82 to 85: a cheaper crowd, sounds unpacked beforehand, signs and bubbles that are kept, kept dye drops, and cloth that rests. The jobs of 61 changed a little in between, the last one a lot.
+
+**The hitch aim is met. The 99th percentile is not proven yet:** it misses 6 ms in this round, but the machine was slower than usual. The fixed piece of work took 0.13 ms in the middle, against 0.09 two hours earlier, when the "before" build came to 8.1 ms and not 9.6. Compare builds only side by side, and look at the pace the script prints.
 
 What made the crowd cheaper: a real figure stays in the tree and is no longer moved from person to person (0.6 ms down to 0.04 each time); people behind the camera or beyond 28 m walk every other step; nobody is drawn behind the camera; the rumour is worked out only while there is one.
 
-The dearest frames now, and whose they are:
+The dearest frames of the whole jobs. Nearly all are moments when a job moves on: it saves, sets a new goal and puts up signs in one frame.
 
 | ms | Where | What was running |
 | ---: | --- | --- |
-| 14.8 | last job, 95.8 s, on a roof by the market (-11.6, 9.6, 35.8) | a sheet is dyed: new drips are made, 2 to 8 ms by themselves (`DyeFx`) |
-| 14.4 | hidden_book, 86.3 s (27.9, 2.3, -64) | the job moves on: saving, a new goal, two signs |
-| 13.7 | hidden_book, 28.4 s (26.6, 0, -38.4) | dyed in sight of someone: drips, a speech bubble, the hunt starts |
-| 12.8 | purple_room, 186.2 s (-8.8, 9.6, 10.9) | the job moves on and the weather changes with it |
-| 12.4 | running_orange, 99.8 s (-64.5, 0, 40.7) | dyed in sight of someone, two speech bubbles |
+| 21.7 | everyones_colours, 456.5 s (0.2, 18.5, 17.3) | three sheets are made at once at the end |
+| 20.8 | everyones_colours, 348.6 s (3.9, 0.4, 19.1) | the job moves on, a shout reaches 16 people, two bubbles |
+| 20.1 | purple_room, 132.1 s (-8.8, 9.6, 10.9) | the job moves on and the weather changes with it |
+| 16.4 | everyones_colours, 380.6 s (-16, 0, 21) | the job moves on, a shout reaches 11 people, two bubbles |
+| 14.8 | everyones_colours, 247.3 s (-12, 0, 21) | the job moves on, a sheet is made and dyed |
 
 ### One part at a time
 
