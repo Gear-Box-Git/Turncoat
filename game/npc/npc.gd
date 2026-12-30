@@ -301,8 +301,9 @@ func _sense(dt: float) -> void:
 		_give_room(1.1)
 	if lod == Lod.NEAR and leg_kind() != StreetGraph.Kind.CLIMB:
 		_probe()
-	else:
+	elif not is_nan(_ground):
 		_ground = NAN
+		_back_on_course() ## from here on walls are not looked for
 	_mark_t += dt
 	if _mark == Vector3.INF:
 		_mark = position
@@ -315,8 +316,16 @@ func _sense(dt: float) -> void:
 		else:
 			stuck_tries = 0
 			stuck_for = 0.0
+			_back_on_course()
 		_mark = position
 		_mark_t = 0.0
+
+
+## Making room can lead a long way along a wall. With a house in between, the
+## next corner is no longer straight ahead, so the way is found anew from here.
+func _back_on_course() -> void:
+	if walking() and not on_roof and leg_kind() == StreetGraph.Kind.STREET and not crowd.is_clear(position, path[leg]):
+		walk_to(destination(), on_roof)
 
 
 func _give_room(radius: float) -> void:
