@@ -158,7 +158,7 @@ func holding() -> StringName:
 		return &"broom"
 	if clip == &"carry_walk" or clip == &"carry_idle":
 		return &"" if sheet else &"basket"
-	if clip == &"whisper":
+	if clip == &"eat":
 		return &"apple" if eating else &""
 	return &"bucket" if clip == &"throw_water" or (armed and clip == &"warden_run") else &""
 

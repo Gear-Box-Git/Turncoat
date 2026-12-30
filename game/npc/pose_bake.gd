@@ -18,7 +18,7 @@ const NOT_HERE: Array[StringName] = [&"awning_bounce", &"balance_idle", &"balanc
 const CHILD := ":child" ## after a model's name: the same person, small, with a child's head
 const CHILD_SIZE := 0.64
 const CHILD_HEAD := 1.38
-const HOLDS := {&"whisper": &"apple", &"carry_walk": &"basket", &"carry_idle": &"basket", &"sweep": &"broom", &"throw_water": &"bucket", &"warden_run": &"bucket"}
+const HOLDS := {&"eat": &"apple", &"carry_walk": &"basket", &"carry_idle": &"basket", &"sweep": &"broom", &"throw_water": &"bucket", &"warden_run": &"bucket"}
 
 var model := ""
 var first: Dictionary = {} ## clip -> first row
