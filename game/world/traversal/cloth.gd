@@ -60,6 +60,7 @@ func _ready() -> void:
 	_build_shape()
 	body_entered.connect(_on_enter)
 	body_exited.connect(_on_exit)
+	set_physics_process(false) # only while somebody is in it, or it falls
 	if ResourceLoader.exists(VISUAL_SCRIPT):
 		visual = (load(VISUAL_SCRIPT) as GDScript).new() as Node3D
 		add_child(visual)
@@ -134,6 +135,7 @@ func cut() -> void:
 	_fall_from = centre().y
 	_fall_to = _ground_below()
 	_fall_t = 0.0
+	set_physics_process(true)
 	if visual != null and visual.has_method(&"drop"):
 		visual.call(&"drop")
 	Events.line_cut.emit(self)
@@ -196,8 +198,11 @@ func _on_enter(body: Node3D) -> void:
 	if gone or not body.has_method(&"touch_cloth"):
 		return
 	_inside.append(body)
+	set_physics_process(true)
 	body.call(&"touch_cloth", self)
 
 
 func _on_exit(body: Node3D) -> void:
 	_inside.erase(body)
+	if _inside.is_empty() and _fall_t < 0.0:
+		set_physics_process(false)
