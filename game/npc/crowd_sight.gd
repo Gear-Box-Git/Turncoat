@@ -14,10 +14,18 @@ const LINGER := 1.5 ## seconds unseen before the staring starts to fade
 const BLEND_RANGE := 0.35
 const BUSY_REACH := 3.0 ## m; for those who mind their own affairs
 const BUSY_MIND := 0.6 ## and they make this much of it, where others make 1
+const EXTRA_WITNESS := 5.0 ## m; a change right under their noses even they remark on
+const DARK_REACH := 0.45 ## of their sight, for somebody in the dark between two lanterns
+const DARK := 0.1 ## City.light_at there
+const LIT := 0.5 ## and from here on nothing is lost: any day, rain and dusk too
+const LIGHT_EVERY := 0.25 ## seconds between looks at the light, which cost rays
 const AT_PLAYER := 1.0 ## the cloth being run through doesn't hide the runner
 
 var crowd: Crowd
 var watchers := 0
+var light := 1.0 ## how well the player is lit: 0.1 in a dark lane, 1 by day or by a lantern
+var hidden_by_dark := 1.0 ## what that leaves of everybody's sight
+var _light_in := 0.0
 var _cursor := 0
 var _round_t := 0.0
 var _peak := 0.0
@@ -38,8 +46,13 @@ func tick(dt: float) -> void:
 	var people := crowd.people
 	if crowd.player == null or people.is_empty():
 		return
+	_light_in -= dt
+	if _light_in <= 0.0:
+		_light_in = LIGHT_EVERY
+		_read_light()
 	var rays := 0
-	for i in LOOKS_PER_TICK:
+	var looks := 0
+	while looks < LOOKS_PER_TICK:
 		if _cursor >= people.size():
 			_finish_round()
 			_cursor = 0
@@ -51,6 +64,10 @@ func tick(dt: float) -> void:
 		if n is Warden and (n.state == Warden.State.BURIED or crowd.now < n.content_until):
 			n.sees = false
 			continue
+		if n.extra: ## they fill the street; they may glance up, but nothing comes of it
+			n.sees = n.distance_to_player() < BUSY_REACH and can_see(n, crowd.player_pos) > 0
+			continue
+		looks += 1
 		var cost := can_see(n, crowd.player_pos)
 		rays += absi(cost)
 		n.sees = cost > 0
@@ -59,12 +76,19 @@ func tick(dt: float) -> void:
 			_noted(n)
 
 
+func _read_light() -> void:
+	light = 1.0
+	if is_instance_valid(Game.city) and Game.city.has_method(&"light_at"):
+		light = Game.city.call(&"light_at", crowd.player_pos)
+	hidden_by_dark = lerpf(DARK_REACH, 1.0, smoothstep(DARK, LIT, light))
+
+
 ## Positive when visible; the size is the number of rays it took.
 func can_see(n: Npc, target: Vector3, through_near_cloth := false) -> int:
 	var eye := n.position + Vector3(0, Npc.EYE, 0)
 	var to := target - n.position
 	var d := to.length()
-	var reach := n.sight_range
+	var reach := maxf(n.sight_range * hidden_by_dark, NEAR_SENSE)
 	if crowd.player_blending:
 		reach *= BLEND_RANGE
 	if n.busy:
@@ -107,7 +131,7 @@ func _noted(n: Npc) -> void:
 		return
 	if crowd.conspic <= 0.0:
 		return
-	var weight := lerpf(1.0, 0.35, clampf(n.distance_to_player() / n.sight_range, 0.0, 1.0))
+	var weight := lerpf(1.0, 0.35, clampf(n.distance_to_player() / (n.sight_range * hidden_by_dark), 0.0, 1.0))
 	if n.quarter == Quarter.GREEN:
 		weight *= 1.4
 	if n.busy:
@@ -180,6 +204,8 @@ func witnesses() -> Array[Npc]:
 	var out: Array[Npc] = []
 	for n in crowd.people:
 		if n is Warden and n.state == Warden.State.BURIED:
+			continue
+		if n.extra and n.distance_to_player() > EXTRA_WITNESS:
 			continue
 		if can_see(n, crowd.player_pos, true) > 0:
 			out.append(n)

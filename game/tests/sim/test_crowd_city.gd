@@ -96,7 +96,7 @@ func _in_water(p: Vector3) -> bool:
 
 
 func test_ten_minutes_in_the_city() -> void:
-	await _town(80, 10, Vector3(8, 0, 20))
+	await _town(80, 10, Vector3(8, 0, 20)) ## as a job asks; the city fills up from there
 	var told := {}
 	crowd.refill.moved.connect(func(n: Npc, _a: Vector3, _b: Vector3) -> void: told[n.id] = true)
 	var last := {}
@@ -167,7 +167,7 @@ func test_ten_minutes_in_the_city() -> void:
 			near += share
 			if t > 10.0:
 				least = minf(least, share)
-			if crowd.people.size() != 80:
+			if crowd.people.size() != crowd.spawner.target:
 				note.call("%d people" % crowd.people.size(), "n")
 		if i % 600 == 0:
 			await get_tree().process_frame

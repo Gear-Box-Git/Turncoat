@@ -6,14 +6,22 @@ extends RefCounted
 
 const NEAR := 45.0
 const SHARE := 0.76 ## of the free townsfolk who should be near
-const THIN := 0.09 ## of all townsfolk: this many of those near mind strangers from afar
-const LEAD := 12.0 ## the full part lies this far ahead of a runner
+const THIN := 0.07 ## of all townsfolk: this many of those near mind strangers from afar
+const LEAD := 18.0 ## the full part lies this far ahead of a runner
 const LEAVE := 50.0 ## nobody nearer than this is taken away
 const COME_IN := 14.0 ## nobody comes in nearer than this
 const UNSEEN := 3.0 ## seconds out of view before anyone goes
 const CIRCLE_NEAR := 62.0 ## circles this near keep their three
-const IN_CIRCLES := 0.5 ## of those near, at most
-const STROLL_NEAR := 0.55 ## of the walks that stay near the player
+const IN_CIRCLES := 0.36 ## of those near, at most
+const STROLL_NEAR := 0.8 ## of the walks that stay near the player
+const TO_VIEW := 0.85 ## of those, how many lead to where the player can see
+const COUNTED_TO_VIEW := 0.3 ## the same for people who matter to a hunt: jobs were balanced with few in sight
+const HEART := 28.0 ## streets this near the full part count more
+const HEART_SHARE := 4.0
+const WIDE := 4.0 ## walks into view lead to streets at least this wide
+const LOOKS := 3 ## street corners looked at a tick
+const VIEW_FROM := 6.0
+const VIEW_TO := 42.0
 
 signal moved(n: Npc, from: Vector3, to: Vector3) ## anyone who didn't walk there
 
@@ -23,7 +31,11 @@ var wanted := 0
 var heading := Vector3.ZERO
 var _slow_in := 0.0
 var _edges := PackedInt32Array() ## streets near the player
-var _sums := PackedFloat32Array() ## running total of their lengths
+var _sums := PackedFloat32Array() ## running total of the room on them
+var _corners := PackedInt32Array() ## ends of those streets
+var _corner_i := 0
+var _shown: Dictionary = {} ## corner -> when it was last in view
+var _in_view := PackedInt32Array()
 var _circles: Array[CrowdSpot] = [] ## near, and short of people
 var _seated := 0
 var _places: Array[CrowdSpot] = [] ## other free spots near
@@ -71,6 +83,7 @@ func step(dt: float) -> void:
 	if _slow_in <= 0.0:
 		_slow_in = 0.5
 		_survey()
+	_look_about()
 	if near_count >= wanted:
 		return
 	var s := _pick_spot()
@@ -86,6 +99,9 @@ func step(dt: float) -> void:
 		_join(n, s)
 	else:
 		n.place(at)
+		var to := _corner_in_view(n)
+		if to >= 0 and n.rng.randf() < (TO_VIEW if n.extra else COUNTED_TO_VIEW): ## round the corner and into the picture
+			n.stroll_to(to)
 	n.lod = Npc.Lod.NEAR if n.distance_to_player() < Crowd.NEAR else Npc.Lod.MID
 	n.shown_at = -99.0
 	near_count += 1
@@ -105,10 +121,11 @@ func _survey() -> void:
 		var t := n as Townsfolk
 		if t == null:
 			continue
-		folk += 1
-		t.busy = false
-		if t.position.distance_to(here) < NEAR:
-			close.append(t)
+		t.busy = t.extra
+		if not t.extra:
+			folk += 1
+			if t.position.distance_to(here) < NEAR:
+				close.append(t)
 		if t.scripted != null:
 			continue
 		pool += 1
@@ -130,6 +147,7 @@ func _survey() -> void:
 			_circles.append(s)
 	_edges.clear()
 	_sums.clear()
+	var ends := {}
 	var g := crowd.graph
 	var mid := centre()
 	var total := 0.0
@@ -139,9 +157,48 @@ func _survey() -> void:
 		var p := g.pos[g.edge_a[e]].lerp(g.pos[g.edge_b[e]], 0.5)
 		if p.distance_to(here) > NEAR or p.distance_to(mid) > NEAR:
 			continue
-		total += g.pos[g.edge_a[e]].distance_to(g.pos[g.edge_b[e]])
+		## streets fill up and back lanes stay quiet: a coat has to change colour somewhere
+		total += g.pos[g.edge_a[e]].distance_to(g.pos[g.edge_b[e]]) * clampf(pow(g.width[e] / 4.0, 2.0), 0.15, 2.5) \
+				* (HEART_SHARE if p.distance_to(mid) < HEART else 1.0)
 		_edges.append(e)
 		_sums.append(total)
+		if g.width[e] >= WIDE:
+			ends[g.edge_a[e]] = true
+			ends[g.edge_b[e]] = true
+	_corners = PackedInt32Array(ends.keys())
+	_in_view.clear()
+	for i: int in _shown.keys():
+		if crowd.now - float(_shown[i]) > 2.0:
+			_shown.erase(i)
+		else:
+			_in_view.append(i)
+
+
+## A few corners a tick: which of them can the player see?
+func _look_about() -> void:
+	for k in mini(LOOKS, _corners.size()):
+		_corner_i = (_corner_i + 1) % _corners.size()
+		var i := _corners[_corner_i]
+		var d := crowd.graph.pos[i].distance_to(crowd.player_pos)
+		if d > VIEW_FROM and d < VIEW_TO and crowd.in_view(crowd.graph.pos[i]):
+			_shown[i] = crowd.now
+
+
+## One of those, for somebody of this quarter; -1 when there is none.
+func _corner_in_view(n: Npc) -> int:
+	for attempt in mini(5, _in_view.size()):
+		var i := _in_view[n.rng.randi_range(0, _in_view.size() - 1)]
+		if crowd.graph.pos[i].distance_to(n.position) > 5.0 and crowd.spawner.quarter_of(crowd.graph.pos[i]) == n.quarter:
+			return i
+	return -1
+
+
+## Has the player this place before them, roughly?
+func on_show(p: Vector3) -> bool:
+	for i in _in_view:
+		if crowd.graph.pos[i].distance_squared_to(p) < 64.0:
+			return true
+	return false
 
 
 ## A circle that has begun is finished first, then a new one or a stall.
@@ -252,6 +309,10 @@ func _free_slot(s: CrowdSpot) -> int:
 func stroll_near(n: Npc) -> int:
 	if not active() or _edges.is_empty() or n.distance_to_player() > NEAR or n.rng.randf() > STROLL_NEAR:
 		return -1
+	if n.rng.randf() < (TO_VIEW if n.extra else COUNTED_TO_VIEW):
+		var seen := _corner_in_view(n)
+		if seen >= 0:
+			return seen
 	for attempt in 4:
 		var e := _edges[n.rng.randi_range(0, _edges.size() - 1)]
 		var i := crowd.graph.edge_a[e]

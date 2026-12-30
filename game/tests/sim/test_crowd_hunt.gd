@@ -244,3 +244,36 @@ func test_script_and_routine() -> void:
 	await r.run(35.0)
 	check(j.position.distance_to(Vector3(25, 0, 0)) < 0.6, "afternoon place")
 	Events.subtitle.disconnect(on)
+
+
+class Lamps extends Node3D:
+	var at := 1.0
+	func light_at(_p: Vector3) -> float:
+		return at
+
+
+## At night a dark lane hides a coat that a lantern gives away; by day, in rain
+## and at dusk nothing changes.
+func test_the_dark_hides_and_a_lantern_tells() -> void:
+	var r := CrowdRig.make(self)
+	r.street(60)
+	await r.ready_up()
+	var lamps := Lamps.new()
+	r.add_child(lamps)
+	var before := Game.city
+	Game.city = lamps
+	var w := r.warden(Vector3(20, 0, 0), Vector3.ZERO, true)
+	r.player.position = Vector3(4, 0, 0)
+	r.player.coat.set_dry(Dye.BLUE)
+	var seen := {}
+	for light: float in [1.0, 0.64, 0.5, 0.1]:
+		lamps.at = light
+		w.sees = false
+		await r.run(0.4)
+		w.yaw = PI / 2
+		seen[light] = r.crowd.sight.can_see(w, r.player.position) > 0
+	Game.city = before
+	eq(seen, {1.0: true, 0.64: true, 0.5: true, 0.1: false}, "sixteen metres off")
+	lamps.at = 0.1
+	r.player.position = Vector3(18.4, 0, 0)
+	check(r.crowd.sight.can_see(w, r.player.position) > 0, "an arm's length off is seen even in the dark")
