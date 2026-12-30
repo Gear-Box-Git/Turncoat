@@ -1,0 +1,65 @@
+extends SceneTree
+## Headless test runner.
+##   godot --headless --path game -s res://tests/run.gd -- [filter] [--shard=i/n]
+## Finds tests/unit and tests/sim `test_*.gd`; each is a Node with test_* methods.
+## A method may be async. Failures are recorded through check()/eq() on TestCase.
+
+func _initialize() -> void:
+	_main.call_deferred()
+
+
+func _main() -> void:
+	await process_frame
+	var filter := ""
+	var shard := [0, 1]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shard="):
+			var s := a.trim_prefix("--shard=").split("/")
+			shard = [int(s[0]), int(s[1])]
+		else:
+			filter = a
+	var jobs := []
+	for dir: String in ["res://tests/unit", "res://tests/sim"]:
+		if not DirAccess.dir_exists_absolute(dir):
+			continue
+		for f in DirAccess.get_files_at(dir):
+			if f.begins_with("test_") and f.ends_with(".gd"):
+				jobs.append(dir + "/" + f)
+	jobs.sort()
+	var passed := 0
+	var failed := 0
+	var idx := -1
+	for path: String in jobs:
+		var script: GDScript = load(path)
+		if script == null or not script.can_instantiate():
+			printerr("FAIL load ", path)
+			failed += 1
+			continue
+		for m in script.get_script_method_list():
+			var n: String = m.name
+			if not n.begins_with("test_"):
+				continue
+			if filter != "" and not (path + "::" + n).contains(filter):
+				continue
+			idx += 1
+			if idx % int(shard[1]) != int(shard[0]):
+				continue
+			var t: TestCase = script.new()
+			root.add_child(t)
+			var t0 := Time.get_ticks_msec()
+			await t.call(n)
+			var ms := Time.get_ticks_msec() - t0
+			if t.failures.is_empty() and t.checks > 0:
+				passed += 1
+				print("ok   ", path.get_file(), "::", n, " (", ms, " ms)")
+			else:
+				failed += 1
+				print("FAIL ", path.get_file(), "::", n, " (", ms, " ms)")
+				for x in t.failures:
+					print("     ", x)
+				if t.checks == 0:
+					print("     no checks ran")
+			t.queue_free()
+			await process_frame
+	print("\n", passed, " passed, ", failed, " failed")
+	quit(1 if failed > 0 or passed == 0 else 0)

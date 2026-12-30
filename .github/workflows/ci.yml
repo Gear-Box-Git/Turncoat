@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GODOT: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}
+      - name: Get Godot
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          if [ ! -x godot ]; then
+            curl -sSfLO https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v${GODOT}_linux.x86_64.zip
+            unzip -q *.zip && mv Godot_v${GODOT}_linux.x86_64 godot && rm *.zip
+          fi
+          echo "$HOME/godot" >> "$GITHUB_PATH"
+      - name: Import
+        run: godot --headless --path game --import
+      - name: Test
+        run: godot --headless --path game -s res://tests/run.gd
