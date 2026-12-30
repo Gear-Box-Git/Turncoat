@@ -30,11 +30,12 @@ var sight_range := 18.0
 var sight_cos := 0.42 ## half angle 65 degrees
 var sees := false ## the player, at the last check
 var seen_at := -99.0
+var extra := false ## fills the street, over the number the job was balanced for: carries no rumour, raises no suspicion
 var busy := false ## minds their own affairs: notices only what is close
 var shown_at := -99.0 ## when the player could last have seen this person
 var attention: float: ## 0..1, how hard this person is staring; the HUD draws it
 	get:
-		if not sees or crowd == null:
+		if not sees or extra or crowd == null:
 			return 0.0
 		if crowd.is_hunted_by(self):
 			return 1.0
