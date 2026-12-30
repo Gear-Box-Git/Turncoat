@@ -13,3 +13,4 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - The laundry hub, menus, HUD, settings and three save slots with backups.
 - Original score, sound and voices.
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
+- Coats and skirts lie over the legs, hands and feet hold on to what they climb, and dye wicks up from the hem.
