@@ -72,11 +72,14 @@ jobs:
               only=linux
             fi
           fi
-          # The Intel Mac gets no --window: the engine aborts there on opening one.
+          # The Macs get no --window, because of GitHub's virtual graphics cards.
+          # Intel: the engine aborts on opening one. Apple silicon: the card is
+          # Apple5, limited to 16 samplers a shader, so the game's shaders do not
+          # compile. Real M-series Macs are Apple7 and up, without that limit.
           if [ "$only" = linux ]; then
             echo "machines=[$linux]" >> "$GITHUB_OUTPUT"
           else
-            echo "machines=[$linux,{\"os\":\"windows-2025\",\"args\":\"--window\"},{\"os\":\"macos-15\",\"args\":\"--window\"},{\"os\":\"macos-15-intel\"}]" >> "$GITHUB_OUTPUT"
+            echo "machines=[$linux,{\"os\":\"windows-2025\",\"args\":\"--window\"},{\"os\":\"macos-15\"},{\"os\":\"macos-15-intel\"}]" >> "$GITHUB_OUTPUT"
           fi
           echo "only=$only" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
