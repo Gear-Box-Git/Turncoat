@@ -1,7 +1,7 @@
 extends SceneTree
 ## Starts the game as shipped, goes somewhere, and leaves at a given frame.
 ## tools/soak/edges.py runs it many times and looks at how each one ended.
-##   ... -s res://tests/soak/quitter.gd -- <title|hub|play|yard|results|pause> <frames>
+##   ... -s res://tests/soak/quitter.gd -- <title|hub|play|yard|results|pause|busy> <frames>
 
 
 func _initialize() -> void:
@@ -33,6 +33,9 @@ func _go() -> void:
 			current_scene.runner.enter(99)
 	for i in int(args[1]):
 		await process_frame
+	if args[0] == "busy": # as a graphics card's driver is when it meets new materials
+		for i in 6:
+			WorkerThreadPool.add_task(OS.delay_msec.bind(60), false)
 	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	print("LEAVING")
 	quit()

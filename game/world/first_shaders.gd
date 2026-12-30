@@ -12,8 +12,9 @@ const FOLDERS: Array[String] = ["res://world/shaders", "res://player/shaders", "
 static var kept: Array[Shader] = [] ## what has been shown stays loaded
 
 
-## Resolves when all have been drawn: one frame for each, about half a second.
-static func show(host: Node) -> void:
+## Resolves when all have been drawn, one frame for each: half a second, or many seconds
+## on the very first start, while they are compiled. `told` hears how far it is, 0..1.
+static func show(host: Node, told := Callable()) -> void:
 	if not kept.is_empty() or DisplayServer.get_name() == "headless":
 		return
 	var view := SubViewport.new()
@@ -28,7 +29,11 @@ static func show(host: Node) -> void:
 	sun.shadow_enabled = true
 	sun.rotation_degrees = Vector3(-40, 20, 0)
 	view.add_child(sun)
-	for path in paths():
+	var all := paths()
+	for i in all.size():
+		var path := all[i]
+		if told.is_valid():
+			told.call(float(i) / all.size())
 		var shader: Shader = load(path)
 		if shader == null or shader.get_mode() != Shader.MODE_SPATIAL:
 			continue

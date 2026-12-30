@@ -2,7 +2,7 @@ extends Node
 ## Autoload "Audio": music, effects, voices and ambience. It listens to Events and needs nobody
 ## else: with no game running it still answers play_ui(), music() and stinger().
 
-const BUSES: Array[StringName] = [&"Music", &"Sfx", &"Voice", &"Ambience", &"Reverb"]
+const BUSES: Array[StringName] = [&"Music", &"Sfx", &"Voice", &"Ambience", &"Reverb", &"Speech"] ## Speech last: the mixer goes from the last to the first
 ## settings key: buses it moves
 const VOLUMES := {"vol_master": [&"Master"], "vol_music": [&"Music"], "vol_sfx": [&"Sfx", &"Ambience"], "vol_voice": [&"Voice"]}
 ## size, damping, wet for each place
@@ -12,6 +12,10 @@ const UI_NAMES := {"accept": "confirm", "ok": "confirm", "select": "confirm", "n
 	"focus": "move", "hover": "move", "open": "page", "close": "back", "dip": "soak", "done": "stamp", "finish": "stamp", "splash": "splash"}
 ## scene: [track, place, how loud the vats simmer]. A job sets its own.
 const SCENES := {"res://ui/title.tscn": ["title", "none", 0.0], "res://hub/laundry.tscn": ["hub", "attic", 0.45]}
+const SPEECH_DB := 5.0
+## bus: how hard it gives way while a line that matters is spoken, as the ratio of a compressor
+## that listens to Speech
+const YIELDS := {&"Music": 1.7, &"Ambience": 1.7, &"Sfx": 1.35, &"Reverb": 1.5}
 const QUICK := 8000 ## microseconds: frames shorter than this can overtake the mixer
 const LAST_MIX := 500 ## milliseconds to wait for the mixer when the game ends
 ## mission_event ids that make a sound. Others are ignored.
@@ -25,6 +29,8 @@ var cast := VoiceCast.new()
 var coat := CoatCues.new()
 var jobs := JobCues.new()
 var crowd := CrowdCues.new()
+var life := LifeCues.new()
+var run := RunCues.new()
 var trail: Array[String] = [] ## last few cues, for tests and the debug overlay
 var _area: Area3D
 var _said := {"text": "", "at": -9.0}
@@ -54,6 +60,11 @@ func _ready() -> void:
 	coat.pool = pool
 	jobs.pool = pool
 	crowd.pool = pool
+	life.pool = pool
+	run.pool = pool
+	run.box = box
+	run.tripped.connect(box.trip)
+	jobs.reads.connect(crowd.hush)
 	get_tree().process_frame.connect(wait_for_mixer)
 	get_tree().node_added.connect(_on_node_added)
 	_make_reverb_area()
@@ -61,6 +72,7 @@ func _ready() -> void:
 	_game = get_node_or_null(^"/root/Game")
 	if _settings:
 		_settings.connect(&"changed", _on_setting)
+	_run_notes()
 	_apply_volumes()
 	var ev := get_node_or_null(^"/root/Events")
 	if ev:
@@ -188,6 +200,7 @@ func _process(dt: float) -> void:
 		jobs.advance(dt, _player)
 		crowd.advance(dt, ear, box.alarm)
 		_water(ear)
+		life.advance(dt, ear, air.raining, air.wind, _still_picture())
 	var i := AudioServer.get_bus_index(&"Music")
 	var goal := _volume("vol_music") + (-7.0 if _paused else 0.0)
 	AudioServer.set_bus_volume_db(i, move_toward(AudioServer.get_bus_volume_db(i), goal, dt * 30.0))
@@ -222,6 +235,7 @@ func _on_node_added(n: Node) -> void:
 			crowd.bucket.call_deferred(n)
 		&"City":
 			_city = n
+			life.enter(n.get("layouts"))
 			_fountains.clear()
 			for l: Dictionary in n.get("layouts"):
 				for p: Dictionary in l.get("props", []):
@@ -250,6 +264,7 @@ func _follow_player(dt: float) -> void:
 	if now != _player:
 		_player = now
 		_state = &""
+		run.follow(_player)
 		if _player and _player.has_signal(&"jumped") and not _player.is_connected(&"jumped", _on_jumped):
 			_player.connect(&"jumped", _on_jumped)
 	if _game:
@@ -262,6 +277,7 @@ func _follow_player(dt: float) -> void:
 		for id in ["air", "coat", "slide"]:
 			pool.loop(id, "air_loop", 0.0)
 		return
+	run.advance(dt, _speed)
 	var v := Vector3.ZERO
 	if _player.get("velocity") is Vector3:
 		v = _player.get("velocity")
@@ -281,9 +297,12 @@ func _follow_player(dt: float) -> void:
 
 # --- Events ----------------------------------------------------------------
 
-func _on_coat_changed(_from: int, to: int, mixed: bool, pos: Vector3) -> void:
+func _on_coat_changed(from: int, to: int, mixed: bool, pos: Vector3) -> void:
+	if from == to: # a job showing the coat it starts with
+		return
 	if to == Dye.NONE:
-		play("splash", pos, -4.0)
+		if not crowd.just_soaked():
+			play("splash", pos, -4.0)
 		return
 	play("soak", pos)
 	if _ready_again("change", 0.8):
@@ -305,31 +324,34 @@ func _on_suspicion_changed(from: int, to: int) -> void:
 	box.alarm = to
 	if to == 3:
 		stinger("washed")
-	elif to == 2 and from < 2:
+	elif to == 2 and from < 2 and _ready_again("wanted", 4.0): # seen, lost and seen again is one fright
 		stinger("wanted")
 	elif to == 1 and from == 0 and _ready_again("noticed", 15.0):
 		stinger("noticed", -2.0)
-	elif to == 0 and from >= 2:
+	elif to == 0 and from >= 2 and _ready_again("hunt_lost", 4.0):
 		stinger("hunt_lost", -1.0)
 
 
 func _on_rumour_heard(npc: Node3D, _dye: int) -> void:
 	if _ready_again("rumour", 0.45):
-		cast.say(npc, "have you heard", "whisper")
+		cast.say(npc, "have you heard", "whisper", true)
 
 
 func _on_bark(npc: Node3D, text: String, kind: String) -> void:
 	_said = {"text": text, "at": _clock}
 	_note("bark:" + kind)
-	cast.say(npc, text, kind)
+	cast.say(npc, text, kind, kind != "talk" or box.alarm > 0 or box.notice > 0.15 or VoiceCast.of_node(npc) == "warden")
 
 
-func _on_subtitle(speaker: String, text: String, _seconds: float) -> void:
+func _on_subtitle(speaker: String, text: String, seconds: float) -> void:
 	# barks are subtitled too; one voice is enough
 	if speaker != "" and not (_said.text == text and _clock - float(_said.at) < 1.0):
 		_note("subtitle:" + VoiceCast.of_name(speaker))
 		cast.narrate(speaker, text)
-		box.duck(-4.0, 2.5)
+		if JobCues.aloud(text):
+			crowd.hush(seconds)
+		elif VoiceCast.of_name(speaker) == "mordant":
+			crowd.stir()
 
 
 func _on_player_caught() -> void:
@@ -353,6 +375,7 @@ func _on_player_state(state: StringName) -> void:
 	_state = state
 	if state == was:
 		return
+	run.state(state, _speed)
 	match state:
 		&"roll": play("roll", _here())
 		&"vault": play("vault", _here())
@@ -371,6 +394,7 @@ func _on_player_state(state: StringName) -> void:
 
 
 func _on_jumped(kind: StringName) -> void:
+	run.jumped(kind)
 	if kind == &"awning":
 		play("awning_boing", _here())
 		return
@@ -380,6 +404,7 @@ func _on_jumped(kind: StringName) -> void:
 
 
 func _on_player_landed(speed: float, surface: StringName) -> void:
+	run.landed(speed)
 	if speed < 2.5:
 		return
 	play("land_" + _surface(surface), _here(), lerpf(-12.0, 1.0, clampf(speed / 14.0, 0.0, 1.0)))
@@ -388,17 +413,19 @@ func _on_player_landed(speed: float, surface: StringName) -> void:
 
 
 func _on_footstep(pos: Vector3, surface: StringName, loud: float) -> void:
-	var run := loud > 0.4
-	pool.at("step_%s_%s" % [_surface(surface), "run" if run else "walk"], pos, lerpf(-7.0, 0.0, clampf(loud, 0.0, 1.0)))
+	var fast := loud > 0.4
+	pool.at("step_%s_%s" % [_surface(surface), "run" if fast else "walk"], pos, lerpf(-7.0, 0.0, clampf(loud, 0.0, 1.0)) + 2.0 * run.flow() * float(fast))
 	if air.raining and air.place == "city" and surface != &"water":
 		pool.at("step_water_walk", pos, -9.0)
-	if surface == &"tile" and run and pool.rng.randf() < 0.03:
+	if surface == &"tile" and fast and pool.rng.randf() < 0.03:
 		pool.at("tile_clatter", pos, -10.0)
 
 
 func _on_cloth_touched(cloth: Node3D, wet: bool) -> void:
 	var id := cloth.get_instance_id() if is_instance_valid(cloth) else 0
 	if _ready_again("cloth%d" % id, 0.35):
+		if _speed > 3.0:
+			run.link()
 		play("wet_slap" if wet else "dry_flap", _place_of(cloth))
 
 
@@ -441,7 +468,7 @@ func _on_mission_event(id: StringName, data: Dictionary) -> void:
 		if data.has("quarter"):
 			finale_join(int(data.quarter))
 			if box.mode == "finale":
-				crowd.cheer(_here())
+				crowd.cheer(_here(), box.joined.size())
 
 
 ## A hint may be sent again and again to keep it up; it is announced once.
@@ -473,7 +500,7 @@ func _make_buses() -> void:
 		if AudioServer.get_bus_index(b) < 0:
 			AudioServer.add_bus()
 			AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
-			AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Master")
+			AudioServer.set_bus_send(AudioServer.bus_count - 1, &"Voice" if b == &"Speech" else &"Master")
 	var m := AudioServer.get_bus_index(&"Music")
 	if AudioServer.get_bus_effect_count(m) == 0:
 		var low := AudioEffectLowPassFilter.new()
@@ -482,13 +509,25 @@ func _make_buses() -> void:
 		var keep := AudioEffectHardLimiter.new()
 		keep.ceiling_db = -1.5
 		AudioServer.add_bus_effect(m, keep)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Speech"), SPEECH_DB)
+	for b: StringName in YIELDS:
+		var bus := AudioServer.get_bus_index(b)
+		if range(AudioServer.get_bus_effect_count(bus)).any(func(i: int) -> bool: return AudioServer.get_bus_effect(bus, i) is AudioEffectCompressor):
+			continue
+		var c := AudioEffectCompressor.new()
+		c.sidechain = &"Speech"
+		c.threshold = -28.0
+		c.ratio = YIELDS[b]
+		c.attack_us = 2000.0
+		c.release_ms = 350.0
+		AudioServer.add_bus_effect(bus, c)
 	var r := AudioServer.get_bus_index(&"Reverb")
-	if AudioServer.get_bus_effect_count(r) == 0:
+	if not AudioServer.get_bus_effect(r, 0) is AudioEffectReverb:
 		var rev := AudioEffectReverb.new()
 		rev.dry = 0.0
 		rev.hipass = 0.12
 		rev.predelay_msec = 25.0
-		AudioServer.add_bus_effect(r, rev)
+		AudioServer.add_bus_effect(r, rev, 0)
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var top := AudioEffectHardLimiter.new()
 		top.ceiling_db = -0.8
@@ -525,6 +564,12 @@ func _room(place: String) -> void:
 func _on_setting(key: String) -> void:
 	if VOLUMES.has(key):
 		_apply_volumes()
+	elif key == "run_notes":
+		_run_notes()
+
+
+func _run_notes() -> void:
+	run.on = _settings == null or _settings.call("get_v", "run_notes") != false
 
 
 func _apply_volumes() -> void:
@@ -539,6 +584,12 @@ func _volume(key: String) -> float:
 	var v: Variant = _settings.call("get_v", key) if _settings else null
 	var x := float(v) if v != null else 0.9
 	return linear_to_db(maxf(x * x, 0.0001)) if x < 0.999 else 0.0
+
+
+## Reduced motion: loads and nets hang still.
+func _still_picture() -> bool:
+	var v: Variant = _settings.call("get_v", "shake") if _settings else null
+	return v != null and float(v) < 0.05
 
 
 func _surface(s: StringName) -> String:

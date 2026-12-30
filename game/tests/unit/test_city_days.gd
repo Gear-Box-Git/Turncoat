@@ -124,6 +124,12 @@ func test_every_climb_can_be_climbed() -> void:
 func test_every_wall_tale_has_room() -> void:
 	for day in 3:
 		WallTales.lost.clear()
+		WallTales.drawn.clear()
 		var city := City.build({"index": day, "wash": [Dye.RED], "weather": "clear", "backdrop": false})
 		eq(WallTales.lost, [] as Array[String], "day %d: no room" % day)
+		var seen := {}
+		for wall: String in WallTales.drawn:
+			var set_of: String = WallTales.drawn[wall]
+			check(not seen.has(set_of), "day %d: %s and %s share their drawings: %s" % [day, wall, seen.get(set_of, ""), set_of])
+			seen[set_of] = wall
 		city.free()

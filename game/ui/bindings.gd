@@ -24,10 +24,10 @@ const LIST := [
 	["tool_flask", "Dye flask", "key:49", "joy:11", "Doing"],
 	["tool_hook", "Line hook", "key:50", "joy:13", "Doing"],
 	["tool_wax", "Rain wax", "key:51", "joy:14", "Doing"],
-	["look_up", "Look up", "", "axis:3:-", "Looking"],
-	["look_down", "Look down", "", "axis:3:+", "Looking"],
-	["look_left", "Look left", "", "axis:2:-", "Looking"],
-	["look_right", "Look right", "", "axis:2:+", "Looking"],
+	["look_up", "Look up", "key:4194320", "axis:3:-", "Looking"],
+	["look_down", "Look down", "key:4194322", "axis:3:+", "Looking"],
+	["look_left", "Look left", "key:4194319", "axis:2:-", "Looking"],
+	["look_right", "Look right", "key:4194321", "axis:2:+", "Looking"],
 	["pause", "Pause", "key:4194305", "joy:6", "Looking"],
 ]
 ## Pairs that never apply at the same moment, so they may share a button.

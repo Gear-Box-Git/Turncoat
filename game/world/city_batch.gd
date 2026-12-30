@@ -95,6 +95,11 @@ func build(parent: Node3D) -> void:
 		if mesh == null:
 			continue
 		var buf: PackedFloat32Array = (_lists[key] as Rows).f
+		if CityKit.rule(n).has("alone"):
+			_build_alone(parent, n, mesh, buf)
+			if CityKit.rule(n).shadow:
+				_shade(shades, Vector2i((Vector2(key.x, key.y) * chunk / SHADE_CHUNK).floor()), mesh, buf)
+			continue
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
@@ -138,6 +143,28 @@ func build(parent: Node3D) -> void:
 		mi.material_override = _shade_mat(c.z == 1)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		mi.visibility_range_end = 110.0
+		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		parent.add_child(mi)
+
+
+## Pieces with a heavy near version swap by their own distance, not their chunk's.
+static func _build_alone(parent: Node3D, n: StringName, mesh: Mesh, buf: PackedFloat32Array) -> void:
+	var r := CityKit.rule(n)
+	for i in buf.size() / 16:
+		var row := buf.slice(i * 16, i * 16 + 16)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = mesh
+		mm.instance_count = 1
+		mm.buffer = row
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "%s_%d_%d" % [n, roundi(row[3] * 10.0), roundi(row[11] * 10.0)]
+		mi.multimesh = mm
+		mi.custom_aabb = AABB(Vector3(row[3], row[7] + 0.6, row[11]), Vector3.ZERO).grow(1.5) # the same for both, so they swap together
+		mi.visibility_range_begin = r.get("begin", 0.0)
+		mi.visibility_range_end = r.end
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		parent.add_child(mi)
 

@@ -94,7 +94,7 @@ static func _overhead(k: LayoutKit) -> void:
 	k.beam("r6", "r24", -26.0, {"y": 9.95})
 	k.beam("r22", "r26", 72.0, {"y": 10.4})
 	k.beam("r11", "campanile", 25.0, {"y": 10.4, "over": 0.3})
-	for e: Array in [["r2", W, 7.4, 6.6], ["r10", E, 13.4, 6.6], ["r12", E, 28.0, 9.8], ["r4", W, 21.0, 3.6], ["r5", W, 45.0, 6.6], ["r6", N, -28.0, 6.5], ["r23", W, 63.0, 3.6],
+	for e: Array in [["r2", W, 7.4, 6.6], ["r10", E, 13.4, 6.6], ["r12", E, 28.0, 9.8], ["r4", W, 21.0, 3.6], ["r4", W, 20.3, 6.4], ["r4", W, 21.2, 9.3], ["r5", W, 45.0, 6.6], ["r6", N, -28.0, 6.5], ["r23", W, 63.0, 3.6], ["r23", W, 64.0, 6.5], ["r23", W, 62.8, 9.7],
 			["r17", E, 55.4, 9.8], ["r25", N, -8.6, 6.5], ["r14", O, -76.0, 6.5], ["r22", W, 70.0, 6.5], ["r3", E, 27.0, 6.5], ["r1", E, 6.0, 6.5]]:
 		k.stub(e[0], e[1], e[2], e[3])
 
@@ -250,10 +250,10 @@ static func _landmarks(k: LayoutKit) -> void:
 		var d := {"kind": "landmark", "building": e[0], "make": e[1]}
 		d.merge(e[2])
 		k.d.interiors.append(d)
-	for e: Array in [["r3", E, 26.8, "blocked"], ["r2", O, -41.0, "mended"], ["r6", E, 37.5, "pegs", Dye.RED], ["r7", W, 34.9, "chalk"], ["r5", E, 38.5, "shrine", Dye.RED],
+	for e: Array in [["r3", E, 26.8, "blocked"], ["r2", O, -41.0, "mended"], ["r6", E, 37.5, "pegs"], ["r7", W, 34.9, "chalk"], ["r5", E, 38.5, "shrine", Dye.RED],
 			["r11", N, -87.1, "pegs"], ["r13", N, -83.9, "chalk"], ["r15", W, 41.9, "mended"], ["r17", N, -55.7, "shrine", Dye.YELLOW], ["r22", O, -59.2, "blocked"],
-			["r21", W, 81.7, "chalk"], ["r20", E, 86.7, "mended"], ["r23", E, 58.1, "heights"], ["r25", N, -8.2, "heights"], ["r25", W, 55.7, "pegs", Dye.BLUE],
-			["r27", E, 69.9, "chalk"], ["r27", W, 76.1, "blocked"], ["r29", E, 87.8, "chalk"], ["r30", E, 88.2, "mended"], ["r31", N, -11.9, "pegs", Dye.RED],
+			["r21", W, 81.7, "chalk"], ["r20", E, 86.7, "mended"], ["r23", E, 58.1, "heights"], ["r25", N, -8.2, "heights"], ["r25", W, 55.7, "pegs"],
+			["r27", E, 69.9, "chalk"], ["r27", W, 76.1, "blocked"], ["r29", E, 87.8, "chalk"], ["r30", E, 88.2, "mended"], ["r31", N, -11.9, "pegs"],
 			["r12", E, 24.0, "dye_run", Dye.RED], ["r4", W, 25.0, "dye_run", Dye.RED], ["r24", N, -28.0, "dye_run", Dye.BLUE], ["r26", E, 73.0, "dye_run", Dye.RED]]:
 		k.d.interiors.append({"kind": "landmark", "building": e[0], "make": "tale", "side": e[1], "at": e[2], "tale": e[3], "dye": e[4] if e.size() > 4 else Dye.NONE})
 

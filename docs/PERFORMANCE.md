@@ -104,6 +104,8 @@ Seen with a project of 60 lines and none of our code: six new shaders, each on f
 
 It has not been seen on a real graphics card.
 
+On the very first start this step also compiles all the shaders: 90 seconds with four cores and no graphics card, 40 of them for turning shader text into SPIR-V. Nobody has timed it on a real one. The start page explains the wait after a second. Later starts find everything in the cache.
+
 ## Stutter
 
 Behind the loading cloth, `CityWarmUp` draws the city in every weather, the dome, dye drops, a sheet in motion and a bucket of water, then waits until no more shaders are being made. In a six second software run, 20 were made on the way without it and 2 with it. In neither did a frame have to wait for one, because Godot shows a general shader meanwhile. The report gives both numbers, so a real card can confirm it.

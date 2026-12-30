@@ -33,7 +33,8 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `climbs` | `{kind trellis/net/ladder, pos, side, size, building, green}`; `green` is ivy or vine. The city ties a striped white cloth to each: only these three shapes mean "climb", so never use them for looks, and give each a place to stand at both ends | `climb(id, side, at, kind, w)`; `way_up(low, high, at, kind, w)` lays a beam from a low roof and hangs the climb at its far end |
 | `stalls` | `{kind a/b/c, pos, yaw, dye, awning}` | `stall(kind, x, z, yaw)` |
 | `props` | `{kind, pos, yaw, dye?, scale?, n?, h?, solid?}`; `kind` is any kit piece name, or `pole pier hedge glasshouse ship rowboat crane mast pergola fountain` which also build their own colliders | `prop`, `on_roof` |
-| `life` | `{kind, at}` with `kind` `gull` (a perch; two in five start free), `bee` or `butterfly` (`n`, `wide`), `drip` (`fall`), `smoke` or `hoist`. All of it keeps still when camera shake is off | none |
+| `life` | `{kind, at}` with `kind` `gull` (a perch; two in five start free, unless `sit`), `bee`, `butterfly` or `moth` (by night) (`n`, `wide`), `drip` (`fall`), `smoke` or `hoist`. All of it keeps still when camera shake is off | none |
+| `secrets` | marker ids of places no job points to. Standing there adds `found_<marker>` to `Save.data.heard` (`Secrets`), never in practice or a time trial | none |
 | `grounds` | `{rect, layer}` paving patch, `grass`, `water`, ... | `ground(x0, z0, x1, z1, layer)` |
 | `walls` | `{a, b, h}` free garden wall, top walkable | `wall` |
 | `interiors` | `{kind market_house/jail, building}` or `{kind dome, pos}`; the building needs `hollow` | |
@@ -59,7 +60,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 `{id, pos, size (Vector2 x,z), floors, roof, quarter, dye}` with `roof` `flat`, `gable_x` or `gable_z` (the ridge's direction). Pitch is 1 in 2. Ids are unique over the whole city. Options:
 
-`rot` (keep 0: queries and links assume it), `base` metres raised, `parapet` height (0.55), `tint` wall colour, `paint` woodwork colour, `win` style `a`/`b`/`c`, `shutters`, `wear` 0..1 plaster gone, `glaze` 0..1 dyed tiles, `chimneys`, `deck` flat roof paving (`slate`, `screed`), `carpet` pattern painted on the deck, `no_band` no patterned band, `plain`, `hollow` number of floors that make one empty room, `inner` its wall colour, `open`, `doors` `[{side, at (from the wall's middle), kind a/b, open}]`. `open: true` leaves a real doorway.
+`rot` (keep 0: queries and links assume it), `base` metres raised, `parapet` height (0.55), `tint` wall colour, `paint` woodwork colour, `win` style `a`/`b`/`c`, `shutters`, `wear` 0..1 plaster gone, `glaze` 0..1 dyed tiles, `chimneys`, `deck` flat roof paving (`slate`, `screed`), `carpet` pattern painted on the deck, `bare` stretches of ground floor wall without windows `[[side, from, to], ...]`, `no_band` no patterned band, `plain`, `hollow` number of floors that make one empty room, `inner` its wall colour, `open`, `doors` `[{side, at (from the wall's middle), kind a/b, open}]`. `open: true` leaves a real doorway.
 
 ### Lines and cloth
 
@@ -67,6 +68,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 - `cross(a, b, at, how, cloths)`: between facing walls. `mid` under the eaves, `low` at 3.3 m for a lane, `high` on poles.
 - `roof_line(id, axis, at, cloths)`: across a flat roof, to run through.
+- `stub(id, side, at, y)`: a timber under 4 m must be reachable from the street and lead to something higher. Carry on up the wall with more, about 3 m apart in height and 1 m to the side (`r23` in Red). `test_city_timbers` plays Yellow's and Red's.
 - `swing(a, b, at, w)`: to swing across a street from `a`, the higher roof. The line runs *along* the street, 2.8 m above the edge and up to 3.4 m out, on two spars. Start on a flat roof or an eave, not a gable end.
 
 ## Rules the tests hold you to

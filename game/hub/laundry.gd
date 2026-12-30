@@ -3,6 +3,7 @@ extends Node3D
 ## Home between jobs. A still room with signs on the things you can use; the
 ## camera leans a little towards whichever one is selected.
 
+const HOME := "res://hub/laundry.tscn"
 const PLAY := "res://missions/play.tscn"
 const CAM_AT := Vector3(0.05, 2.0, 5.6)
 const LOOK := Vector3(0.05, 1.62, -2.6)
@@ -27,7 +28,7 @@ func _ready() -> void:
 	Game.suspicion.reset()
 	recall()
 	var over: bool = Game.mode == Game.Mode.STORY and JobBook.is_done(Game.job_id)
-	if over or JobBook.find(Game.job_id).is_empty() or Game.mode == Game.Mode.PRACTICE:
+	if over or not JobBook.is_open(JobBook.index_of(Game.job_id)):
 		Game.job_id = JobBook.next_id()
 		Game.day_index = 0
 	add_child(RoomKit.environment(Color("5b93cf"), Color("e9d9bb"), 0.62))
