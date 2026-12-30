@@ -8,12 +8,15 @@ extends RefCounted
 const WIDTH := {"mended": 1.5, "chalk": 2.1, "pegs": 1.6, "notices": 1.5, "shrine": 0.9, "blocked": 1.7, "heights": 0.6}
 const CHALK := Color(0.93, 0.92, 0.88)
 const TIMBER := Color(0.5, 0.4, 0.32)
+const SALT := 1 ## chosen so that no two chalk walls match; test_city_days checks
 
 static var lost: Array[String] = [] ## those that found no room, for the tests
+static var drawn := {} ## wall -> the chalk drawings on it, for the tests
 
 var m: CityLandmarks
 var f: Transform3D
 var rng := RandomNumberGenerator.new()
+var wall := ""
 
 
 static func hang(e: Dictionary, b: Dictionary, p_m: CityLandmarks) -> void:
@@ -36,6 +39,7 @@ static func hang(e: Dictionary, b: Dictionary, p_m: CityLandmarks) -> void:
 		return
 	t.f = t.f * Transform3D(Basis(), Vector3(x, 0, 0))
 	t.m.shell.aim(t.f.origin)
+	t.wall = "%s %d %.1f" % [b.id, e.side, e.at]
 	t.call(StringName("_" + str(e.tale)), e)
 
 
@@ -177,9 +181,12 @@ const DRAWINGS := {
 ## Three drawings, no two walls with the same three, and a game on the paving below.
 func _chalk(_e: Dictionary) -> void:
 	m.shell.ink(CityShell.PLAIN, CHALK)
+	rng.seed = hash([wall, SALT])
 	var left := DRAWINGS.keys()
+	var picked: Array[String] = []
 	for i in 3:
 		var pick: String = left.pop_at(rng.randi() % left.size())
+		picked.append(pick)
 		var at := Vector2(-0.72 + i * 0.72 + rng.randf_range(-0.04, 0.04), rng.randf_range(0.72, 1.12))
 		var k := Vector2(rng.randf_range(0.78, 1.0), rng.randf_range(0.78, 1.0))
 		if rng.randf() < 0.5 and pick != "noughts":
@@ -188,8 +195,10 @@ func _chalk(_e: Dictionary) -> void:
 			_line(at + Vector2(l[0], l[1]) * k, at + Vector2(l[2], l[3]) * k, 0.024)
 		for l: Array in DRAWINGS[pick][1]:
 			_loop(at + Vector2(l[0], l[1]) * k, Vector2(l[2], l[3]) * k.abs(), 0.024 if l[2] > 0.03 else 0.014)
+	picked.sort()
+	drawn[wall] = " ".join(picked)
 	# the paving: the same strokes, laid flat
-	var wall := f
+	var upright := f
 	f = f * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(rng.randf_range(-0.3, 0.3), 0.005, 0.5))
 	if rng.randf() < 0.35: # a snail to hop round instead
 		var last := Vector2(0.62, -0.75)
@@ -199,7 +208,7 @@ func _chalk(_e: Dictionary) -> void:
 			if i % 3 == 0 and i < 20:
 				_line(q, Vector2(0, -0.75) + Vector2.from_angle(i * 0.42) * (0.62 - (i + 15) * 0.0165), 0.026, 0.02)
 			last = q
-		f = wall
+		f = upright
 		return
 	var y := 0.0
 	var rows: Array = [[1, 1, 2, 1, 2, 1], [1, 2, 1, 2, 1], [1, 1, 1, 2, 1, 2]][rng.randi() % 3]
@@ -209,7 +218,7 @@ func _chalk(_e: Dictionary) -> void:
 			for l: Array in [[x0, y, x0 + 0.46, y], [x0 + 0.46, y, x0 + 0.46, y - 0.42], [x0 + 0.46, y - 0.42, x0, y - 0.42], [x0, y - 0.42, x0, y]]:
 				_line(Vector2(l[0], l[1]), Vector2(l[2], l[3]), 0.03, 0.02)
 		y -= 0.44
-	f = wall
+	f = upright
 
 
 ## A rail by a door that is not there any more: a coat, a hat, one peg free.
