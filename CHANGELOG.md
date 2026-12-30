@@ -18,7 +18,12 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Sounds for the new jobs: lamps put out, a flag run up, a crane that rattles before it moves off, letters fluttering over the roofs, rain heard from a dry doorway and a crowd that shuffles aside.
 - Ivy hangs from some eaves, and weeds have taken root where roof tiles broke.
 
+- One more decision in five jobs: a seal for the notice, a second visit to a crane that has grown wary, ropes to tie in the storm, a place for Oda's ribbons, and somebody to hear the last letter first.
+
 ### Changed
+- In the first job a warden's first grabs slip off the wet coat, and the hunt starts later. On the gentle setting the first two grabs miss in every job.
+- People with a name look the same in every job, and the way their lines describe them.
+- In the Purple Room the goal sign leads through the front door and up the stairs.
 - Errands done within a part of a job stay done when you close the game or go back to the last safe point.
 - Whoever is caught twice in the same place is let out on the side of the goal.
 - The first two jobs have fewer wardens on their first day.

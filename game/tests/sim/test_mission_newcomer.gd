@@ -3,7 +3,7 @@ extends MissionTest
 ## NewcomerBot for what that number means.
 
 const LEAST := 10.0 ## minutes
-const LEAST_AT_FIRST := 9.0 ## the first wash is a short lesson
+const LEAST_AT_FIRST := 8.0 ## the first wash is a short lesson, and nobody loses a minute to being caught any more
 const MOST := 16.5
 const MOST_AT_LAST := 26.0 ## the finale is the longest on purpose
 

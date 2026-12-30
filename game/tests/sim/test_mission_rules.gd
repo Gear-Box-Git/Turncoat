@@ -71,7 +71,7 @@ func test_a_hunt_is_shaken_off_by_changing() -> void:
 	p.runner.enter(p.runner.stage_index("shake"))
 	await seconds(1.0)
 	eq(Game.suspicion.level, Suspicion.Level.CALM, "a head start")
-	await seconds(3.5)
+	await seconds(8.0)
 	check(Game.suspicion.matches(Dye.YELLOW), "yellow is wanted")
 	eq(p.runner.stage().id, "shake", "still at it")
 	p.player.coat.set_dry(Dye.BLUE)
@@ -157,9 +157,9 @@ func test_every_perch_can_be_reached() -> void:
 	await end(p)
 
 
-## The first grabs miss: three in the first job, two in any on gentle, none on sharp.
+## The first grabs miss: three in each part of the first job, two in any job on gentle, none on sharp.
 func test_near_misses() -> void:
-	for e: Array in [["first_wash", 0, 5], ["first_wash", 1, 3], ["first_wash", 2, 0], ["high_wind", 0, 2], ["high_wind", 1, 0]]:
+	for e: Array in [["first_wash", 0, 3], ["first_wash", 1, 3], ["first_wash", 2, 0], ["high_wind", 0, 2], ["high_wind", 1, 0]]:
 		Settings.values["difficulty"] = e[1]
 		var p := await begin(e[0], 0, "")
 		eq(p.crowd.hunt.slips, e[2], "%s at difficulty %d" % [e[0], e[1]])

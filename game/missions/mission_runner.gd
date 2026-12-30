@@ -238,6 +238,8 @@ func enter(i: int, fresh := true) -> void:
 		enter(i + 1, fresh)
 		return
 	nudge.begin()
+	if int(Settings.get_v("difficulty")) < 2: # near misses, afresh for every part of a job that gives them
+		crowd.hunt.slips = maxi(crowd.hunt.slips, int(def.get("slips", 0)))
 	for id: String in things:
 		var t: MissionThing = things[id]
 		if t.data.has("stage"):

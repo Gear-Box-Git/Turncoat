@@ -85,7 +85,7 @@ static func data() -> Dictionary:
 			_page(0, "the flat roof west of the hall", [["Ilo", "The last page is gone. There, over the hall, flapping like a gull."]]),
 			_page(1, "a roof south of the well", [["Ilo", "The last page is gone. Tuesday's wind took it south, past the well."]]),
 			_page(2, "the lookout tower", [["Ilo", "The last page is gone. Pell reads up on the lookout, evenings. Of course he does."]]),
-			{"id": "hand", "type": "gather", "of": ["bill_a", "bill_b", "bill_c", "bill_d"], "need": 2, "title": "The same hand", "text": "Compare the page with the notices pinned up round the market.", "hint": "A notice",
+			{"id": "hand", "type": "gather", "of": ["bill_a", "bill_b", "bill_c", "bill_d"], "need": 3, "title": "The same hand", "text": "Compare the page with the notices pinned up round the market.", "hint": "A notice",
 				"say": [["Ilo", "I know that handwriting. It's on half the walls in the market."]],
 				"nudges": [["Ilo", "Notices go where people queue. Walls, at reading height."]]},
 			{"id": "home", "type": "deliver", "thing": "home", "title": "Home", "text": "Bring the ledger home to Oda, on the roof where you started", "hint": "Oda"},
