@@ -17,3 +17,11 @@ func test_first_wash_first() -> void:
 
 func test_under_glass_first() -> void:
 	await _first("under_glass", 0, "door")
+
+
+func test_hidden_book_first() -> void:
+	await _first("hidden_book", 0, "lane")
+
+
+func test_running_orange_first() -> void:
+	await _first("running_orange", 0, "messenger")
