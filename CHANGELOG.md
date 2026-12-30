@@ -6,6 +6,8 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ### Added
 - Limewash in pink, ochre, pale blue and white, no two neighbours alike, with more bare brick, deeper windows, a chimney on nearly every roof, and tall houses and works chimneys behind the town.
+- Townspeople wear long and short coats, coat-dresses over plain skirts, and waistcoats with shirt sleeves.
+- Thrown water is clear and breaks into drops. Letting go of a line or rolling out of a drop at the right moment shows in how Ilo moves.
 
 ## [0.2.0-alpha.1] - 2026-12-30
 
