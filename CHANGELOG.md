@@ -27,7 +27,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Life in the street: sellers call to passers-by, washing gets folded on doorsteps, wardens shade their eyes, and whoever sees your coat change gasps, then points.
 - Cut sheets that billow down and drape over whoever is below.
 - The Red Dome from inside: sun through its windows, a dark gallery, a lamp in the crown and an eye of sky over the Purple Room table.
-- A benchmark, `--benchmark`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
+- A benchmark, `Turncoat --measure`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
 - Low and Medium quality ask much less of the graphics card and look nearly the same.
 - Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.
 - Dye patterns that read in sun, shade and rain with any kind of colour blindness; "Bold patterns" makes them stronger on cloth and roofs.
