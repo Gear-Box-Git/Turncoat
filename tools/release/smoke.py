@@ -82,16 +82,19 @@ def main():
                 failed.append("the app's signature is broken: " + r.stderr.strip())
         env = home_env(tmp / "home")
 
-        # First as it ships, with nothing beside it.
-        r = subprocess.run([binary(app), "--headless", "--verbose", "--quit-after", "120"], cwd=tmp, env=env, timeout=LIMIT,
-                           stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace")
-        said = (r.stdout + r.stderr).splitlines()
-        bad = [x.strip() for x in said if "ERROR" in x]
-        if r.returncode or bad:
-            # --verbose names what was still held when the game closed.
-            left = [x.strip() for x in said if "still in use:" in x or "Leaked instance:" in x]
-            failed.append(f"as shipped: exit {r.returncode}\n    " + "\n    ".join(bad[:10] + left[:60]))
-        print(f"{'FAIL' if r.returncode or bad else 'ok  '} as shipped", flush=True)
+        # First as it ships, with nothing beside it. It is closed at several
+        # moments, because what is left open depends on when a player quits.
+        for frames in (20, 60, 120, 300):
+            r = subprocess.run([binary(app), "--headless", "--verbose", "--quit-after", str(frames)], cwd=tmp, env=env,
+                               timeout=LIMIT, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8",
+                               errors="replace")
+            said = (r.stdout + r.stderr).splitlines()
+            bad = [x.strip() for x in said if "ERROR" in x]
+            if r.returncode or bad:
+                # --verbose names what was still held when the game closed.
+                left = [x.strip() for x in said if "still in use:" in x or "Leaked instance:" in x]
+                failed.append(f"as shipped, closed after {frames} frames: exit {r.returncode}\n    " + "\n    ".join(bad[:10] + left[:60]))
+            print(f"{'FAIL' if r.returncode or bad else 'ok  '} as shipped, closed after {frames} frames", flush=True)
         shutil.rmtree(tmp / "home")
         env = home_env(tmp / "home")
 
