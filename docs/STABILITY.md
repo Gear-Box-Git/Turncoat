@@ -7,6 +7,7 @@ What long and rough runs have shown, on which commit, and what they leave open. 
 | Commit | Run | Length | Result |
 |---|---|---|---|
 | be047b9, the files of 0.2.0-alpha.1 | Everything, all ten jobs on all three days, headless, seed 11 | 2.00 h of play, 112 rounds | No crash, no freeze, no script error. The memory check failed; the cause was the test, see below. |
+| be047b9 | Everything, drawn with software Vulkan, seed 47 | 2 h on the clock, 24 min of play, 44 rounds, all ten jobs, 17 of the 30 job days | No crash, no freeze. Two script errors in the loading screen, harmless and fixed since. A time limit outside the game stopped it 5 seconds before its end, so it did not get to close by itself; a run of 9 minutes did, cleanly. |
 | 8374a8e | Everything, headless | 2.01 h of play, 108 rounds | No crash. One logged error: a bottle with no mesh in High Wind, fixed since. Which jobs were played was not recorded. |
 | cbe7620 | **First Wash, day 0 only**, headless, seed 31 | 2.01 h of play, 112 rounds | No crash, no error. |
 | c99c4aa | Menus and laundry only, headless | 15 min on the clock, 699 rounds | No error. |
@@ -25,6 +26,8 @@ The alpha run, measured each time the player was back in the laundry:
 | Memory | 240 MB | 332 MB | 342 MB |
 | Nodes | 423 | 424 | 425 |
 | Orphan nodes | 0 | 0 | 0 |
+
+In the drawn run video memory was 343 MB after the first job, 436 MB from the middle and 467 MB at the end, in steps and level between them. The city was drawn in one frame of 20, because there was no graphics card.
 
 Memory rises while each job's props and people are loaded for the first time. After that it rose by 13.8 MB an hour, over the 12 MB the script allows. That came from the test setting the text size to random values between the slider's steps: every new size keeps its letters in memory. With the text size left alone, 40 rounds of changing all other settings stayed between 239 and 241 MB. The script now uses the slider's eleven sizes. Frame times are not given, because other tests ran beside it.
 

@@ -372,7 +372,7 @@ func _set_out(mode: int) -> Play:
 	if hub == null:
 		return null
 	Game.job_id = same_job if same_job != "" else MissionDef.IDS[rng.randi() % MissionDef.IDS.size()]
-	Game.day_index = 0 if same_job != "" else rng.randi() % 3
+	Game.day_index = rng.randi() % 3
 	hub.dye_coat([Dye.NONE, Dye.RED, Dye.YELLOW, Dye.BLUE][rng.randi() % 4])
 	hub.set_out(mode)
 	return await _playing(null)
