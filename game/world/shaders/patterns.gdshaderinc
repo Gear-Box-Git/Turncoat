@@ -38,3 +38,15 @@ float dye_pattern(int id, vec2 p) {
 	}
 	return mix(v, mean, smoothstep(0.25, 0.5, w)) * float(id > 0);
 }
+
+// Colour of the printed figure on a dyed ground, picked so the figure can be made out in sun
+// and shade with any of the three kinds of colour blindness: pale resist, except on yellow,
+// where only something darker shows. boost 0..1 is the "Bold patterns" setting.
+const float FIG_PALE[7] = float[](0.0, 0.38, 0.0, 0.34, 0.4, 0.6, 0.4);
+
+vec3 dye_figure(int id, float boost) {
+	if (id == 2) {
+		return DYE_COL[2] * vec3(0.62, 0.40, 0.6) * (1.0 - 0.45 * boost);
+	}
+	return mix(DYE_COL[id], vec3(0.88, 0.77, 0.57), mix(FIG_PALE[id], 0.92, boost));
+}
