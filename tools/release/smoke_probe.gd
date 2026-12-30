@@ -84,10 +84,13 @@ func _title(limit := 60.0, new_computer := false) -> void:
 	await _frames(30)
 
 
-## Through the pages by keyboard, as a new player would: make the words one
-## step bigger, then down to Next on each page.
+## Through the pages by keyboard, as a new player would: Next is ready to press,
+## so up to the size, make the words one step bigger, then down again on each page.
 func _first_run() -> void:
 	await _frames(10)
+	_want(_focused() == "Next", "the first page does not start on Next")
+	for i in 4: # the size is the top row
+		await _key(KEY_UP)
 	await _key(KEY_RIGHT)
 	_want(_text_scale() != _settings().DEFAULTS.text_scale, "the right arrow did not change the text size")
 	var pages := 0

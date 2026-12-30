@@ -183,6 +183,10 @@ func test_large_text_fits() -> void:
 
 
 func test_laundry_signs_all_reachable_and_apart() -> void:
+	var kept: Dictionary = Save.data.duplicate(true)
+	Save.data.jobs["first_wash"] = {"best": {}, "unseen": false, "routes": [], "done": true}
+	Save.data.mixes = [Dye.GREEN] # somebody who has been at it a while has every sign
+	Save.data.tools = ["flask"]
 	var hub: Laundry = load("res://hub/laundry.tscn").instantiate()
 	add_child(hub)
 	for scale: float in [1.0, 1.6, 2.0]:
@@ -204,6 +208,7 @@ func test_laundry_signs_all_reachable_and_apart() -> void:
 	hub.choose_job(JobBook.all()[1].id)
 	eq(Game.job_id, JobBook.all()[1].id, "job chosen")
 	eq(Game.day_index, 0, "day starts over")
+	Save.data = kept
 
 
 func test_a_knot_of_whispers_is_one_sign() -> void:
