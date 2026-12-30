@@ -39,6 +39,37 @@ func test_pause_opens_on_the_button_and_closes_again() -> void:
 	check(not get_tree().paused, "so does back")
 
 
+func test_another_window_in_front_pauses() -> void:
+	var hud: Hud = load("res://ui/hud.tscn").instantiate()
+	add_child(hud)
+	var p := Player.new()
+	add_child(p)
+	p.set_physics_process(false)
+	Game.player = p
+	p.driver = BotDriver.along([])
+	get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _frames(1)
+	check(not get_tree().paused, "a bot plays on")
+	var h := HumanDriver.new()
+	add_child(h)
+	p.driver = h
+	Loading.begin("Somewhere")
+	get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _frames(1)
+	check(not get_tree().paused, "not while loading")
+	Loading.instance.free()
+	Loading.instance = null
+	get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _frames(1)
+	check(get_tree().paused and is_instance_valid(PauseMenu.instance), "somebody at the controls: the job waits")
+	get_tree().root.propagate_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await _frames(1)
+	await _frames(3)
+	await _action("pause")
+	check(not get_tree().paused, "and goes on")
+	Game.player = null
+
+
 func test_restart_and_give_up_are_announced() -> void:
 	var heard: Array = []
 	var ear := func(id: StringName, _d: Dictionary) -> void:

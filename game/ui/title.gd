@@ -33,6 +33,11 @@ func _ready() -> void:
 	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_child(_cover)
 	page = Page.new()
+	page.leave.connect(func() -> void:
+		if live != null:
+			live.quit() # once the builder is done
+		else:
+			get_tree().quit())
 	l.add_child(page)
 	_go_live()
 
@@ -109,6 +114,8 @@ func _process(dt: float) -> void:
 
 
 class Page extends UiScreen:
+	signal leave ## the game
+
 	var _begin: Button
 
 	func _init() -> void:
@@ -146,7 +153,7 @@ class Page extends UiScreen:
 		list.add_child(UiKit.button("Settings", func() -> void: open_child(SettingsScreen.new())))
 		list.add_child(UiKit.button("Credits", func() -> void: open_child(Credits.new())))
 		if not OS.has_feature("web"):
-			list.add_child(UiKit.button("Leave the game", func() -> void: get_tree().quit()))
+			list.add_child(UiKit.button("Leave the game", leave.emit))
 		_notice.call_deferred()
 
 	func _notice() -> void:
@@ -155,6 +162,8 @@ class Page extends UiScreen:
 			open_child(d, false)
 
 	func _continue() -> void:
+		if Save.overtaken:
+			Save.load_game()
 		var c: Dictionary = Save.data.checkpoint
 		var job := MissionDef.find(str(c.get("job", "")))
 		if not job.is_empty() and c.get("at") is Transform3D: # left in the middle of a job
@@ -179,4 +188,9 @@ class Page extends UiScreen:
 			Game.job_id = ""
 			Game.mode = Game.Mode.STORY
 			Game.day_index = 0
+		else:
+			var d := SaveNotice.dialog(_continue)
+			if d != null:
+				child.open_child(d, false)
+				return
 		_continue()

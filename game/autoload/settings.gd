@@ -5,12 +5,14 @@ extends Node
 ## input map, and which device the player last touched.
 
 signal changed(key: String)
+signal save_failed(reason: String)
 signal device_changed(device: int)
 
 enum Device { KEYBOARD, XBOX, PLAYSTATION }
 
 const PATH := "user://settings.cfg"
 const VERSION := 2
+const MAX_BRACKETS := 1000
 const DEFAULTS := {
 	"difficulty": 1, # 0 gentle, 1 standard, 2 sharp
 	"quality": 2, # 0 low .. 3 ultra
@@ -109,8 +111,10 @@ func save_file() -> bool:
 	c.set_value("meta", "version", VERSION)
 	for k: String in values:
 		c.set_value("settings", k, values[k])
-	return SafeFile.write(path, c.encode_to_text(), func(t: String) -> bool:
-		return ConfigFile.new().parse(t) == OK)
+	if SafeFile.write(path, c.encode_to_text(), func(t: String) -> bool: return _parse(t) != null):
+		return true
+	save_failed.emit("Your settings could not be saved. Check that the disk is not full or locked.")
+	return false
 
 
 func reset_all(keys: Array = []) -> void:
@@ -119,10 +123,15 @@ func reset_all(keys: Array = []) -> void:
 			set_v(k, DEFAULTS[k])
 
 
-## ConfigFile text can hold object constructors, so refuse files that try.
 func _read(p: String) -> ConfigFile:
-	var t := SafeFile.read(p)
-	if t == "" or t.contains("Object(") or t.contains("Resource("):
+	return _parse(SafeFile.read(p))
+
+
+## ConfigFile text can hold object constructors, so refuse files that try. The
+## engine also crashes on brackets nested many thousand deep.
+static func _parse(t: String) -> ConfigFile:
+	if t == "" or t.contains("Object(") or t.contains("Resource(") \
+			or t.count("[") + t.count("{") + t.count("(") > MAX_BRACKETS:
 		return null
 	var c := ConfigFile.new()
 	return c if c.parse(t) == OK and c.has_section("settings") else null

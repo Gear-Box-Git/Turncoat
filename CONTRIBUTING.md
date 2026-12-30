@@ -26,6 +26,17 @@ Read [Architecture](docs/ARCHITECTURE.md) for how the parts fit and [Requirement
 5. Add a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) if a player would notice.
 6. Open a pull request into `main`. It merges once CI passes and it has been reviewed.
 
+## Before a release
+
+These take too long for every change, so CI does not run them:
+
+```
+python3 tools/soak/soak.py ~/godot/godot --hours 2
+python3 tools/soak/edges.py ~/godot/godot
+```
+
+`soak.py` plays random jobs, days and modes for two hours of game time in one process, about 40 minutes on the clock, and fails on a crash, a script error or steady growth. `edges.py` quits at every stage of loading, kills the game while it saves, runs two copies at once, pulls the window about and strains the sound mixer. Run the soak alone: other work on the computer shows up in its frame times.
+
 ## Art, sound and text
 
 Everything must be original or openly licensed. Generated assets come from scripts in `tools/`, so commit the script along with its output. Log every outside source and its licence in [CREDITS.md](CREDITS.md) in the same pull request. Never copy from other games. Never commit passwords, keys or personal details.
@@ -44,7 +55,7 @@ GODOT_BIN=~/godot/godot python3 tools/release/build.py
 python3 tools/release/smoke.py dist
 ```
 
-`build.py` makes all three downloads in `dist/`. `smoke.py` unpacks the one for your computer into an empty folder with an empty home, starts it twice, checks that the save lasts, opens every packed file and lets a bot play the first job to its end. Add `--picture` to check drawing too.
+`build.py` makes all three downloads in `dist/`. `smoke.py` unpacks the one for your computer into an empty folder with an empty home, goes through the first-run pages by keyboard, starts it again, checks that settings and the save last, opens every packed file and lets a bot play the first job to its end. Add `--picture` to check drawing too.
 
 CI does the same on Windows, Linux and both kinds of Mac for every push to `main` and every pull request that touches release files. Pull requests that touch `game/audio`, `game/autoload` or `game/ui` get the Linux part. The builds are kept for a week on the [Release workflow](https://github.com/gear-box-git/turncoat/actions/workflows/release.yml) page.
 

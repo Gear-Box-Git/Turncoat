@@ -14,22 +14,26 @@ static func get_mat(n: StringName) -> ShaderMaterial:
 		return _all[n]
 	var m := ShaderMaterial.new()
 	var file := {&"city": "city", &"kit": "kit", &"tiles": "tiles", &"tiles_far": "tiles", &"foliage": "foliage",
-		&"glass": "glass", &"water": "water", &"cloth": "cloth", &"contact": "contact", &"eye": "eye"}[n] as String
+		&"glass": "glass", &"water": "water", &"water_low": "water_low", &"boat": "kit", &"boat_out": "kit", &"cloth": "cloth", &"contact": "contact", &"eye": "eye",
+		&"life": "life", &"smoke": "smoke"}[n] as String
 	m.shader = load(SH + file + ".gdshader")
 	match n:
-		&"contact", &"eye":
+		&"contact", &"eye", &"life":
 			pass
 		&"foliage":
 			m.set_shader_parameter(&"t_leaf", load(TEX + "foliage.png"))
 			m.set_shader_parameter(&"t_leaf_n", load(TEX + "foliage_normal.png"))
-		&"glass", &"water":
+		&"glass", &"water", &"water_low", &"smoke":
 			m.set_shader_parameter(&"t_noise", load(TEX + "city_noise.png"))
+			m.render_priority = 1 if n == &"smoke" else 0 # smoke is drawn after the water behind it
 		_:
 			m.set_shader_parameter(&"t_albedo", load(TEX + "city_albedo.png"))
 			m.set_shader_parameter(&"t_surface", load(TEX + "city_surface.png"))
 			m.set_shader_parameter(&"t_noise", load(TEX + "city_noise.png"))
 	if n == &"tiles_far":
 		m.set_shader_parameter(&"far_mesh", true)
+	if n == &"boat" or n == &"boat_out": # rowing boats roll more than ships
+		m.set_shader_parameter(&"rock", 0.035 if n == &"boat" else 0.02)
 	for k: String in _env:
 		m.set_shader_parameter(k, _env[k])
 	_all[n] = m
@@ -49,3 +53,8 @@ static func env(key: String) -> float:
 
 static func noise() -> Texture2D:
 	return load(TEX + "city_noise.png")
+
+
+## The water that suits the quality setting.
+static func water() -> ShaderMaterial:
+	return get_mat(&"water" if int(Settings.get_v("quality")) >= 2 else &"water_low")

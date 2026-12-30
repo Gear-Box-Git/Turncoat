@@ -26,6 +26,13 @@ static func data() -> Dictionary:
 	_cloth(k)
 	_street_level(k)
 	_people(k)
+	_gull_nest(k)
+	RoofLife.fill(k, [
+		[["crate", 0.0, 0.0, 8], ["sack", -0.9, 0.15, 30], ["rope_coil", 0.0, 0.0, 0, 0.8]],
+		[["barrel", 0.1, 0.1, 0], ["fish_crate", -0.9, 0.2, 5], ["fish_crate", -0.85, 0.2, 14, 0.22]],
+		[["chair", 0.0, -0.1, 200], ["basket_cloth", -0.75, 0.2, 0], ["pot_herb", 0.25, -0.95, 0]],
+		[["rope_coil", 0.0, 0.0, 0], ["rope_coil", 0.05, 0.05, 40, 0.18], ["sack", 0.1, -0.85, 0], ["sack", -0.7, 0.2, 70]],
+	], 41)
 	_day(k, 0, _fish_day)
 	_day(k, 1, _net_day)
 	_day(k, 2, _cargo_day)
@@ -114,8 +121,13 @@ static func _light(k: LayoutKit) -> void:
 			_box(k, c + Vector3(x, 4.0, z), Vector3(0.12, 1.7, 0.12), CityShell.IRON, "50606c", &"metal")
 	for e: Array in [[4.97, 3.0, 0.24], [5.24, 2.3, 0.3], [5.56, 1.5, 0.34], [5.88, 0.7, 0.3]]:
 		_box(k, c + Vector3(0, e[0], 0), Vector3(e[1], e[2], e[1]), CityShell.PAINT, "2c5fa6", &"metal")
-	_box(k, c + Vector3(0, 6.7, 0), Vector3(0.1, 1.4, 0.1), CityShell.BRASS, "e8c060", &"metal")
-	_box(k, c + Vector3(0.25, 7.2, 0), Vector3(0.9, 0.28, 0.05), CityShell.BRASS, "e8c060", &"metal", 35.0)
+	k.prop("vane_fish", c.x, c.z, c.y + 6.02)
+	for i in 4: # glazing bars of the lamp room
+		var out := LayoutKit.normal(i) * 0.67
+		var along := Vector3(out.z, 0, out.x) / 0.67
+		_box(k, c + Vector3(0, 4.0, 0) + out, Vector3(0.05, 1.5, 0.05), CityShell.IRON, "50606c", &"metal")
+		for y: float in [3.62, 4.38]:
+			_box(k, c + Vector3(0, y, 0) + out, Vector3(0.05, 0.05, 0.05) + along.abs() * 1.3, CityShell.IRON, "50606c", &"metal")
 
 
 ## The mole that shelters the harbour, with a beacon at its end.
@@ -161,9 +173,9 @@ static func _boats(k: LayoutKit) -> void:
 	for x: float in [-81.9, -76.7]:
 		k.d.spars.append({"a": Vector3(x, 2.3, -25.0), "b": Vector3(x, 2.3, -23.4)})
 	k.line(Vector3(-81.9, 2.3, -24.2), Vector3(-76.7, 2.3, -24.2), [[B], [R, [0, 2]]], {"w": 1.9, "h": 1.9})
-	k.prop("ship", -128.0, -58.0, -0.6, 30.0)
-	k.prop("ship", -152.0, -22.0, -0.6, 65.0)
-	k.prop("ship", -120.0, -104.0, -0.6, 140.0)
+	k.prop("ship_out", -128.0, -58.0, -0.6, 30.0)
+	k.prop("ship_out", -152.0, -22.0, -0.6, 65.0)
+	k.prop("ship_out", -120.0, -104.0, -0.6, 140.0)
 	for e: Array in [[-86.0, -34.5, 20], [-90.0, -61.0, 130], [-83.0, -82.5, 60], [-90.5, -11.0, 100], [-78.0, -8.5, 75]]:
 		k.prop("rowboat", e[0], e[1], -1.15, e[2])
 	for e: Array in [[-84.0, -40.0], [-91.0, -26.0], [-86.0, -64.0], [-91.0, -83.0]]: # mooring buoys
@@ -181,8 +193,33 @@ static func _quay_gear(k: LayoutKit) -> void:
 		k.d.beams.append({"a": Vector3(-66.0, 2.95, a - 0.4), "b": Vector3(-66.0, 2.95, b + 0.4)})
 		k.d.climbs.append({"kind": "net", "pos": Vector3(-65.85, 0.55, (a + b) * 0.5), "side": E, "size": Vector2(b - a - 0.5, 2.3), "green": ""})
 	for e: Array in [[-59.6, -7.0, 6.45], [-59.6, -73.0, 6.45]]:
-		_box(k, Vector3(e[0], (e[2] + 4.9) * 0.5, e[1]), Vector3(0.05, e[2] - 4.9, 0.05), CityShell.ROPE, "d8c8a0")
-		k.prop("crate", e[0], e[1], 4.1, 12.0)
+		k.d.life.append({"kind": "hoist", "at": Vector3(e[0], e[2], e[1])})
+		k.d.life.append({"kind": "gull", "at": Vector3(e[0] + 0.3, e[2] + 0.35, e[1])})
+	# a galley fire on the ship nearest the square, and one far out
+	_box(k, Vector3(-73.4, 1.9, -24.2), Vector3(0.18, 0.7, 0.18), CityShell.IRON, "3a3a3c", &"stone")
+	k.d.life.append({"kind": "smoke", "at": Vector3(-73.4, 2.3, -24.2)})
+	for e: Array in [[-66.0, -28.0], [-66.0, -69.0]]:
+		for i in 7:
+			k.d.life.append({"kind": "drip", "at": Vector3(e[0] + 0.16, 0.56, e[1] - 1.8 + i * 0.6), "fall": 0.55})
+	# gulls wait wherever there is a view of the fish
+	for z: float in [-8.0, -16.5, -40.0, -52.5, -67.0, -78.5]:
+		k.d.life.append({"kind": "gull", "at": Vector3(-67.2, 0.64, z)})
+	for e: Array in [[-73.0, -20.0], [-81.0, -20.0], [-77.0, -47.0], [-87.0, -47.0], [-75.0, -74.0], [-83.0, -74.0]]:
+		for s: float in [-1.12, 1.12]:
+			k.d.life.append({"kind": "gull", "at": Vector3(e[0], 0.48, e[1] + s)})
+	for e: Array in [["b1", -5.2, 0.0], ["b1", 5.0, 0.0], ["b3", 0.0, -4.6], ["b4", 0.0, 5.0], ["b6", -5.0, 0.0], ["b8", 0.0, -4.0], ["b10", 4.6, 0.0], ["b12", 0.0, 5.4], ["b13", 0.0, 5.0], ["b17", -4.6, 0.0]]:
+		var b: Dictionary = k.by_id[e[0]]
+		k.d.life.append({"kind": "gull", "at": b.pos + Vector3(e[1], CityBuilding.ridge_height(b) + 0.1, e[2])})
+
+
+## A small thing no job points to: up the seaward mast of the southern ship, a gull has
+## collected one egg of every quarter's colour.
+static func _gull_nest(k: LayoutKit) -> void:
+	k.d.climbs.append({"kind": "net", "pos": Vector3(-83.22, -0.4, -24.2), "side": W, "size": Vector2(1.5, 10.0), "green": ""})
+	k.prop("nest", -81.72, -23.8, 9.6, 0.0, {"scale": 1.35})
+	k.d.life.append({"kind": "gull", "at": Vector3(-82.1, 10.1, -23.42)})
+	k.marker("gull_nest", Vector3(-82.5, 9.6, -24.4), PI * 0.5)
+	k.d.perches.append(Vector3(-82.5, 9.6, -24.4))
 
 
 static func _overhead(k: LayoutKit) -> void:
@@ -202,12 +239,20 @@ static func _overhead(k: LayoutKit) -> void:
 	k.climb("b3", W, -34.2, "ladder", 0.8)
 	k.climb("b20", W, -81.4, "ladder", 0.8)
 	# over the wide streets
-	k.beam("b3", "b4", -52.0, {"y": 6.85})
+	k.beam("b3", "b4", -56.8, {"y": 6.85})
 	k.beam("b9", "b10", -37.0, {"y": 7.2, "over": 0.35})
 	k.beam("b13", "b15", -20.0, {"y": 7.2, "over": 0.35})
 	k.beam("b7", "b1", -9.0, {"y": 7.2, "over": 0.35})
 	k.beam("b10", "b15", -56.0, {"y": 7.2, "over": 0.35})
 	k.beam("b11", "b17", -70.0, {"y": 7.2, "over": 0.35})
+	# rope and ladders at the far end of a beam, so that no low roof is a dead end
+	k.way_up("b4", "b3", -56.8, "net", 1.6, {"beam": false, "y": 6.85})
+	k.way_up("b15", "b13", -20.0, "net", 1.6, {"beam": false, "y": 7.2})
+	k.way_up("b7", "b1", -9.0, "ladder", 0.8, {"beam": false, "y": 7.2})
+	k.way_up("b15", "b10", -56.0, "net", 1.6, {"beam": false, "y": 7.2})
+	k.way_up("b11", "b17", -70.0, "net", 1.6, {"beam": false, "y": 7.2})
+	k.way_up("b14", "b13", -31.5, "net")
+	k.way_up("b18", "b17", -73.4, "ladder", 0.8)
 	# spars between the masts, cranes and roofs
 	k.d.beams.append({"a": Vector3(-57.6, 7.2, -23), "b": Vector3(-65.2, 7.1, -32.6)})
 	k.d.beams.append({"a": Vector3(-57.8, 6.9, -56), "b": Vector3(-65.0, 7.1, -60.6)})

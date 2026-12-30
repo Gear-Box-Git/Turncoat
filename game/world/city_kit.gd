@@ -7,6 +7,7 @@ extends RefCounted
 const DIR := "res://assets/city/kit/"
 const FILES := ["openings", "roof", "street", "market", "harbour", "garden", "landmark"]
 const NEAR := 44.0
+const LEVEL_EDGE := [0.03, 0.1] ## metres that must shrink to a pixel before the next level shows: about 20 and 65 m at 1080p
 
 static var _mesh := {} ## StringName -> ArrayMesh
 static var _imported: Array[Material] = [] ## kept: freeing them one file at a time recompiles their shader
@@ -49,9 +50,50 @@ static func _load_all() -> void:
 					use = &"glass"
 				elif String(c.name).begins_with("tiles_"):
 					use = &"tiles_far" if c.name == &"tiles_far" else &"tiles"
+				if c.name == &"rowboat":
+					use = &"boat"
+				elif c.name == &"ship_out":
+					use = &"boat_out"
 				m.surface_set_material(s, CityMaterials.get_mat(use))
 			_mesh[StringName(c.name)] = m
 		root.free()
+	for n: StringName in _mesh.keys():
+		if _mesh.has(StringName(n + "__1")):
+			_mesh[n] = _fold(_mesh[n], [_mesh[StringName(n + "__1")], _mesh[StringName(n + "__2")]])
+	for n: StringName in _mesh.keys():
+		if String(n).contains("__"):
+			_mesh.erase(n)
+
+
+## One mesh whose far levels are separate outlines from the kit, so the engine picks between
+## them by size on screen without another draw call.
+static func _fold(near: ArrayMesh, far: Array) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for s in near.get_surface_count():
+		var a := near.surface_get_arrays(s)
+		var mat := near.surface_get_material(s)
+		var lods := {}
+		var least := (a[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+		for i in far.size():
+			var m: ArrayMesh = far[i]
+			for t in m.get_surface_count():
+				if m.surface_get_material(t) != mat:
+					continue
+				var b := m.surface_get_arrays(t)
+				var index: PackedInt32Array = b[Mesh.ARRAY_INDEX]
+				if index.size() >= least:
+					continue # this surface has nothing to leave out
+				least = index.size()
+				var base := (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				for k in Mesh.ARRAY_INDEX:
+					if a[k] != null and b[k] != null:
+						a[k].append_array(b[k])
+				for j in index.size():
+					index[j] += base
+				lods[LEVEL_EDGE[i]] = index
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], lods)
+		out.surface_set_material(s, mat)
+	return out
 
 
 ## {end, far, shadow}: end 0 = always drawn; far = stand-in piece from `end` on.
@@ -67,13 +109,15 @@ static func rule(n: StringName) -> Dictionary:
 		&"tiles_far", &"ridge_far": return {"end": 0.0, "shadow": false}
 		&"ridge": return {"end": NEAR, "far": &"ridge_far", "shadow": false}
 		&"verge", &"gutter": return {"end": 60.0, "shadow": false}
-		&"drum", &"dome", &"dome_tower", &"ship", &"mast", &"crane", &"smokestack", &"tree_oak", &"cypress", &"tree_olive", &"glass_bay", &"glass_end":
+		&"drum", &"dome", &"dome_tower", &"ship", &"ship_out", &"mast", &"crane", &"smokestack", &"tree_oak", &"cypress", &"tree_olive", &"glass_bay", &"glass_end":
 			return {"end": 0.0, "shadow": true}
 		&"chimney_0", &"chimney_1", &"chimney_2", &"pole": return {"end": 95.0, "shadow": true}
 		&"hedge", &"pergola", &"tree_lemon", &"ivy_a", &"ivy_b", &"vine_a", &"beam", &"downpipe": return {"end": 75.0, "shadow": n != &"downpipe"}
 		&"stall_a", &"stall_b", &"stall_c", &"stall_cloth", &"cart", &"well", &"fountain", &"vat", &"pier", &"stair", &"rowboat", &"trellis", &"net":
 			return {"end": 65.0, "shadow": true}
-		&"grass", &"lavender", &"fern", &"letter", &"shard_0", &"shard_1", &"shard_2", &"flower_box", &"fish_crate", &"rope_coil", &"sack", &"lantern":
+		&"vane_goose", &"vane_fish": return {"end": 110.0, "shadow": false}
+		&"clover", &"litter": return {"end": 34.0, "shadow": false}
+		&"grass", &"tall_grass", &"lavender", &"fern", &"letter", &"shard_0", &"shard_1", &"shard_2", &"flower_box", &"fish_crate", &"rope_coil", &"sack", &"lantern", &"nest":
 			return {"end": 42.0, "shadow": false}
 		&"door_a", &"door_b": # set into the wall, which casts for them
 			return {"end": 55.0, "shadow": false}

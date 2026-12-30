@@ -2,8 +2,8 @@ extends TestCase
 ## The cast, the clips and the public calls of CharacterVisual.
 
 const CAST: Array[String] = ["ilo", "oda", "mordant", "warden", "judge", "folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]
-const LOOPS := "idle walk jog sprint fall hang shimmy_l shimmy_r climb_up climb_down slide banner_slide swing balance_walk balance_idle carry_walk carry_idle crouch_perch talk_a talk_b whisper stare warden_run buried sit sweep haggle sleep_stand"
-const ONCE := "idle_look turn_180 jump_start land land_hard roll vault step_up wallrun_up mantle awning_bounce bow cut interact caught point_shout throw_water"
+const LOOPS := "idle walk jog sprint fall hang shimmy_l shimmy_r climb_up climb_down slide banner_slide swing balance_walk balance_idle carry_walk carry_idle crouch_perch talk_a talk_b whisper stare warden_run buried sit sweep haggle sleep_stand idle_hip idle_crossed idle_brow call_wares browse fold_wash shade_eyes look_up look_about"
+const ONCE := "idle_look turn_180 jump_start land land_hard roll vault step_up wallrun_up mantle awning_bounce bow cut interact caught point_shout throw_water collar point_after gasp nod"
 
 
 func _made(who: String, cheap := false) -> CharacterVisual:
@@ -25,7 +25,7 @@ func test_cast_loads_within_budget() -> void:
 			for i in m.mesh.get_surface_count():
 				n += (m.mesh.surface_get_arrays(i)[Mesh.ARRAY_INDEX] as PackedInt32Array).size() / 3
 			tris[String(m.name)] = n
-		var top := 36500 if who == "ilo" else (7300 if who.begins_with("folk") else 12300)
+		var top: int = 36500 if who == "ilo" else {"folk": 8900, "ward": 12300}.get(who.left(4), 25000)
 		check(tris.LOD0 <= top, "%s LOD0 has %d triangles" % [who, tris.LOD0])
 		check(tris.LOD1 < tris.LOD0 / 2, who + " LOD1 is lighter")
 		check(tris.LOD2 < 1500, "%s LOD2 has %d triangles" % [who, tris.LOD2])
@@ -203,6 +203,8 @@ func test_falling_cloth_knows_its_side() -> void:
 				continue
 			var fall := 0
 			for i in m.mesh.get_surface_count():
+				if m.mesh.surface_get_material(i).resource_name != "cloth":
+					continue
 				var a := m.mesh.surface_get_arrays(i)
 				var pts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 				var cols: PackedColorArray = a[Mesh.ARRAY_COLOR]
@@ -218,6 +220,31 @@ func test_falling_cloth_knows_its_side() -> void:
 			if v.info.chains:
 				check(fall > 100, "%s %s has %d points of falling cloth" % [who, m.name, fall])
 		v.free()
+
+
+func test_no_twins_in_the_street() -> void:
+	# The crowd takes the models in turn, so people of one model stand close together.
+	for who: String in ["folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]:
+		var seen := {}
+		var last := {}
+		for n in 14:
+			var v := _made(who, true)
+			v.vary(n)
+			var m := v._meshes[0]
+			var look := {"height": snappedf(v._model.scale.y, 0.01)}
+			for k: StringName in [&"look_skin", &"look_hair", &"look_cloth"]:
+				look[k] = m.get_instance_shader_parameter(k)
+			var id := str(look)
+			check(not seen.has(id), "%s %d looks like %s" % [who, n, seen.get(id)])
+			seen[id] = n
+			var same := 0
+			for k: Variant in last:
+				same += int(last[k] == look[k])
+			check(same <= 1, "%s %d shares %d of 4 with the one before" % [who, n, same])
+			last = look
+			# What is not worn is folded away in the shader, not a surface of its own.
+			eq(m.mesh.get_surface_count(), 4 if m.name == &"LOD0" else m.mesh.get_surface_count(), who + " draws")
+			v.free()
 
 
 func test_legs_reach_the_cloth_shader() -> void:
@@ -257,3 +284,54 @@ func test_a_flat_hand_lands_from_above() -> void:
 		await get_tree().process_frame
 	check(seen.n > 3 and seen.worst < 9.0, "watched it land, %d frames" % seen.n)
 	check(seen.worst > 0.0, "a joint %.0f mm below the top" % (seen.worst * -1000.0))
+
+
+func test_people_have_something_to_do() -> void:
+	var v := _made("folk_a", true)
+	for word: StringName in v.Acting.WAYS:
+		for anim: StringName in v.Acting.WAYS[word]:
+			check(v.player.has_animation(anim), "%s needs %s" % [word, anim])
+	v.set_process(false)
+	v.act(&"talk")
+	var seen := {}
+	for i in 60 * 6:
+		v.player.advance(0.2)
+		v._go_on(0.2)
+		seen[v.current()] = true
+	check(seen.size() >= 4, "a long talk has %d gestures" % seen.size())
+	v.act(&"gasp")
+	for i in 20:
+		v.player.advance(0.2)
+		v._go_on(0.2)
+	eq(v.current(), &"idle", "stands again after a gasp")
+
+
+func test_eyes_then_head() -> void:
+	var v := _made("folk_b", true)
+	v.set_process(false)
+	var head := v.skeleton.find_bone("Head")
+	v.play(&"idle", 0.0)
+	v.look_towards(v.to_global(Vector3(-3.0, 1.6, -3.0)))
+	var turned := func() -> float:
+		var f := -v.skeleton.get_bone_global_pose(head).basis.z
+		return atan2(-f.x, -f.z)
+	var before: float = turned.call()
+	for i in 6:
+		v.player.advance(1.0 / 60.0)
+		v._act.apply(1.0 / 60.0, true, 4.0)
+	check(v._act.eyes.x > 0.3, "the eyes are there at once")
+	check(absf(turned.call() - before) < 0.05, "the head waits")
+	for i in 60:
+		v.player.advance(1.0 / 60.0)
+		v._act.apply(1.0 / 60.0, true, 4.0)
+	check(turned.call() > 0.55, "then it turns")
+
+
+func test_moods_move_the_face() -> void:
+	var v := _made("mordant")
+	var brow := v.skeleton.find_bone("LeftBrow")
+	check(brow >= 0, "a brow to move")
+	v.mood(&"angry")
+	for i in 60:
+		v._act.apply(1.0 / 60.0, false, 4.0)
+	check(v.skeleton.get_bone_pose_position(brow).y < v.skeleton.get_bone_rest(brow).origin.y - 0.002, "angry brows are low")

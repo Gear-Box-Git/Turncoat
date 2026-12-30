@@ -47,7 +47,8 @@ func _ready() -> void:
 		if k in ["colour_filter", "filter_strength", "brightness"]:
 			_apply_filter())
 	Input.joy_connection_changed.connect(_joy)
-	Save.save_failed.connect(func(why: String) -> void: notice(why, "danger", 6.0))
+	for s: Node in [Save, Settings]:
+		s.connect(&"save_failed", func(why: String) -> void: notice(why, "danger", 6.0))
 
 
 func _apply_filter() -> void:

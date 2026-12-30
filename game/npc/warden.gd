@@ -13,6 +13,7 @@ const JOIN_RANGE := 70.0
 const LOSE_AFTER := 2.5 ## seconds without anyone seeing the coat
 const CATCH_RADIUS := 0.95
 const THROW_RANGE := 9.0
+const HELD_UP := 0.75 ## speed lost in a crowd that has closed again
 
 var state: int = State.PATROL
 var role: int = Role.LEAD
@@ -23,6 +24,7 @@ var state_t := 0.0
 var buried_left := 0.0
 var stumble_left := 0.0
 var curious_until := -1.0
+var content_until := -1.0 ## has just caught somebody and writes it up
 var flank_node := -1
 
 var _seek: int = Seek.GO
@@ -89,6 +91,8 @@ func speed_now() -> float:
 			s = 1.7
 	if state != State.PATROL:
 		s *= Game.tune("warden_speed")
+		if crowd.mass.part_for_player:
+			s *= 1.0 - HELD_UP * crowd.mass.blocks(position)
 	return minf(s, ROOF_SPEED) if on_roof else s
 
 
@@ -352,7 +356,7 @@ func _search(dt: float) -> void:
 				hunt.looked(self)
 				gesture = &""
 				gaze = Vector3.INF
-				_asking = crowd.someone_to_ask(self, _asked)
+				_asking = _someone_to_ask()
 				if _asking:
 					_asked[_asking.id] = true
 					_seek = Seek.ASK
@@ -380,6 +384,23 @@ func _search(dt: float) -> void:
 				gesture = &""
 				gaze = Vector3.INF
 				_wander()
+
+
+func _someone_to_ask() -> Townsfolk:
+	var best: Townsfolk = null
+	var best_d := 14.0
+	for n in crowd.people:
+		if n is Townsfolk and not _asked.has(n.id) and absf(n.position.y - position.y) < 1.5:
+			var d := n.position.distance_to(position)
+			if d < best_d:
+				best_d = d
+				best = n
+	return best
+
+
+## Is this the one being asked right now?
+func is_asking(n: Npc) -> bool:
+	return state == State.SEARCH and _seek in [Seek.ASK, Seek.ANSWER] and is_instance_valid(_asking) and _asking == n
 
 
 func _wander() -> void:
