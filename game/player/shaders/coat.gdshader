@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 // up to 1.0 at the patterned trim. COLOR.r is the height above the hem.
 
 #include "dye.gdshaderinc"
+#include "drape.gdshaderinc"
 
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
@@ -25,6 +26,9 @@ varying float hem_h;
 
 void vertex() {
 	hem_h = COLOR.r;
+	if (!far_model) {
+		drape(VERTEX, NORMAL, COLOR);
+	}
 }
 
 void fragment() {
@@ -36,20 +40,25 @@ void fragment() {
 	float wet = 0.0;
 	vec2 m = UV2;
 	if (takes > 0.01) {
-		// The wet front climbs the cloth in tongues, faster along the threads.
-		float tongues = dye_noise(vec2(m.x * 26.0 + fade_seed, m.y * 5.0)) * 0.6 + dye_noise(vec2(m.x * 90.0, m.y * 16.0 + fade_seed)) * 0.4;
-		float slow = dye_noise(m * 5.5 + fade_seed);
-		float front = soak * 1.34 - 0.04;
-		float lead = front - hem_h - (tongues * 0.15 + slow * 0.13) * smoothstep(0.0, 0.1, soak);
-		float in_dye = soak <= 0.0 ? 0.0 : (soak >= 1.0 ? 1.0 : smoothstep(-0.012, 0.018, lead));
+		// The wet front wicks up the cloth: broad lobes, tongues, then single threads.
+		float lobes = dye_noise(vec2(m.x * 7.0 + fade_seed, m.y * 2.6 + 1.7));
+		float tongues = dye_noise(vec2(m.x * 23.0, m.y * 4.0 + fade_seed));
+		float threads = dye_noise(vec2(m.x * 170.0, m.y * 11.0 + fade_seed));
+		float rag = lobes * 0.17 + tongues * 0.09 + threads * 0.05;
+		float front = soak * 1.46 - 0.05;
+		float lead = front - hem_h - rag * smoothstep(0.0, 0.1, soak);
+		// Full strength behind the front, a thinning stain ahead of it.
+		float body = smoothstep(0.0, 0.07, lead);
+		float stain = smoothstep(-0.13, 0.03, lead) * mix(0.35, 0.75, threads);
+		float in_dye = soak <= 0.0 ? 0.0 : (soak >= 1.0 ? 1.0 : max(body, stain));
 		vec3 c0 = dye_from.rgb;
 		vec3 c1 = dye_to.rgb;
 		int id = in_dye > 0.5 ? pattern_to : pattern_from;
-		vec3 dye = mix(c0, c1, in_dye);
-		// Pigment gathers in a darker tide line at the front.
-		float tide = exp(-pow((lead - 0.004) / 0.020, 2.0)) * step(0.001, soak) * step(soak, 0.999);
-		dye *= 1.0 - 0.38 * tide;
-		dye *= 0.90 + 0.18 * dye_noise(m * 9.0 + 3.0);
+		// Where they meet the two dyes lie over each other, so it goes deeper, not paler.
+		vec3 dye = mix(c0, c1, in_dye) * (1.0 - 0.45 * in_dye * (1.0 - in_dye));
+		// Wool drinks unevenly: richer at the hem and in the folds, worn on the shoulders.
+		dye *= dye_wool(id) * (0.86 + 0.20 * dye_noise(m * 6.0 + 3.0) + 0.10 * dye_noise(m * 31.0));
+		dye *= mix(0.90, 1.06, smoothstep(0.0, 0.9, hem_h)) * mix(0.80, 1.0, orm.r);
 
 		float trim = clamp((a.a - 0.5) * 2.0, 0.0, 1.0);
 		float d = (1.0 - trim) * 0.1; // metres from the hem or cuff
@@ -60,10 +69,11 @@ void fragment() {
 		mark = max(mark, dye_aa(abs(d - 0.0615) - 0.0016));
 		mark *= band * (id == 0 ? 0.0 : 1.0);
 		float big = id == 0 ? 0.0 : dye_pattern(id, m / 0.13) * patterns_boost * (1.0 - band);
-		float faint = id == 0 ? 0.0 : dye_pattern(id, m / 0.075) * 0.045 * (1.0 - patterns_boost) * (1.0 - band);
+		float faint = id == 0 ? 0.0 : dye_pattern(id, m / 0.075) * 0.022 * (1.0 - patterns_boost) * (1.0 - band);
 		dye = mix(dye, dye_thread(dye), clamp(mark * 0.9 + big * 0.8 + faint, 0.0, 1.0));
 		col = mix(col, a.rgb * dye, takes);
-		wet = wetness * takes * (soak > 0.0 && soak < 1.0 ? mix(0.25, 1.0, in_dye) : 1.0);
+		// Dries from the shoulders down; the tails stay dark and shining longest.
+		wet = clamp(wetness * 1.7 - hem_h * 0.7, 0.0, 1.0) * takes * (soak > 0.0 && soak < 1.0 ? mix(0.15, 1.0, in_dye) : 1.0);
 	} else {
 		wet = wetness * 0.45;
 	}
@@ -87,5 +97,5 @@ void fragment() {
 	NORMAL_MAP_DEPTH = mix(1.0, 1.25, wet);
 	// A soft nap catches light at grazing angles on dry wool.
 	float nap = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.5) * (1.0 - wet) * (1.0 - orm.b) * smoothstep(0.6, 0.85, orm.g);
-	ALBEDO += col * nap * 0.35;
+	ALBEDO += col * nap * 0.16;
 }

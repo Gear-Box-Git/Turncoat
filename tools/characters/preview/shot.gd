@@ -42,6 +42,7 @@ func _run() -> void:
 			CharacterVisual._mats[p[0] + "/cloth"].set_shader_parameter("patterns_boost", 1.0)
 		if anim != "":
 			v.play(anim, 0.0)
+			v.player.pause()
 			v.player.seek(at, true)
 	var shots: Array[Image] = []
 	for i in range(3, a.size()):

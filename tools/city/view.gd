@@ -2,7 +2,10 @@ extends SceneTree
 ## Pictures of the city without playing it, several from one build.
 ##   godot --path game -s "$PWD/tools/city/view.gd" -- out_dir shots.json
 ## shots.json: {"size": [1280, 720], "wash": [1], "shots": [{"name": "a", "at": [x, y, z], "to": [x, y, z],
-##   "look": "rain", "quality": 2, "frames": 6, "fov": 70, "cut": 4.0, "after": 60}]}
+##   "look": "rain", "quality": 2, "frames": 6, "fov": 70, "boost": true, "cut": 4.0, "after": 60}]}
+## `part`: 0..1 of the way into the look, as when a job brings rain.
+## `sheets`: "wet" or "dry" hangs all six dyes in a row at `to`.
+## `people`: [[x, z], ...] stands dummies there for a sheet to fall on.
 ## `cut` cuts every line within that many metres of `to`, then waits `after` frames.
 ## Prints draw calls (seen + shadow) and triangles for each.
 ## With "perches": quality instead of "shots", only counts, four ways from every perch, worst first.
@@ -37,13 +40,36 @@ func _run() -> void:
 		await physics_frame
 	if spec.has("perches"):
 		await _perches(city, cam, settings, int(spec.perches))
+	var shown: Array[Node3D] = []
 	for s: Dictionary in spec.get("shots", []):
+		settings.values.patterns_boost = s.get("boost", false)
+		city.weather.call(&"_patterns")
 		settings.values.quality = int(s.get("quality", 2))
 		settings.call(&"_apply_display")
 		city.weather.call(&"_quality")
-		city.weather.change(s.get("look", "clear"), 0.01)
+		if s.has("part"): # caught that far into a seven second change of weather
+			city.weather.change(s.look, 7.0, 0.7)
+			city.weather._process(7.0 * float(s.part))
+		else:
+			city.weather.change(s.get("look", "clear"), 0.01, spec.get("wind", 0.35))
 		cam.fov = s.get("fov", 70.0)
 		cam.look_at_from_position(_v(s.at), _v(s.to))
+		city.weather._inside = -1.0 # eyes already used to the place
+		city.weather._look_in = 0.0
+		for q: Array in s.get("people", []):
+			var m := MeshInstance3D.new()
+			m.mesh = CapsuleMesh.new()
+			m.mesh.radius = 0.25
+			m.mesh.height = 1.1
+			m.position = Vector3(q[0], 0.0, q[1])
+			m.add_to_group(&"npc")
+			root.add_child(m)
+		if s.has("sheets"): # all six dyes hung in a row, wet or dry
+			for d in 6:
+				var c: Node3D = load("res://world/traversal/cloth.gd").call(&"make", d + 1, s.sheets == "wet", Vector2(1.9, 2.4))
+				c.position = _v(s.to) + Vector3((d - 2.5) * 2.1, 1.3, 0)
+				root.add_child(c)
+				shown.append(c)
 		if s.has("cut"):
 			for l in get_nodes_in_group(&"swing_line"):
 				if ((l.a + l.b) * 0.5).distance_to(_v(s.to)) < float(s.cut):
@@ -56,6 +82,9 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(args[0].path_join(s.name + ".png"))
 		print("%-14s q%d %s" % [s.name, s.get("quality", 2), _count()[1]])
+		for c in shown:
+			c.free()
+		shown.clear()
 		root.disable_3d = true
 	quit()
 
