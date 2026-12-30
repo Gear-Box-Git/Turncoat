@@ -141,6 +141,36 @@ func test_version_one_is_migrated() -> void:
 	eq(int(s.data.checkpoint.step), 2, "and reads back")
 
 
+## A file exactly as version 2 wrote it, before the coat and flask were kept.
+func test_version_two_is_migrated() -> void:
+	_put("save.json", _wrap({"version": 2, "unlocked": 4, "seen_intro": false, "delivered": ["before_noon"], "tools": ["flask"], "mixes": [5],
+		"jobs": {"before_noon": {"best": {"Thursday": 95.5}, "unseen": true, "routes": ["over"], "done": true}},
+		"checkpoint": JSON.from_native({"job": "swinging_crane", "at": Transform3D(Basis(), Vector3(1, 2, 3))}),
+		"coat_lesson": false, "played": 812.5, "stamp": 1700000000, "started": true, "heard": ["welcome"]}))
+	s.load_game()
+	check(not s.lost and not s.recovered_from_backup and not s.from_newer, "read as it is")
+	eq(s.data.version, s.VERSION, "version")
+	eq([s.data.unlocked, s.data.tools, s.data.mixes, s.data.heard], [4, ["flask"], [Dye.GREEN], ["welcome"]], "progress kept")
+	eq(s.data.jobs.before_noon.best, {"Thursday": 95.5}, "times kept")
+	eq(s.data.checkpoint.at, Transform3D(Basis(), Vector3(1, 2, 3)), "safe point kept")
+	eq([s.data.coat, s.data.flask], [Dye.YELLOW, Dye.YELLOW], "first values")
+	s.data.coat = Dye.NONE
+	s.data.flask = Dye.BLUE
+	check(s.save_game(), "saves as new")
+	s.load_game()
+	eq([s.data.coat, s.data.flask], [Dye.NONE, Dye.BLUE], "and reads back")
+
+
+func test_bad_coat_or_flask_still_loads() -> void:
+	for bad: Variant in [null, "blue", -1, 99, Dye.PURPLE, [], {}, true]:
+		_put("save.json", _wrap({"version": 3, "unlocked": 5, "coat": bad, "flask": bad}))
+		s.load_game()
+		eq([s.data.unlocked, s.data.coat, s.data.flask], [5, Dye.YELLOW, Dye.YELLOW], "with %s" % [bad])
+	_put("save.json", _wrap({"version": 3, "unlocked": 5, "flask": Dye.NONE}))
+	s.load_game()
+	eq([s.data.unlocked, s.data.coat, s.data.flask], [5, Dye.YELLOW, Dye.YELLOW], "missing, or an empty flask")
+
+
 func test_newer_version_is_kept_aside() -> void:
 	_put("save.json", _wrap({"version": 99, "unlocked": 8, "future": 1}))
 	s.load_game()
