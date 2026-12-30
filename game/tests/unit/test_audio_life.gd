@@ -237,10 +237,14 @@ func test_a_clean_run_climbs_the_chord() -> void:
 	for i in 30:
 		r.advance(STEP, 7.0)
 	eq(e.heard.back(), "run_low", "closed on the bass")
-	check(r.state(&"stumble", 1.0), "a stumble breaks it")
+	var trips := [0]
+	r.tripped.connect(func() -> void: trips[0] += 1)
+	r.state(&"stumble", 1.0)
+	eq(trips[0], 1, "a stumble breaks it")
 	eq(e.heard.back(), "run_trip", "and is heard")
 	eq(r.links, 0, "from the bottom again")
-	check(not r.state(&"stumble", 1.0), "nothing left to break")
+	r.state(&"stumble", 1.0)
+	eq(trips[0], 1, "nothing left to break")
 	r.jumped(&"run")
 	r.jumped(&"run")
 	for i in 60:
@@ -324,7 +328,8 @@ func test_notes_wear_off_and_come_back() -> void:
 	r.landed(9.0)
 	go.call(1)
 	eq(e.heard.size(), 0, "off is silent")
-	check(r.state(&"stumble", 0.0) and e.heard == ["run_trip"], "but a stumble is still told")
+	r.state(&"stumble", 0.0)
+	eq(e.heard, ["run_trip"], "but a stumble is still told")
 	r.box.play("")
 
 
@@ -338,3 +343,60 @@ func test_the_setting_is_obeyed() -> void:
 		Settings.values.erase("run_notes")
 	else:
 		Settings.set_v("run_notes", before)
+
+
+class FakeChain:
+	signal changed(links: int, why: StringName)
+	var links := 0
+	var level := 0.0
+
+	func to(n: int, why: StringName) -> void:
+		links = n
+		level = minf(1.0, n / 6.0)
+		changed.emit(n, why)
+
+
+class FakeRunner extends Node3D:
+	var chain := FakeChain.new()
+
+
+func test_the_players_own_chain_leads() -> void:
+	var r: RunCues = await _run_cues()
+	var e: Ear = r.pool
+	var p := FakeRunner.new()
+	add_child(p)
+	r.follow(p)
+	var c := p.chain
+	var wait := func() -> void:
+		for i in 60:
+			r.advance(STEP, 0.0)
+	r.jumped(&"run")
+	c.to(1, &"jump")
+	wait.call()
+	eq(e.heard.size(), 0, "one hop is not a run")
+	for i in 3: # hops along a flat street: the chain does not count them
+		r.jumped(&"run")
+		wait.call()
+	eq(e.heard.count("run_note"), 1, "one try, one note")
+	c.to(2, &"roll")
+	wait.call()
+	r.jumped(&"run")
+	wait.call()
+	r.landed(6.0)
+	c.to(3, &"jump")
+	wait.call()
+	eq(e.heard.count("run_note"), 3, "roll and take-off, not the landing as well")
+	eq(e.heard.count("run_low"), 1, "which has the bass")
+	near(r.flow(), 0.5, 0.01, "as firm as the chain says")
+	r.state(&"vault", 6.0)
+	r.link()
+	eq(r.links, 3, "nothing is counted twice")
+	c.to(0, &"faded")
+	eq(e.heard.count("run_trip"), 0, "fades quietly")
+	c.to(4, &"vault")
+	c.to(0, &"stumble")
+	eq(e.heard.back(), "run_trip", "breaks aloud")
+	r.follow(null)
+	c.to(5, &"vault")
+	eq(r.links, 0, "and is let go with its player")
+	r.box.play("")
