@@ -45,6 +45,8 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `perches` | positions to look from; also markers | `perch(id, building)` |
 | `variants` | day index (`0`..`2`) or weather name -> `{key: [extra entries]}`, added to the lists above. City looks for the day's weather name first and uses the index only if that name is missing, so an entry for `"dusk"` replaces the index entry of every dusk day: use one kind per layout. Only lists can be extended, not `markers`. The layout tests read the lists without variants, so run the jobs of each day too | `DayKit.on(k, day, func() -> void: ...)`: the same helpers, for one day only. Blue and green use `_day` in their layout files |
 
+The foot of every house and garden wall needs no entry: `CityFoot` lays gutters, base courses, weeds, dirt and puddle hollows from `buildings`, `walls`, `streets` and `grounds`. What shows through a window is `shaders/window.gdshaderinc`, steered by the window's seed.
+
 `interiors` also takes `{kind "landmark", building, make}`: `CityLandmarks` calls the function named by `make` in `<quarter>_landmarks.gd` (yellow and red), which draws arches, columns, tiled caps and turned stone into the merged shell, so landmarks add no draw calls. `make "tale"` hangs a small wall detail (`WallTales`: `tale`, `side`, `at`, `dye`) on the nearest clear stretch of wall.
 
 `jobs.gd` holds what the missions add (ladders that are always there, and one layout per job). It may also use:
@@ -77,11 +79,12 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 - Buildings do not overlap; streets form one network and miss every closed building.
 - Every roof in Yellow and Red has two ways on besides dropping to the street: a jump, a beam, a line or something to climb. From a flat roof, a house one floor up looks within reach; where a jump ends under its gable, add a `beam` at the lower rim and a ladder with `base` at the beam's height, both at the same `at`. A raised ladder starts over a beam or a roof, never past its edge. `test_city_run` plays all of this.
+- What stands on a flat roof lies in the line from its ladder or beam to the next roof: something to vault, about 3.5 m on something to slide under (1.16 m clear), then 2 m to the edge. Leave room to walk round. `test_roof_runs.gd` plays those lines, so add yours there.
 - Every quarter has 3 ways up from the ground, 2 perches, 3 swing lines, and three quarters of its roofs reachable without a line.
 - Line ends touch a building, pole, spar or beam. Markers have a floor and room to stand.
 - A bot running the real player takes every climb, swing and flat-roof jump, and walks each interior.
-- Budget: under 1050 draw calls, shadows included, and 2.5 M primitives in view from any perch at quality 2, before people. Shadows come on top of the 2.5 M: the worst perches in Yellow reach 3.8 M with them, which needs watching. `tools/city/view.gd` with `{"perches": 2}` counts them.
-- Hanging cloth is drawn together: whatever differs between sheets is an instance uniform in `cloth.gdshader`. Small pieces cast one merged shadow for each 48 m chunk (`CityBatch`).
+- Budget: under 1050 draw calls, shadows included, and 2.5 M primitives in view from any perch at quality 2, before people. Shadows come on top of the 2.5 M: the worst perch in Yellow comes to 3.4 M with them. `tools/city/view.gd` with `{"perches": 2}` counts them.
+- Hanging cloth is drawn together: whatever differs between sheets is an instance uniform in `cloth.gdshader`. Small pieces cast one merged shadow for each 48 m chunk (`CityBatch`), from their coarser outline if they have one; above 300 triangles their loose bits cast as small pyramids.
 
 ## What the builder gives back
 

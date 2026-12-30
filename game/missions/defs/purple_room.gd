@@ -23,8 +23,8 @@ static func data() -> Dictionary:
 		"people": [
 			{"id": "doorman", "model": "judge", "name": "Usher Glove", "at": Vector3(-5.2, 0, 21.0), "face": Vector3(-8, 0, 26), "wears": P},
 			{"id": "judge0", "model": "judge", "name": "Judge Harrow", "at": "purple_guest_0", "wears": P, "turns": [["purple_letter", 10.0], [Vector3(-20, 9.6, 3), 11.0]]},
-			{"id": "judge1", "model": "judge", "name": "Judge Pell", "at": "purple_guest_1", "wears": P, "days": [0, 1], "turns": [["purple_letter", 10.0], [Vector3(-20, 9.6, 0), 11.0]]},
-			{"id": "judge2", "model": "judge", "name": "Judge Dozer", "at": "purple_guest_2", "wears": P, "turns": [["purple_letter", 10.0], [Vector3(-20, 9.6, 4), 11.0]]},
+			{"id": "judge1", "model": "judge", "name": "Judge Pell", "mood": "pleased", "at": "purple_guest_1", "wears": P, "days": [0, 1], "turns": [["purple_letter", 10.0], [Vector3(-20, 9.6, 0), 11.0]]},
+			{"id": "judge2", "model": "judge", "name": "Judge Dozer", "mood": "drowsy", "at": "purple_guest_2", "wears": P, "turns": [["purple_letter", 10.0], [Vector3(-20, 9.6, 4), 11.0]]},
 			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(30.4, 6.4, 12.4), "face": Vector3(34, 6.4, 8), "wears": Dye.NONE},
 			{"id": "cook", "model": "folk_e", "name": "Cook Bramble", "at": Vector3(-26.4, 0, 16.6), "face": Vector3(-20, 0, 16), "wears": Dye.RED},
 		],

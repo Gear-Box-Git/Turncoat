@@ -239,6 +239,11 @@ func catching() -> bool:
 	return _phase != Phase.NONE
 
 
+## Who has hold of the coat, or null.
+func catcher() -> Warden:
+	return _catcher if catching() else null
+
+
 func try_catch(w: Warden) -> void:
 	if _phase != Phase.NONE or crowd.player == null or crowd.now < crowd.immune_until:
 		return

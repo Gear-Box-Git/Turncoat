@@ -24,6 +24,8 @@ const BREAKS: Array[StringName] = [&"stumble", &"caught", &"fallen"]
 const LEAPS: Array[StringName] = [&"jump", &"wall", &"awning"] ## links the chain counts on landing; their note was at take-off
 const FEET: Array[StringName] = [&"ground", &"bow", &"cut", &"balance", &"hang"] ## where slowness counts; a swing is slow at its ends
 
+const TIMED := 86 ## midi of the lower of the two notes that mark a well-timed move
+
 var pool: SoundPool
 var box: MusicBox
 var links := 0 ## in the chain now
@@ -32,6 +34,7 @@ var notes: Array[int] = [] ## of this chain, midi, for tests
 var on := true ## the setting "Notes while running"
 var tired := 0.0 ## notes heard lately
 var chain: Object ## the player's own, or null
+var _who: Object ## the player followed
 var _leapt := -1 ## links when the last take-off had its note
 var _state: StringName = &""
 var _last := -1 ## midi of the note before
@@ -53,6 +56,11 @@ func flow() -> float:
 func follow(player: Object) -> void:
 	if is_instance_valid(chain) and chain.is_connected(&"changed", _on_chain):
 		chain.disconnect(&"changed", _on_chain)
+	if is_instance_valid(_who) and _who.has_signal(&"timed") and _who.is_connected(&"timed", _on_timed):
+		_who.disconnect(&"timed", _on_timed)
+	_who = player
+	if _who and _who.has_signal(&"timed"):
+		_who.connect(&"timed", _on_timed)
 	_end()
 	_due.clear()
 	var c: Variant = player.get("chain") if player else null
@@ -71,8 +79,21 @@ func _on_chain(count: int, why: StringName) -> void:
 		return
 	links = count
 	best = maxi(best, links)
-	if not why in LEAPS:
+	if not why in LEAPS and why != &"timed": # that has a sound of its own
 		_sing()
+
+
+## A line let go or a fall rolled out at the best moment. It teaches, so it is heard at once, off the
+## beat, and with the notes turned off as well; only its pitch bends to the chord.
+func _on_timed(_kind: StringName) -> void:
+	var h := chord()
+	var bend := 0
+	if not h.is_empty():
+		for k: int in [0, 1, -1, 2, -2, 3, -3]:
+			if int(h[1]) & (1 << posmod(TIMED + k, 12)):
+				bend = k
+				break
+	pool.flat("run_timed", -4.0, pow(2.0, bend / 12.0), &"Sfx", -1, false)
 
 
 ## dB the notes have given up by now.

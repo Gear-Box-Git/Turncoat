@@ -5,6 +5,8 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Windows with rooms behind them: curtains, furniture, a pot or a cat on the sill, the sky in the upper panes, and at night some lit, each by its own lamp.
+- Houses that stand in the ground: stone gutters, base courses, worn doorsteps, weeds, dirt along the walls and hollows that fill with rain.
 - The coat: wet cloth dyes it, two primaries mix, and dye drains with pace and rain.
 - Parkour movement: vaults, climbs, wall runs, line swings, banner slides, awnings and rolls.
 - Coats and skirts lie over the legs, hands and feet hold on to what they climb, dye wicks up from the hem, and Ilo's coat darkens in rain.
@@ -14,7 +16,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Ten jobs, each with three washing days and several ways in.
 - The laundry hub, menus, HUD, settings and three save slots with backups.
 - Original score, sound and voices.
-- A clean run over the roofs plucks a rising tune in the music's key, and a stumble stops it. The notes soften the longer you run, and a setting turns them off.
+- A clean run over the roofs plucks a rising tune in the music's key, and a stumble stops it. The notes soften the longer you run, and a setting turns them off. A well-timed release or roll rings like glass.
 - Sellers call, brooms sweep, washing is shaken out, bees hum, a galley cooks, and a warden's helmet clanks and rolls. The full square hushes for each letter and answers louder every time.
 - Music and street noise make room for lines, whispers and warnings that matter.
 - Dangers can be told by ear: a stare rings from whoever stares, a warden's first look knocks, a bucket sloshes as it comes up, and a gust is heard rising.
@@ -22,6 +24,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Walls, setts and flagstones at real scale up close, props that sit on the ground, and haze that parts near roofs from far.
 - Rain that streaks, rings in the puddles and shines; lantern pools at night; warm, dimmer rooms.
 - People with expressions: eyes turn before heads, faces suit the moment, and there are gestures for calling, folding, pointing, gasping and catching.
+- Life in the street: sellers call to passers-by, washing gets folded on doorsteps, wardens shade their eyes, and whoever sees your coat change gasps, then points.
 - Cut sheets that billow down and drape over whoever is below.
 - The Red Dome from inside: sun through its windows, a dark gallery, a lamp in the crown and an eye of sky over the Purple Room table.
 - A benchmark, `Turncoat --measure`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
@@ -41,6 +44,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Market stalls sell fruit you can tell apart up close and cloth that lies in real folds, and no two chalk walls show the same drawings.
 - Timbers sticking out of two walls in the courts now go all the way to the roof, and every low one leads somewhere.
 - Every roof in the market and the courts has at least two ways on, and a house one floor up that looks within reach is.
+- Four flat roofs in the market and the courts are lived on: a garden with a scarecrow, a judge's deckchair and washed wigs, a lookout who knits, and racing pigeons. Each is one line of vault, slide and leap to the next roof.
 - Something to find at the top of the campanile and the noon tower, and a ladder up the noon tower.
 - Walls in the market and the courts tell small stories: chalk games, a coat on a peg, a mended crack, a doorway bricked up long ago, dye run down from a sill.
 - The title plays over the live city, and a short first-run page sets text size, brightness, quality and difficulty.

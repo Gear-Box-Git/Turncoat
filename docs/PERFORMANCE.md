@@ -92,7 +92,7 @@ With `hold_60` on, `FrameKeeper` looks at how long the graphics card took over 2
 
 Godot 4.7.2 can lock up for good when new shaders first arrive on several kinds of mesh in one frame. The main thread holds a shader and waits for the worker threads to compile it, while every worker waits for the same shader. All threads then sleep and the picture never changes. It needs an empty shader cache, so it strikes on a player's first run or after an update, and fewer cores make it likelier.
 
-`FirstShaders`, called by `boot.gd`, shows every 3D shader once on one plain mesh, one a frame, before the city or anybody is made. **Do not remove it, and build nothing in 3D before it.** `test_first_shaders.gd` fails if a shader lies outside its folders.
+`FirstShaders`, called by `boot.gd`, shows every 3D shader once on one plain mesh, one a frame, before the city or anybody is made. **Do not remove it, and build nothing in 3D before it.** `test_first_shaders.gd` fails if a shader lies outside its folders. The crowd's shaders are written at run time, so they are in no folder: `CrowdFigures.one_of_each` lists a piece for each, shown after the files, and `test_crowd_cloth.gd` checks that list.
 
 Seen with a project of 60 lines and none of our code: six new shaders, each on fifteen kinds of mesh, empty caches, software renderer, four cores.
 

@@ -31,6 +31,7 @@ var sight: CrowdSight
 var spawner: CrowdSpawner
 var refill: CrowdRefill
 var view: CrowdView
+var scenes: CrowdScenes
 var mass: CrowdMass
 var voice: CrowdVoice
 var people: Array[Npc] = []
@@ -88,6 +89,7 @@ func _init() -> void:
 	voice = CrowdVoice.new(self)
 	refill = CrowdRefill.new(self)
 	view = CrowdView.new(self)
+	scenes = CrowdScenes.new(self)
 	mass = CrowdMass.new(self)
 	add_child(mass)
 
@@ -111,6 +113,11 @@ func _exit_tree() -> void:
 func prepare() -> void:
 	_space = get_world_3d().direct_space_state
 	_read_player(0.0001)
+
+
+## Inside a house with no rooms.
+func walled(p: Vector3) -> bool:
+	return p.y < 2.0 and Game.city is City and Game.city.walled(p)
 
 
 func space() -> PhysicsDirectSpaceState3D:
@@ -172,6 +179,7 @@ func step(dt: float) -> void:
 	hunt.tick(dt)
 	view.tick()
 	refill.step(dt)
+	scenes.step(dt)
 	mass.step(dt)
 	for b: Bucket in _buckets.duplicate():
 		if b.step(dt):
@@ -332,8 +340,9 @@ func _on_coat_changed(from: int, to: int, _mixed: bool, _pos: Vector3) -> void:
 	for n in seen_by:
 		warden_saw = warden_saw or n is Warden
 	net.shout(first.position, to, WARDEN_SHOUT if warden_saw else FOLK_SHOUT, first.id)
-	if first is Townsfolk:
-		first.react(Townsfolk.React.POINT)
+	for n in seen_by:
+		if n is Townsfolk:
+			n.react(Townsfolk.React.GASP) ## and then points, being on the hunt now
 	bark(first, &"w_shout" if first is Warden else &"change", "shout", to)
 
 

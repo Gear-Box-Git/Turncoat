@@ -187,6 +187,14 @@ func occupied(p: Vector3, grow := 0.0) -> bool:
 	return false
 
 
+## True inside a house without rooms to walk into.
+func walled(p: Vector3) -> bool:
+	for b: Dictionary in _grid.get(Vector2i(floori(p.x / 4.0), floori(p.z / 4.0)), []):
+		if p.y < b.floors * CityBuilding.FH and int(b.get("hollow", 0)) == 0 and absf(p.x - b.pos.x) < b.size.x * 0.5 and absf(p.z - b.pos.z) < b.size.y * 0.5:
+			return true
+	return false
+
+
 ## True under the roof of a room one can walk into.
 func indoors(p: Vector3) -> bool:
 	for d in _domes:
