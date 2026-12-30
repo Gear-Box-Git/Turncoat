@@ -40,4 +40,4 @@ func advance(dt: float, coat: Object, pos: Vector3) -> void:
 		var near := 1.0 - left / LOW
 		_beat = lerpf(1.45, 0.62, near)
 		beats += 1
-		pool.flat("ui/heart_drip", lerpf(-12.0, -1.0, near), lerpf(0.96, 1.08, near), &"Sfx", -1, false)
+		pool.flat("ui/heart_drip", lerpf(-7.0, 3.0, near), lerpf(0.96, 1.08, near), &"Sfx", -1, false)

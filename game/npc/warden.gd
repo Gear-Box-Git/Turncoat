@@ -67,6 +67,7 @@ func set_state(s: int) -> void:
 	_direct = false
 	_repath = 0.0
 	_windup = -1.0
+	look.armed = false
 	sight_cos = 0.17 if s in [State.CHASE, State.SEARCH, State.FOLLOW, State.SHOUT] else 0.42
 	match s:
 		State.SEARCH:
@@ -241,6 +242,7 @@ func _patrol(dt: float) -> void:
 
 func _chase(dt: float) -> void:
 	var hunt := crowd.hunt
+	look.armed = Game.suspicion.level == Suspicion.Level.WASHED ## when they throw from afar
 	var target := hunt.guess()
 	var flat := Vector2(target.x - position.x, target.z - position.z).length()
 	if Game.suspicion.level == Suspicion.Level.WASHED and _throwing(flat, dt):
