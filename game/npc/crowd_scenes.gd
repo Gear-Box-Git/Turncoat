@@ -47,7 +47,7 @@ func begin(count: int) -> void:
 	if not cast.is_empty() or count < LEAST or not crowd.refill.active() or crowd.quarter_override >= 0:
 		return
 	_find_racks()
-	for model: String in ["folk_b", "folk_c", "folk_a:child", "folk_c:child", "folk_d"]:
+	for model: String in ["folk_b", "folk_c", "folk_a:child", "folk_f:child", "folk_d"]:
 		var n := crowd.spawner.add_extra(crowd.graph.pos[0], model)
 		n.hold_script()
 		cast.append(n)

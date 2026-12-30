@@ -1,6 +1,7 @@
 extends SceneTree
 ## Somebody from every side: a row for each moment, a column for each view.
 ##   xvfb-run -a godot --path game -s "$PWD/tools/characters/turntable.gd" -- out.png warden idle:0,walk:0.25,throw_water:0.5
+##     folk_a:child is the same person as a child
 ##     [--look=3] which of those who share the model   [--dye=1]
 ##     [--near=Head] close up on a bone               [--away=5] metres from the camera: 5, 12 and 30 show the three models
 ##     [--wide=0.62] metres across the picture
@@ -51,13 +52,15 @@ func _run() -> void:
 	var people: Array[CharacterVisual] = []
 	var cams: Array = []
 	for r in moments.size():
-		var v := CharacterVisual.create(who, not full)
+		var v := CharacterVisual.create(who.trim_suffix(PoseBake.CHILD), not full)
 		v.position = Vector3(r, 0, r * 0.4) * APART
 		world.add_child(v)
 		if not full:
 			v.vary(int(_opt("look", "0")))
 		v.set_dye(int(_opt("dye", "1")), int(_opt("dye", "1")))
 		v.set_physics_process(false)
+		if who.ends_with(PoseBake.CHILD):
+			v.scale = Vector3.ONE * PoseBake.CHILD_SIZE
 		v.play(moments[r].get_slice(":", 0), 0.0)
 		people.append(v)
 		for view: String in VIEWS:
@@ -89,6 +92,8 @@ func _run() -> void:
 			var t := float(moments[r].get_slice(":", 1)) * people[r].player.current_animation_length
 			people[r].player.speed_scale = 0.0
 			people[r].player.seek(minf(t, people[r].player.current_animation_length - 0.001), true)
+			if who.ends_with(PoseBake.CHILD):
+				people[r].skeleton.set_bone_pose_scale(people[r].skeleton.find_bone("Head"), Vector3.ONE * PoseBake.CHILD_HEAD)
 			if things[r]:
 				things[r].transform = NpcProps.place(PoseBake.HOLDS[StringName(moments[r].get_slice(":", 0))], people[r].skeleton, moments[r].get_slice(":", 0), t)
 		if k == 21:

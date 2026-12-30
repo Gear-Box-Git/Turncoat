@@ -30,6 +30,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ### Fixed
 - Wardens' helmets, townspeople's hair and long skirts hold up from every side, close by and through the spyglass: no scalp through hair, no skirt through a coat, no crumpled brass.
+- The second child in the chase looks like a child, not a small old man.
 - People sit with their skirts over their laps, and eat apples with their mouths.
 - Street lamps keep their roofs when seen from above, barrels and dye tubs no longer let daylight through, and stalls, baskets and the gull's nest have the sides they were missing.
 - Running through wet cloth no longer makes the picture hitch for a moment as the dye splashes.
