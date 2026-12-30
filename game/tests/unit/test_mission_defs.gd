@@ -169,6 +169,26 @@ func test_no_mix_is_spelled_out() -> void:
 
 
 ## What a scout stage asks for can be seen from the roofs it names.
+func test_the_way_up_is_known() -> void:
+	for d: Dictionary in MissionDef.all():
+		for s: Dictionary in d.stages:
+			if s.get("main", false):
+				continue # finding that way is the job
+			var high := []
+			if s.type == "scout":
+				high.append_array(s.at)
+			for t: Dictionary in d.things:
+				if t.id == s.get("thing", "") or t.id in s.get("of", []):
+					high.append(t.get("stand", t.get("at", "")))
+			for at: Variant in high:
+				if at is Vector3 and at.y > 6.0:
+					check(not WaysUp.feet(at).is_empty(), "%s, %s: no way up to %s in ways_up.gd" % [d.id, s.id, at])
+	var goal := Vector3(-74.0, 22.9, 26.4)
+	eq(WaysUp.next(goal, Vector3(-60, 0, 30), false), Vector3(-77, 0, 12), "from the street: the trellis")
+	eq(WaysUp.next(goal, Vector3(-77, 4, 12), true), Vector3(-73, 9.6, 12.6), "on it: the next ladder")
+	eq(WaysUp.next(goal, Vector3(-60, 21, 30), false), goal, "up high: the goal")
+
+
 func test_sights_can_be_seen() -> void:
 	for d: Dictionary in MissionDef.all():
 		for i in 3:

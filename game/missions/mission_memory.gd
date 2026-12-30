@@ -5,6 +5,12 @@ extends RefCounted
 
 
 static func save_point(r: MissionRunner) -> void:
+	write(r)
+	Events.checkpoint.emit(Save.data.checkpoint)
+
+
+## The same without a word about it, for an errand done within a stage.
+static func write(r: MissionRunner) -> void:
 	var at := r.player.last_safe if r.player.is_inside_tree() else Transform3D()
 	Save.data.checkpoint = {"job": r.def.id, "day": Game.day_index, "mode": Game.mode, "stage": r.index, "at": at,
 		"coat": r.player.coat.to_dict(), "suspicion": Game.suspicion.to_dict(), "time": r.time, "unseen": r.unseen, "caught": r.caught,
@@ -12,7 +18,6 @@ static func save_point(r: MissionRunner) -> void:
 		"tools": r.play.tools.to_dict() if r.play.tools != null else {}, "weather": r.city.weather.look}
 	if Game.mode != Game.Mode.PRACTICE:
 		Save.save_game()
-	Events.checkpoint.emit(Save.data.checkpoint)
 
 
 static func resume(r: MissionRunner, c: Dictionary) -> void:

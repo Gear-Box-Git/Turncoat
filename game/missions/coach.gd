@@ -95,6 +95,8 @@ func _goal() -> void:
 		Events.callout.emit(mark, "", "gold", 0.0)
 	var d := mark.global_position.distance_to(player.global_position)
 	var words := str(runner.stage().get("hint", ""))
+	if _first == null and runner.on_the_way():
+		words = "Up here" if words == "" else "%s: up here" % words
 	if words == "" or (runner.stage().type == "scout" and runner.scout.high_and_still()):
 		return
 	## from far away or up high the target is pointed out, up close it is not needed

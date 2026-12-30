@@ -126,6 +126,8 @@ static func _high_wind(k: LayoutKit, _day: int) -> Dictionary:
 	k.d.climbs.append({"kind": "net", "pos": Vector3(-76.62, -0.4, -69.8), "side": W, "size": Vector2(1.5, 8.5), "green": ""})
 	k.d.paths.append([Vector3(-65.2, 7.1, -61.0), Vector3(-66.6, 7.6, -61.0), Vector3(-69.2, 8.4, -61.0), Vector3(-71.6, 9.1, -61.0),
 			Vector3(-72.3, 9.25, -61.4), Vector3(-73.4, 8.9, -64.1), Vector3(-74.6, 8.45, -67.3), Vector3(-75.4, 8.11, -69.6)])
+	# an old sail down the mast, to slide by: nobody has to climb down in a gale
+	k.d.banners.append({"top": Vector3(-74.3, 8.1, -69.8), "bottom": Vector3(-74.3, 1.2, -69.8), "normal": Vector3.RIGHT, "w": 1.8, "dye": Dye.NONE, "days": []})
 	k.marker("vane_mail", Vector3(-75.1, 8.15, -69.8), 0.0)
 	k.marker("vane_nest", Vector3(-75.6, 8.11, -69.7), 0.0)
 	k.marker("vane_deck", Vector3(-77.6, -0.4, -69.8), 0.0)

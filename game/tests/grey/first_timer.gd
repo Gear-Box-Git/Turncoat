@@ -265,6 +265,9 @@ func _goal_id() -> String:
 	if not s.has("of"):
 		return r.goal_thing()
 	var best := ""
+	for id: String in s.of: # one that this very coat will do for comes first
+		if r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).get("dye", -1) == r.player.coat.dye:
+			return id
 	for id: String in s.of:
 		var t := r.thing(id)
 		if t != null and not r.got.has(id) and (best == "" or t.global_position.distance_to(r.player.global_position) < r.thing(best).global_position.distance_to(r.player.global_position)):
@@ -562,7 +565,7 @@ func _decide(p: Player) -> void:
 	if not _stops.is_empty() and flat < 2.2 and absf(target.y - here.y) < 2.0:
 		_do("wait", [{"wait": 1.0}])
 		return
-	if _dress(p, target):
+	if _fetch_colour(p) or _dress(p, target):
 		return
 	if _look_out(p):
 		return
@@ -602,6 +605,32 @@ func _can_get(dye: int) -> bool:
 	if have.has(dye):
 		return true
 	return Dye.PRIMARIES.any(func(a: int) -> bool: return have.has(a) and Dye.PRIMARIES.any(func(b: int) -> bool: return a != b and have.has(b) and Dye.mix(a, b) == dye))
+
+
+## The goal is a list of colours, and the screen says which are left: one that
+## this wet coat is half way to, or else any it knows cloth for.
+func _fetch_colour(p: Player) -> bool:
+	var left := (r.stage().get("of", []) as Array).filter(func(id: String) -> bool: return r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).has("dye")) \
+			.map(func(id: String) -> int: return r.thing(id).data.needs.dye)
+	if left.is_empty() or p.coat.dye in left:
+		return false
+	var best := -1
+	var best_w := INF
+	for d: int in left:
+		if not _can_get(d):
+			continue
+		var w := rng.randf() + (0.0 if Dye.is_primary(d) else 0.6)
+		if p.coat.is_wet() and Dye.PRIMARIES.any(func(c: int) -> bool: return c != p.coat.dye and Dye.mix(p.coat.dye, c) == d):
+			w -= 2.0
+		if w < best_w:
+			best_w = w
+			best = d
+	if best < 0 or int(tried_doors.get("colour %d" % best, 0)) > 5:
+		return false
+	tried_doors["colour %d" % best] = int(tried_doors.get("colour %d" % best, 0)) + 1
+	planner._pairs.clear()
+	_do("dress", [{"dye": best}])
+	return true
 
 
 ## Puts on what a guard asked for, or the colour of the quarter.

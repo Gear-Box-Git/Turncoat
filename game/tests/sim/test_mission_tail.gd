@@ -46,7 +46,7 @@ func test_lost_he_waits() -> void:
 		check(m.folk[0].position.distance_to(at) < 0.3, "stands still")
 		check(m.folk[0].gesture != &"walk" and m.folk[0].velocity.length() < 0.05, "and not walking on the spot")
 		eq(p.runner.stage().id, "follow", "nothing starts over")
-		check(p.runner.target().distance_to(m.folk[0].position) < 0.1, "the goal still points at him")
+		check(p.runner.goal().distance_to(m.folk[0].position) < 0.1, "the goal still points at him")
 		await _trail(p, 12.0, func() -> bool: return p.runner.stage().id != "follow", 120.0)
 		eq(p.runner.stage().id, "listen", "day %d: found again and followed to the end" % day)
 		await end(p)

@@ -142,8 +142,27 @@ func stage() -> Dictionary:
 	return s[index] if index >= 0 and index < s.size() else {}
 
 
-## Where the stage wants you.
+## Where the stage wants you next: the goal, or from the street the foot of the
+## way up to it.
 func target() -> Vector3:
+	var at := goal()
+	var s := stage()
+	var stand := at
+	if s.has("of") or s.has("thing"): # the way leads to where one stands to use it
+		var t := thing(goal_thing()) if s.has("thing") else _open_near(at)
+		if t != null and t.data.has("stand"):
+			stand = place(t.data.stand)
+	var to := WaysUp.next(stand, player.global_position, player.state == &"climb")
+	return at if to == stand else to
+
+
+## Is the sign not at the goal itself but on the way to it?
+func on_the_way() -> bool:
+	return target().distance_to(goal()) > 0.1
+
+
+## Where the goal of the stage is.
+func goal() -> Vector3:
 	var s := stage()
 	if s.has("of"):
 		return _nearest_open(s)
@@ -170,6 +189,14 @@ func _nearest_open(s: Dictionary) -> Vector3:
 		if t != null and not got.has(id) and t.global_position.distance_to(player.global_position) < best.distance_to(player.global_position):
 			best = t.global_position
 	return best if best.is_finite() else player.global_position
+
+
+func _open_near(at: Vector3) -> MissionThing:
+	for id: String in stage().of:
+		var t := thing(id)
+		if t != null and t.global_position.distance_to(at) < 0.1:
+			return t
+	return null
 
 
 func need() -> int:
@@ -464,6 +491,7 @@ func _done_with(t: MissionThing) -> void:
 			pass_stage()
 		else:
 			tell_goal()
+			MissionMemory.write(self) # nobody does the same errand twice for having closed the game
 		return
 	if t.enabled and (t.id == goal_thing() or t.id == str(stage().get("or", ""))):
 		if stage().type in ["take", "swap"]:

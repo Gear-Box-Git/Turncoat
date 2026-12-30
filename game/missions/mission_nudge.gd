@@ -37,7 +37,7 @@ func tick(dt: float) -> void:
 	if r.talking() or Game.suspicion.level >= Suspicion.Level.WANTED or Game.mode == Game.Mode.TIME_TRIAL:
 		return
 	var now := [r.gates.size(), r.noted.size(), r.got.size(), r.moments.size(), r.player.carrying]
-	var d := r.target().distance_to(r.player.global_position)
+	var d := r.goal().distance_to(r.player.global_position)
 	if now != _was or d < _best - CLOSER:
 		_was = now
 		_best = minf(d, _best)

@@ -79,7 +79,7 @@ func _on_cut(_c: Node3D) -> void:
 ## Thrown out and bare: whoever has an errand in the street dresses for it.
 func _on_thrown_out(_pos: Vector3) -> void:
 	_restart()
-	var here := Quarter.dye(Quarter.at(r.target()))
+	var here := Quarter.dye(Quarter.at(r.goal()))
 	if not r.stage().get("main", false) and not (not _goals.is_empty() and _goals[0].has("dye")):
 		_goals.push_front({"dye": here, "left": 60.0})
 
@@ -187,7 +187,7 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 		_going = false
 	if _step_off > 0.0:
 		_step_off -= dt
-		i.dir = ((r.target() - p.global_position) * Vector3(1, 0, 1)).normalized()
+		i.dir = ((r.goal() - p.global_position) * Vector3(1, 0, 1)).normalized()
 		return
 	if _gi >= _goals.size():
 		_after += dt
@@ -200,7 +200,7 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 		if _in_the_air(p):
 			_dangle += dt
 			if _dangle > 4.0: # bouncing on an awning: off it
-				i.dir = ((r.target() - p.global_position) * Vector3(1, 0, 1)).normalized()
+				i.dir = ((r.goal() - p.global_position) * Vector3(1, 0, 1)).normalized()
 			if fmod(_dangle, 1.5) < dt: # caught hold of something on the way: let go
 				i.let_go = true
 			return
