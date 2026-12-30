@@ -1,6 +1,7 @@
 class_name CityInteriors
 extends RefCounted
 ## Fits out the rooms a layout lists under `interiors`: {kind, building, ...}.
+## Kind "landmark" goes to CityLandmarks.
 
 static func build(e: Dictionary, b: Dictionary, city: City, props: CityProps) -> void:
 	var o: Vector3 = b.pos
@@ -13,6 +14,8 @@ static func build(e: Dictionary, b: Dictionary, city: City, props: CityProps) ->
 	var mark := func(id: String, x: float, z: float, yaw := 0.0) -> void:
 		city.layout_markers[id] = {"pos": o + Vector3(x, 0, z), "yaw": yaw}
 	match e.kind:
+		"landmark":
+			CityLandmarks.build(e, b, city, props)
 		"market_house":
 			# a hall with two rows of posts, stalls under them, a gallery of goods
 			for x: float in [-hw * 0.4, hw * 0.4]:
