@@ -60,3 +60,39 @@ func test_it_falls_in_step_with_the_burying() -> void:
 	for q in sim.p:
 		mid += q.y / sim.p.size()
 	check(mid < -3.6, "mean height %.2f" % mid)
+
+
+func test_an_awning_canvas_lies_on_what_holds_the_runner() -> void:
+	for yaw: float in [0.0, 90.0]:
+		var a := Awning.make_awning(3.0, 2.0, Dye.RED, false)
+		a.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Vector3(4, 3, -2))
+		add_child(a)
+		var skin: MeshInstance3D = a.visual.get_child(0)
+		var body: StaticBody3D = a.find_children("*", "StaticBody3D", true, false)[0]
+		var half: Vector3 = (body.get_child(0).shape as BoxShape3D).size * 0.5
+		var len: float = skin.get_instance_shader_parameter(&"size").y
+		var to_box := body.global_transform.affine_inverse() * skin.global_transform
+		for c: Vector3 in [Vector3(-1.5, 0, 0), Vector3(1.5, 0, 0), Vector3(-1.5, -len, 0), Vector3(1.5, -len, 0)]:
+			var q := to_box * c
+			check(absf(absf(q.x) - half.x) < 0.02 and absf(absf(q.z) - half.z) < 0.02 and absf(q.y - half.y) < 0.02, "corner on the collider's top, %s in %s" % [q, half])
+		check((skin.global_basis * Vector3.BACK).y > 0.8, "the sag side is up")
+		a.free()
+
+
+func test_an_awning_gives_under_a_landing_and_springs_back() -> void:
+	var a := Awning.make_awning(3.0, 2.0, Dye.RED, false)
+	add_child(a)
+	a.visual.set_process(false)
+	a.bounce()
+	a.visual.call(&"push", a.centre(), Vector3.UP * 7.0) # the runner on the way up, still touching
+	var low := 0.0
+	var high := 0.0
+	for i in 90:
+		a.visual.call(&"_process", 1.0 / 60.0)
+		var dent: float = (a.visual.get_child(0).get_instance_shader_parameter(&"swing") as Vector2).x
+		low = minf(low, dent)
+		high = maxf(high, dent)
+	check(low < -0.1 and low > -0.35, "dips a hand's breadth or two, %.2f m" % low)
+	check(high < 0.12, "and does not leap, %.2f m" % high)
+	near((a.visual.get_child(0).get_instance_shader_parameter(&"swing") as Vector2).x, 0.0, 0.01, "taut again")
+	a.free()
