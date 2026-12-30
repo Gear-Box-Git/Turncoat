@@ -11,6 +11,7 @@ signal stage_begun(index: int)
 signal completed(result: Dictionary)
 
 const FORGIVE := 90.0 ## calm seconds until one seen change is forgotten
+const WASHED_LOW := 26.0 ## out of sight, when any colour will do for them: no change helps, and no hunt goes cold
 const LINE := 4.2 ## seconds for a line of conversation
 
 var play: Play
@@ -322,7 +323,8 @@ func _tick_stage(s: Dictionary, dt: float) -> void:
 					_hue_and_cry(s)
 				return
 			_hidden = 0.0 if _anyone_looking() else _hidden + dt
-			if _stage_t > 3.0 and (Game.suspicion.level < Suspicion.Level.WANTED or (_hidden > 3.0 and not Game.suspicion.matches(player.coat.dye))):
+			var low := Game.suspicion.level == Suspicion.Level.WASHED and _hidden > WASHED_LOW
+			if _stage_t > 3.0 and (Game.suspicion.level < Suspicion.Level.WANTED or low or (_hidden > 3.0 and not Game.suspicion.matches(player.coat.dye))):
 				crowd.hunt.give_up()
 				Game.suspicion.reset()
 				pass_stage()

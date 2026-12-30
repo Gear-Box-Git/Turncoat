@@ -83,3 +83,20 @@ func test_guards_are_neither_blind_nor_hasty() -> void:
 			check(t > 1.5, "%s day %d: time to leave, %.1f s" % [e[0], day, t])
 			check(t < 14.0, "%s day %d: nobody minds" % [e[0], day])
 			await end(p)
+
+
+## Seen changing too often, no colour helps any more: then lying low must.
+func test_washed_out_and_lying_low() -> void:
+	var p := await begin("running_orange", 0, "")
+	p.player.coat.set_dry(Dye.RED)
+	p.runner.enter(p.runner.stage_index("bell"))
+	await seconds(4.0)
+	for i in 3:
+		Game.suspicion.witnessed_change(Dye.RED, Quarter.RED)
+	eq(Game.suspicion.level, Suspicion.Level.WASHED, "washed")
+	p.crowd.immune_until = INF # nobody finds the hiding place
+	await seconds(10.0)
+	eq(p.runner.stage().id, "bell", "not at once")
+	await until(p, func() -> bool: return p.runner.stage().id != "bell", 30.0)
+	eq(p.runner.stage().id, "names", "but in the end")
+	await end(p)
