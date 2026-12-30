@@ -2,11 +2,13 @@ class_name AmbienceMix
 extends Node
 ## Air of the place: beds per quarter, wind by strength, rain, and stray gulls and pigeons.
 
-const BEDS: Array[String] = ["market", "courts", "harbour", "garden", "sea", "wind_soft", "wind_strong", "rain", "rain_roof", "attic", "dome"]
+const BEDS: Array[String] = ["market", "courts", "harbour", "garden", "sea", "wind_soft", "wind_strong", "rain", "rain_roof", "rain_eaves", "attic", "dome"]
+const FADE := {"rain": 2.5, "rain_eaves": 0.5} ## seconds; a doorway is one step away
 
 var place := "none" ## none, city, attic, dome
 var quarter := 0
 var raining := false
+var covered := false ## the player stands under a roof of some kind
 var wind := 0.3
 var height := 0.0 ## player's height above the street
 var pool: SoundPool
@@ -33,6 +35,7 @@ func targets() -> Dictionary:
 				"wind_soft": clampf(0.25 + w, 0.0, 0.8),
 				"wind_strong": smoothstep(0.3, 1.0, w) * (0.75 + 0.25 * sin(_gust * 0.4)),
 				"rain": 1.0 if raining else 0.0,
+				"rain_eaves": 1.0 if raining and covered else 0.0,
 			}
 	return out
 
@@ -45,7 +48,7 @@ func advance(dt: float, listener: Vector3) -> void:
 		var now: float = _level.get(bed, 0.0)
 		if goal <= 0.0 and now <= 0.0:
 			continue
-		now = move_toward(now, goal, dt / (3.5 if bed != "rain" else 2.5))
+		now = move_toward(now, goal, dt / float(FADE.get(bed, 3.5)))
 		_level[bed] = now
 		var p: AudioStreamPlayer = _players.get(bed)
 		if p == null and now > 0.0:
@@ -61,7 +64,7 @@ func advance(dt: float, listener: Vector3) -> void:
 			p.queue_free()
 			_players.erase(bed)
 		elif p:
-			p.volume_db = linear_to_db(now)
+			p.volume_db = linear_to_db(now * (1.0 - 0.7 * level("rain_eaves")) if bed == "rain" else now)
 	if place == "city" and not raining:
 		_birds(dt, listener)
 	if place == "city" and quarter == 1:
