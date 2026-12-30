@@ -52,6 +52,7 @@ The game is not signed with a paid certificate, so Windows and macOS warn you th
 - Lanes with something to come across: a whale half painted on a wall, fish hung to dry over an interested cat, lemons trained along a garden wall, a hedge goose with her goslings, and a supper left under a lantern. Two places that no job points to are remembered if you find them.
 - Market and courts: a noon clock tower, a tiled well, quarter gates, trade signs, a bell over the campanile, a court front and scales, a barred jail, a grand door and hall for the Red Dome, and three different washing days for each.
 - A striped white cloth is tied to every ladder, trellis and net: if it has one, you can climb it.
+- No gaps beside the Red Dome's windows, and a straight gold rail round the Purple Room.
 - The Purple Room has a carpet, candles, and the four quarters' cloths on its wall. The Chancellor's portrait is a proper old painting, and the square's pillars and painted ring are worn by weather and feet.
 - Market stalls sell fruit you can tell apart up close and cloth that lies in real folds, and no two chalk walls show the same drawings.
 - Timbers sticking out of two walls in the courts now go all the way to the roof, and every low one leads somewhere.
