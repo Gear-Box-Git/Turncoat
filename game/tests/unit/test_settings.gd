@@ -77,6 +77,8 @@ func test_unwritable_path() -> void:
 
 
 func test_every_default_binding_is_sound() -> void:
+	for r: Array in Bindings.LIST:
+		check(r[2] != "", "%s has a key" % r[0])
 	for dev in 2:
 		for a in Bindings.actions():
 			var t := Bindings.default_token(a, dev)
