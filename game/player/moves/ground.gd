@@ -62,7 +62,7 @@ func _tick_busy(dt: float) -> bool:
 	match _mode:
 		&"roll":
 			var d := p.intent.dir
-			var s := clampf(flat.length(), 4.0, T.SPRINT)
+			var s := clampf(flat.length(), 4.0, p.top_speed())
 			var way := flat.normalized() if flat.length() > 0.3 else p.facing
 			if d.length() > 0.2:
 				way = way.slerp(d.normalized(), 6.0 * dt).normalized() if way.dot(d) > -0.9 else d.normalized()
@@ -296,7 +296,7 @@ func _wish_speed() -> float:
 	if p.carrying != &"":
 		return minf(T.CARRY_MAX, T.WALK if k < T.WALK_STICK else T.CARRY_MAX)
 	if p.intent.run:
-		return T.SPRINT
+		return p.top_speed()
 	if k < T.WALK_STICK:
 		return lerpf(0.9, T.WALK, clampf((k - 0.12) / 0.3, 0.0, 1.0))
 	return lerpf(3.0, T.JOG, clampf((k - T.WALK_STICK) / 0.35, 0.0, 1.0))
