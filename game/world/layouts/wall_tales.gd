@@ -8,12 +8,15 @@ extends RefCounted
 const WIDTH := {"mended": 1.5, "chalk": 2.1, "pegs": 1.6, "notices": 1.5, "shrine": 0.9, "blocked": 1.7, "heights": 0.6}
 const CHALK := Color(0.93, 0.92, 0.88)
 const TIMBER := Color(0.5, 0.4, 0.32)
+const SALT := 1 ## chosen so that no two chalk walls match; test_city_days checks
 
 static var lost: Array[String] = [] ## those that found no room, for the tests
+static var drawn := {} ## wall -> the chalk drawings on it, for the tests
 
 var m: CityLandmarks
 var f: Transform3D
 var rng := RandomNumberGenerator.new()
+var wall := ""
 
 
 static func hang(e: Dictionary, b: Dictionary, p_m: CityLandmarks) -> void:
@@ -36,6 +39,7 @@ static func hang(e: Dictionary, b: Dictionary, p_m: CityLandmarks) -> void:
 		return
 	t.f = t.f * Transform3D(Basis(), Vector3(x, 0, 0))
 	t.m.shell.aim(t.f.origin)
+	t.wall = "%s %d %.1f" % [b.id, e.side, e.at]
 	t.call(StringName("_" + str(e.tale)), e)
 
 
@@ -159,42 +163,73 @@ func _mended(_e: Dictionary) -> void:
 			_box(Vector3(c.x + s - 0.02, c.y - 0.05, 0.0), Vector3(c.x + s + 0.02, c.y + 0.05, 0.04))
 
 
-## A house, a sun, a cat, and squares to hop on the paving below.
+## What the children draw: strokes as x0, y0, x1, y1 and loops as x, y, rx, ry, about 0.7 m across.
+const DRAWINGS := {
+	"house": [[[-0.3, -0.25, 0.3, -0.25], [0.3, -0.25, 0.3, 0.12], [0.3, 0.12, -0.3, 0.12], [-0.3, 0.12, -0.3, -0.25], [-0.35, 0.12, 0, 0.4], [0, 0.4, 0.35, 0.12], [-0.08, -0.25, -0.08, 0.0], [-0.08, 0, 0.08, 0], [0.08, 0, 0.08, -0.25], [0.17, 0.27, 0.17, 0.45]], []],
+	"sun": [[[0.17, 0, 0.3, 0.02], [0.12, 0.12, 0.22, 0.22], [0, 0.17, 0.01, 0.31], [-0.12, 0.12, -0.21, 0.2], [-0.17, 0, -0.3, -0.01], [-0.12, -0.12, -0.2, -0.22], [0, -0.17, 0, -0.29], [0.12, -0.12, 0.22, -0.2]], [[0, 0, 0.13, 0.13]]],
+	"cat": [[[0.13, 0.09, 0.15, 0.24], [0.15, 0.24, 0.21, 0.15], [0.25, 0.15, 0.31, 0.24], [0.31, 0.24, 0.32, 0.09], [-0.14, -0.13, -0.14, -0.28], [0.06, -0.13, 0.06, -0.28], [-0.24, 0, -0.36, 0.25]], [[-0.04, -0.03, 0.2, 0.13], [0.22, 0.07, 0.1, 0.09]]],
+	"boat": [[[-0.34, -0.1, 0.34, -0.1], [0.34, -0.1, 0.2, -0.28], [0.2, -0.28, -0.2, -0.28], [-0.2, -0.28, -0.34, -0.1], [0, -0.1, 0, 0.4], [0.03, 0.36, 0.28, -0.02], [0.28, -0.02, 0.03, -0.02], [-0.03, 0.28, -0.22, -0.02], [-0.22, -0.02, -0.03, -0.02], [-0.4, -0.35, -0.2, -0.32], [-0.12, -0.35, 0.1, -0.32], [0.18, -0.35, 0.38, -0.32]], []],
+	"warden": [[[-0.2, 0.3, 0.2, 0.3], [-0.12, 0.3, -0.1, 0.42], [-0.1, 0.42, 0.1, 0.42], [0.1, 0.42, 0.12, 0.3], [-0.07, 0.13, 0, 0.16], [0, 0.16, 0.07, 0.13], [0, 0.07, -0.2, -0.24], [0, 0.07, 0.2, -0.24], [-0.2, -0.24, 0.2, -0.24], [-0.07, -0.24, -0.07, -0.37], [0.07, -0.24, 0.07, -0.37], [-0.07, -0.03, -0.27, 0.1], [0.07, -0.03, 0.3, -0.03], [0.3, -0.35, 0.3, 0.35]], [[0, 0.18, 0.11, 0.11]]],
+	"fish": [[[-0.2, 0, -0.36, 0.15], [-0.36, 0.15, -0.33, -0.15], [-0.33, -0.15, -0.2, 0], [0.09, 0.12, 0.05, -0.12], [-0.04, 0.12, -0.08, -0.12]], [[0.05, 0, 0.26, 0.14], [0.2, 0.04, 0.018, 0.018]]],
+	"goose": [[[0.17, -0.02, 0.2, 0.24], [0.33, 0.29, 0.43, 0.26], [0.43, 0.26, 0.33, 0.24], [-0.05, -0.17, -0.05, -0.33], [0.08, -0.17, 0.08, -0.33], [-0.05, -0.33, 0.02, -0.33], [0.08, -0.33, 0.15, -0.33], [-0.25, 0, -0.38, 0.1]], [[-0.02, -0.04, 0.24, 0.14], [0.26, 0.27, 0.075, 0.065]]],
+	"noughts": [[[-0.1, -0.28, -0.1, 0.28], [0.1, -0.28, 0.1, 0.28], [-0.3, -0.1, 0.3, -0.1], [-0.3, 0.1, 0.3, 0.1], [-0.25, 0.15, -0.15, 0.25], [-0.25, 0.25, -0.15, 0.15], [-0.05, -0.05, 0.05, 0.05], [-0.05, 0.05, 0.05, -0.05], [0.15, -0.25, 0.25, -0.15], [0.15, -0.15, 0.25, -0.25], [-0.3, 0.31, 0.31, -0.3]], [[0.2, 0.2, 0.055, 0.055], [-0.2, -0.2, 0.055, 0.055]]],
+	"dome": [[[-0.3, -0.3, 0.3, -0.3], [-0.24, -0.3, -0.24, 0], [0.24, -0.3, 0.24, 0], [-0.28, 0, 0.28, 0], [-0.24, 0, -0.17, 0.2], [-0.17, 0.2, 0, 0.29], [0, 0.29, 0.17, 0.2], [0.17, 0.2, 0.24, 0], [0, 0.29, 0, 0.42]], [[0, -0.14, 0.07, 0.09]]],
+	"friends": [[[-0.18, 0.13, -0.18, -0.1], [-0.18, -0.1, -0.27, -0.33], [-0.18, -0.1, -0.1, -0.33], [0.18, 0.05, 0.18, -0.12], [0.18, -0.12, 0.1, -0.33], [0.18, -0.12, 0.27, -0.33], [-0.18, 0.05, 0, -0.03], [0, -0.03, 0.18, 0], [-0.18, 0.05, -0.34, -0.05], [0.18, 0, 0.35, 0.1]], [[-0.18, 0.23, 0.1, 0.1], [0.18, 0.14, 0.09, 0.09]]],
+}
+
+
+## Three drawings, no two walls with the same three, and a game on the paving below.
 func _chalk(_e: Dictionary) -> void:
 	m.shell.ink(CityShell.PLAIN, CHALK)
-	var w := 0.024
-	for l: Array in [[-0.9, 0.55, -0.3, 0.55], [-0.3, 0.55, -0.3, 1.0], [-0.3, 1.0, -0.9, 1.0], [-0.9, 1.0, -0.9, 0.55], [-0.95, 1.0, -0.6, 1.32], [-0.6, 1.32, -0.25, 1.0], [-0.68, 0.55, -0.68, 0.82], [-0.68, 0.82, -0.52, 0.82], [-0.52, 0.82, -0.52, 0.55]]:
-		_line(Vector2(l[0], l[1]), Vector2(l[2], l[3]), w)
-	_loop(Vector2(0.72, 1.35), Vector2(0.12, 0.12), w)
-	for i in 8:
-		var d := Vector2.from_angle(TAU * i / 8 + 0.2)
-		_line(Vector2(0.72, 1.35) + d * 0.17, Vector2(0.72, 1.35) + d * 0.27, w)
-	_loop(Vector2(0.2, 0.68), Vector2(0.2, 0.13), w)
-	_loop(Vector2(0.45, 0.88), Vector2(0.1, 0.09), w)
-	for l: Array in [[0.37, 0.93, 0.39, 1.05], [0.39, 1.05, 0.45, 0.97], [0.47, 0.97, 0.53, 1.05], [0.53, 1.05, 0.54, 0.92], [0.1, 0.56, 0.1, 0.42], [0.3, 0.56, 0.3, 0.42], [0.0, 0.7, -0.12, 0.95]]:
-		_line(Vector2(l[0], l[1]), Vector2(l[2], l[3]), w)
+	rng.seed = hash([wall, SALT])
+	var left := DRAWINGS.keys()
+	var picked: Array[String] = []
+	for i in 3:
+		var pick: String = left.pop_at(rng.randi() % left.size())
+		picked.append(pick)
+		var at := Vector2(-0.72 + i * 0.72 + rng.randf_range(-0.04, 0.04), rng.randf_range(0.72, 1.12))
+		var k := Vector2(rng.randf_range(0.78, 1.0), rng.randf_range(0.78, 1.0))
+		if rng.randf() < 0.5 and pick != "noughts":
+			k.x = -k.x
+		for l: Array in DRAWINGS[pick][0]:
+			_line(at + Vector2(l[0], l[1]) * k, at + Vector2(l[2], l[3]) * k, 0.024)
+		for l: Array in DRAWINGS[pick][1]:
+			_loop(at + Vector2(l[0], l[1]) * k, Vector2(l[2], l[3]) * k.abs(), 0.024 if l[2] > 0.03 else 0.014)
+	picked.sort()
+	drawn[wall] = " ".join(picked)
 	# the paving: the same strokes, laid flat
-	var wall := f
-	f = f * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.005, 0.5))
+	var upright := f
+	f = f * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(rng.randf_range(-0.3, 0.3), 0.005, 0.5))
+	if rng.randf() < 0.35: # a snail to hop round instead
+		var last := Vector2(0.62, -0.75)
+		for i in range(1, 34):
+			var q := Vector2(0, -0.75) + Vector2.from_angle(i * 0.42) * (0.62 - i * 0.0165)
+			_line(last, q, 0.03, 0.02)
+			if i % 3 == 0 and i < 20:
+				_line(q, Vector2(0, -0.75) + Vector2.from_angle(i * 0.42) * (0.62 - (i + 15) * 0.0165), 0.026, 0.02)
+			last = q
+		f = upright
+		return
 	var y := 0.0
-	for row: int in [1, 1, 2, 1, 2, 1]:
+	var rows: Array = [[1, 1, 2, 1, 2, 1], [1, 2, 1, 2, 1], [1, 1, 1, 2, 1, 2]][rng.randi() % 3]
+	for row: int in rows:
 		for c in row:
 			var x0 := -0.24 * row + c * 0.48
 			for l: Array in [[x0, y, x0 + 0.46, y], [x0 + 0.46, y, x0 + 0.46, y - 0.42], [x0 + 0.46, y - 0.42, x0, y - 0.42], [x0, y - 0.42, x0, y]]:
 				_line(Vector2(l[0], l[1]), Vector2(l[2], l[3]), 0.03, 0.02)
 		y -= 0.44
-	f = wall
+	f = upright
 
 
 ## A rail by a door that is not there any more: a coat, a hat, one peg free.
-func _pegs(e: Dictionary) -> void:
+func _pegs(_e: Dictionary) -> void:
 	m.shell.ink(CityShell.PLANK, TIMBER)
 	_box(Vector3(-0.72, 1.72, 0.0), Vector3(0.72, 1.84, 0.035))
 	for i in 4:
 		var x := -0.54 + i * 0.36
 		_box(Vector3(x - 0.015, 1.755, 0.03), Vector3(x + 0.015, 1.785, 0.13))
-	var dye: int = e.get("dye", Dye.NONE)
-	var cloth := Color(0.52, 0.46, 0.38) if dye == Dye.NONE else Dye.color(dye).lerp(Color(0.45, 0.4, 0.34), 0.45)
+	# undyed wool, so that nobody takes it for cloth that is wet or worth stealing
+	var cloth: Color = [Color(0.42, 0.35, 0.28), Color(0.5, 0.46, 0.4), Color(0.33, 0.29, 0.26)][rng.randi() % 3]
 	# the coat: folds from the peg outwards, longer at the back
 	var n := 14
 	for i in n:

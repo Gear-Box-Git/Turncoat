@@ -3,12 +3,11 @@ extends Node3D
 ## The real city behind the title: a clear washing day, people in the streets
 ## and Ilo up on the roofs, seen in a few slow shots.
 ##
-## The build takes over half a second, so it runs on a thread while the menu is
-## already in use. Textures loaded on that thread wait for this one to draw,
-## which would lock up anybody leaving meanwhile, so the shared materials are
-## fetched here first, one a frame. `ready_to_show` fires with the whole thing still outside the
-## scene; call show_city() behind a cover, wait for `shown`, then lift the cover.
-## Nothing here touches the save, and close() may be called at any moment.
+## The build takes over half a second, so a Loading.Builder makes it on a thread
+## while the menu is already in use. `ready_to_show` fires with the whole thing
+## still outside the scene; call show_city() behind a cover, wait for `shown`,
+## then lift the cover. Nothing here touches the save, and close() may be called
+## at any moment: it never waits for the build.
 
 signal ready_to_show
 signal shown
@@ -18,11 +17,6 @@ const DAY := {"index": 0, "wash": [Dye.YELLOW, Dye.RED, Dye.BLUE], "weather": "c
 const SHOT_TIME := 18.0
 const PEOPLE := 34
 const NEAR := 42.0 ## people are only put this close to what a shot looks at
-const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water",
-	&"water_low", &"boat", &"boat_out", &"cloth", &"contact", &"eye"] ## all of them: a shader with an #include, first read on a thread, waits for the next frame, and when the game closes there is none
-const PATIENCE := 30000 ## ms to wait for the builder when leaving: the game must not close under it
-const ANSWER := 2000 ## us of answering the builder without a break
-const NAP := 50 ## us between; some systems make this many times longer
 const SETTLE := 4 ## frames drawn behind the cover, so that the first look is smooth
 
 ## from, to: the camera's slow way. look: what it keeps in view. The left third
@@ -43,18 +37,11 @@ var crowd: Crowd
 var cam: Camera3D
 var ilo: HubFigure
 var shot := 0
-static var _stuck: Array[Thread] = [] ## builders that never came back; kept so that they are not freed while running
 
-## The renderer that stands in when there is no window crashes when two threads
-## make textures or meshes at once, so there the city is built on this one.
-static var on_thread := DisplayServer.get_name() != "headless"
-
-var _thread: Thread
-var _warm := -1 ## next of MATERIALS to fetch
+var _builder: Loading.Builder
 var _t := 0.0
 var _asked := false
 var _live := false
-var _quitting := false
 var _culling := false
 var _quarter := 0
 
@@ -65,39 +52,24 @@ static func wanted() -> bool:
 
 
 func start() -> void:
-	if _warm < 0:
-		_warm = 0
+	if _builder == null and city == null:
+		_builder = Loading.Builder.begin(maker, DAY)
+		_builder.finished.connect(_built)
 
 
 ## From start() until the city is made or has failed.
 func building() -> bool:
-	return _warm >= 0 and (_warm <= MATERIALS.size() or _at_work())
+	return _builder != null
 
 
-func _at_work() -> bool:
-	return _thread != null and _thread.is_started()
-
-
-func _prepare() -> void:
-	if _warm < MATERIALS.size():
-		CityMaterials.get_mat(MATERIALS[_warm])
-	elif not on_thread:
-		_made(maker.call(DAY))
-	else:
-		_thread = Thread.new()
-		_thread.start(maker.bind(DAY))
-		get_tree().auto_accept_quit = false # closing the window waits as well
-	_warm += 1
+func _built() -> void:
+	city = _builder.take() as City
+	_builder = null
+	if city != null:
+		ready_to_show.emit()
 
 
 func _process(dt: float) -> void:
-	if _warm >= 0 and _warm <= MATERIALS.size():
-		_prepare()
-		return
-	if _at_work() and not _thread.is_alive():
-		var made: Variant = _thread.wait_to_finish()
-		get_tree().auto_accept_quit = true
-		_made(made)
 	if not _live:
 		return
 	_t += dt
@@ -105,15 +77,6 @@ func _process(dt: float) -> void:
 	if _t >= SHOT_TIME and not _asked:
 		_asked = true
 		cut_wanted.emit()
-
-
-func _made(it: Variant) -> void:
-	if it is City:
-		city = it
-	if _quitting:
-		get_tree().quit()
-	elif it is City:
-		ready_to_show.emit()
 
 
 ## Puts everything into the scene, a little each frame.
@@ -191,53 +154,16 @@ func _aim() -> void:
 	cam.look_at_from_position((s.from as Vector3).lerp(s.to, k), s.look)
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		quit()
-
-
-## Leave the game: at once, or when the builder is done. The game runs on until
-## then, because whatever the builder waits for comes with the next frame.
-func quit() -> void:
-	if _at_work():
-		_quitting = true
-	else:
-		get_tree().quit()
-
-
 func _exit_tree() -> void:
 	close()
 
 
-## Wait for a builder. It stops some two thousand times to have this thread
-## draw something, so a nap after every answer would add up: at 5 ms each, which
-## a Mac may well make of one, to 9 seconds. False if it is still not done.
-static func answer(builder: Thread, nap: int) -> bool:
-	var t0 := Time.get_ticks_msec()
-	while builder.is_alive() and Time.get_ticks_msec() - t0 < PATIENCE:
-		var till := Time.get_ticks_usec() + ANSWER
-		while builder.is_alive() and Time.get_ticks_usec() < till:
-			RenderingServer.force_sync()
-		OS.delay_usec(nap)
-	return not builder.is_alive()
-
-
-## Safe while the city is still being built: waits for it, then throws it away.
 func close() -> void:
 	_live = false
-	if _at_work():
-		get_tree().auto_accept_quit = true
-		var t0 := Time.get_ticks_msec()
-		var done := answer(_thread, NAP)
-		print_verbose("TitleCity: waited %d ms for the builder" % (Time.get_ticks_msec() - t0))
-		if not done:
-			push_warning("TitleCity: the builder did not finish in time")
-			_stuck.append(_thread)
-		else:
-			var made: Variant = _thread.wait_to_finish()
-			if made is Node:
-				made.free()
-		_thread = null
+	if _builder != null:
+		_builder.finished.disconnect(_built)
+		_builder.abandon()
+		_builder = null
 	if city != null and is_instance_valid(city) and city.get_parent() == null:
 		city.free()
 		city = null

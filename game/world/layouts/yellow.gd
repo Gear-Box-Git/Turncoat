@@ -97,7 +97,7 @@ static func _overhead(k: LayoutKit) -> void:
 	k.beam("y30", "y31", 74.0, {"y": 6.8})
 	# timbers over the street: steps, perches, somewhere to land
 	for e: Array in [["y2", E, 7.0, 6.5], ["y2", E, 12.0, 3.4], ["y10", W, 11.0, 3.5], ["y13", W, 20.0, 5.0], ["y7", O, 30.0, 3.5], ["y20", E, 60.5, 3.5],
-			["y27", W, 56.0, 6.5], ["y27", W, 62.0, 3.5], ["y23", E, 68.0, 3.6], ["y32", W, 88.0, 3.5], ["y26", E, 83.0, 6.5], ["y5", E, 45.0, 3.5]]:
+			["y27", W, 56.0, 6.5], ["y27", W, 62.0, 3.5], ["y23", E, 68.0, 3.6], ["y26", E, 83.0, 6.5], ["y5", E, 45.0, 3.5]]:
 		k.stub(e[0], e[1], e[2], e[3])
 
 
@@ -270,9 +270,9 @@ static func _landmarks(k: LayoutKit) -> void:
 			["y8", E, 32.2, "jug", "24427a"], ["y23", E, 74.8, "dyers", "efe4c8"], ["y29", W, 67.0, "pear", "24427a"], ["y20", N, 30.2, "loaf", "24564a"], ["y27", N, 63.2, "jug", "24427a"], ["y28", N, 84.4, "shears", "7a2430"], ["y7", O, 37.2, "fish", "24427a"]]:
 		_mark(k, e[0], "sign", {"side": e[1], "at": e[2], "sign": e[3], "tint": e[4]})
 	for e: Array in [["y7", W, 37.3, "mended"], ["hall", E, 40.7, "chalk"], ["y3", O, 30.6, "blocked"], ["y3", N, 35.0, "chalk"], ["y3", W, 26.1, "heights"],
-			["y4", E, 20.0, "notices"], ["y16", W, 36.7, "shrine", Dye.YELLOW], ["y10", O, 62.0, "blocked"], ["y10", W, 5.9, "pegs", Dye.RED], ["y2", O, 41.3, "chalk"],
-			["y8", N, 40.4, "mended"], ["y22", N, 27.6, "shrine", Dye.GREEN], ["y23", O, 38.3, "blocked"], ["y28", W, 59.0, "pegs", Dye.YELLOW], ["y29", E, 67.9, "notices"],
-			["y29", N, 62.0, "mended"], ["y27", O, 70.1, "chalk"], ["y30", N, 72.0, "pegs", Dye.BLUE], ["y31", N, 89.8, "blocked"], ["y33", N, 77.9, "mended"],
+			["y4", E, 20.0, "notices"], ["y16", W, 36.7, "shrine", Dye.YELLOW], ["y10", O, 62.0, "blocked"], ["y10", W, 5.9, "pegs"], ["y2", O, 41.3, "chalk"],
+			["y8", N, 40.4, "mended"], ["y22", N, 27.6, "shrine", Dye.GREEN], ["y23", O, 38.3, "blocked"], ["y28", W, 59.0, "pegs"], ["y29", E, 67.9, "notices"],
+			["y29", N, 62.0, "mended"], ["y27", O, 70.1, "chalk"], ["y30", N, 72.0, "pegs"], ["y31", N, 89.8, "blocked"], ["y33", N, 77.9, "mended"],
 			["y18", E, 59.0, "chalk"], ["y19", O, 27.1, "heights"], ["y14", N, 77.9, "notices"], ["y13", E, 24.0, "dye_run", Dye.BLUE], ["y32", W, 84.0, "dye_run", Dye.YELLOW],
 			["y6", N, 18.0, "dye_run", Dye.YELLOW], ["y19", E, 68.0, "dye_run", Dye.GREEN]]:
 		_mark(k, e[0], "tale", {"side": e[1], "at": e[2], "tale": e[3], "dye": e[4] if e.size() > 4 else Dye.NONE})

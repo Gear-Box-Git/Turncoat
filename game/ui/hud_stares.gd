@@ -6,6 +6,7 @@ extends Control
 
 const WHISPER := 2.2
 const RING := 0.34
+const KNOT := 120.0 ## people whispering closer than this on screen share one set of dots
 
 var _whispers := {} ## Node3D -> seconds left
 
@@ -39,14 +40,27 @@ func _draw() -> void:
 				_eye(r[0], clampf(v, 0.0, 1.0), cam.global_position.distance_to(n.global_position))
 			else:
 				_arrow(r[0], clampf(v, 0.0, 1.0))
+	var at: Array[Vector2] = []
+	var alpha: Array[float] = []
 	for n: Node3D in _whispers:
 		var r := Hud.project(cam, Hud.anchor(n) + Vector3.UP * 0.3, inside)
-		var a := clampf(_whispers[n], 0.0, 1.0) * 0.9
-		var p: Vector2 = r[0] if r[1] else _on_ring(r[0], 34.0)
-		for i in 3:
-			var q := p + Vector2((i - 1) * 13.0, 0)
-			draw_circle(q, 6.0, Color(UiKit.NAVY, a), true, -1, true)
-			draw_circle(q, 3.8, Color(UiKit.CREAM, a), true, -1, true)
+		at.append(r[0] if r[1] else _on_ring(r[0], 34.0))
+		alpha.append(clampf(_whispers[n], 0.0, 1.0) * 0.9)
+	for i in apart(at, KNOT):
+		for k in 3:
+			var q := at[i] + Vector2((k - 1) * 13.0, 0)
+			draw_circle(q, 6.0, Color(UiKit.NAVY, alpha[i]), true, -1, true)
+			draw_circle(q, 3.8, Color(UiKit.CREAM, alpha[i]), true, -1, true)
+
+
+## One for each knot of people: the points, earliest first, that are not close
+## to one already taken. Dots over every head would run together.
+static func apart(at: Array[Vector2], least: float) -> Array[int]:
+	var out: Array[int] = []
+	for i in at.size():
+		if out.all(func(k: int) -> bool: return at[k].distance_to(at[i]) >= least):
+			out.append(i)
+	return out
 
 
 func _on_ring(p: Vector2, further := 0.0) -> Vector2:

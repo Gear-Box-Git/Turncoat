@@ -121,7 +121,8 @@ func test_feet_murmur_and_water() -> void:
 	c.advance(STEP, Vector3.ZERO, 0)
 	f.splashed.emit(Vector3.ZERO, true)
 	f.splashed.emit(Vector3.ZERO, false)
-	eq(e.heard.count("land_water"), 1, "a miss lands on the stones")
+	eq(e.heard.count("bucket_land"), 1, "a miss lands on the stones")
+	eq(e.heard.count("bucket_hit"), 1, "and a hit on the coat")
 	f.free()
 	for i in 200:
 		c.advance(STEP, Vector3.ZERO, 0)

@@ -91,7 +91,7 @@ def main():
                                    encoding="utf-8", errors="replace")
                 said = (r.stdout + r.stderr).splitlines()
                 bad = [x.strip() for x in said if "ERROR" in x]
-                waited = " ".join(x.strip() for x in said if "TitleCity: " in x)
+                waited = " ".join(x.strip() for x in said if "waited " in x and "builder" in x)
                 what = f"as shipped, {when}, closed after {frames} frames"
                 if r.returncode or bad:
                     # --verbose names what was still held when the game closed.

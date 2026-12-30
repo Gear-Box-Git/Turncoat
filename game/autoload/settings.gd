@@ -17,7 +17,7 @@ const DEFAULTS := {
 	"difficulty": 1, # 0 gentle, 1 standard, 2 sharp
 	"quality": 2, # 0 low .. 3 ultra
 	"fullscreen": false, "vsync": true, "render_scale": 1.0, "hold_60": false, "fov": 70.0, "brightness": 1.0,
-	"vol_master": 0.9, "vol_music": 0.8, "vol_sfx": 0.9, "vol_voice": 1.0,
+	"vol_master": 0.9, "vol_music": 0.8, "vol_sfx": 0.9, "vol_voice": 1.0, "run_notes": true,
 	"subtitles": true, "text_scale": 1.0, "patterns_boost": false,
 	"colour_filter": 0, # 0 off, 1-3 adjust and 4-6 simulate: red-, green-, blue-blind
 	"filter_strength": 1.0,
@@ -33,7 +33,7 @@ const KEEP := ["save_slot", "set_up"] ## not choices, so never put back
 const RANGES := {
 	"difficulty": [0, 2], "quality": [0, 3], "render_scale": [0.5, 1.0], "fov": [55.0, 100.0],
 	"brightness": [0.6, 1.5], "vol_master": [0.0, 1.0], "vol_music": [0.0, 1.0],
-	"vol_sfx": [0.0, 1.0], "vol_voice": [0.0, 1.0], "text_scale": [1.0, 1.6],
+	"vol_sfx": [0.0, 1.0], "vol_voice": [0.0, 1.0], "text_scale": [1.0, 2.0],
 	"colour_filter": [0, 6], "filter_strength": [0.0, 1.0], "shake": [0.0, 1.0],
 	"timing_assist": [0, 2], "look_sens": [0.2, 3.0], "pad_glyphs": [0, 2], "save_slot": [0, 2],
 }

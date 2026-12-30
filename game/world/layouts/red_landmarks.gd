@@ -323,6 +323,28 @@ static func _tally(m: CityLandmarks, f: Transform3D, x: float, y: float, groups:
 		_face(m, a, 0.0, 0.42, 0.0, 0.018, z + 0.001)
 
 
+## A bed of loose straw: a low heap, and stalks lying every way over it.
+static func _straw(m: CityLandmarks, f: Transform3D) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(f.origin)
+	m.ink(f.origin, CityShell.PLAIN, Color(0.4, 0.3, 0.14))
+	m.lathe(f * Transform3D(Basis.from_scale(Vector3(1.0, 1.0, 0.62)), Vector3.ZERO), PackedVector2Array([Vector2(0.72, 0), Vector2(0.5, 0.05), Vector2(0.22, 0.08), Vector2(0, 0.085)]), 14)
+	for i in 260:
+		var a := rng.randf() * TAU
+		var d := sqrt(rng.randf())
+		var at := Vector3(cos(a) * d * 0.82, 0, sin(a) * d * 0.52)
+		at.y = 0.1 * (1.0 - d * d) + 0.012 + rng.randf() * 0.025
+		var s := f * Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.BACK, rng.randf_range(-0.2, 0.2)), at)
+		var l := rng.randf_range(0.09, 0.2)
+		m.ink(f.origin, CityShell.PLAIN, Color(0.85, 0.68, 0.34).lerp(Color(0.62, 0.46, 0.2), rng.randf()))
+		var up := Vector3(0, 0.007, 0)
+		for side: float in [-0.006, 0.006]: # two faces with a ridge between, like a split stalk
+			var p := [Vector3(-l, 0, side), Vector3(l, 0, side), Vector3(l, 0, 0) + up, Vector3(-l, 0, 0) + up]
+			if side < 0.0:
+				p.reverse()
+			m.shell.quad(s * p[0], s * p[1], s * p[2], s * p[3], Vector2.ZERO, Vector2(l, 0), Vector2(l, 0.01), Vector2(0, 0.01))
+
+
 ## Inside: a vaulted front to each cell, joists, the jailer's desk, keys.
 static func jail_inside(_e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
 	var f := CityLandmarks.frame(b.pos)
@@ -385,8 +407,7 @@ static func jail_inside(_e: Dictionary, b: Dictionary, m: CityLandmarks) -> void
 	_tally(m, back, -2.05, 1.2, 4, 0.012)
 	_tally(m, back, 5.55, 1.0, 2, 0.012)
 	for x: float in [-4.4, 0.35, 4.6]:
-		m.ink(b.pos, CityShell.WICKER, Color(0.86, 0.72, 0.4))
-		_look(m, _on(f, x, 0.015, -4.0, x * 40.0), Vector3(-0.7, 0, -0.45), Vector3(0.7, 0.025, 0.45))
+		_straw(m, _on(f, x, 0.012, -4.0, x * 40.0))
 	var glow := OmniLight3D.new()
 	glow.position = b.pos + Vector3(-0.2, 2.3, -1.9)
 	glow.omni_range = 6.0

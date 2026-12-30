@@ -6,6 +6,11 @@
 			["Oda", "The kind nobody should notice. In this city people look at the coat, not at the face. Wear their colour and you are one of them."],
 			["Oda", "Wet washing dyes whatever runs through it. Look for the shine and the drips. Dry cloth does nothing."],
 			["Oda", "Take a job from the map, choose a washing day, dip your coat, and go."]]},
+		{"id": "nest", "when": {"found": "found_gull_nest"}, "lines": [
+			["Oda", "Gulls steal my pegs. I see somebody has been to call on them."]]},
+		{"id": "bees", "when": {"found": "found_bee_roof"}, "lines": [
+			["Oda", "Honey. I will not ask whose roof you were on."],
+			["Ilo", "Nobody was home. Well, several thousand were."]]},
 		{"id": "mixing", "when": {"done_min": 1}, "lines": [
 			["Oda", "Ten seconds. That is how long a coat stays properly wet."],
 			["Oda", "Put a second colour on it in that time and the two run together. Red and blue, for one. You will not find that colour on any line."]]},
@@ -14,7 +19,7 @@
 		{"id": "job_first_wash", "when": {"next_job": "first_wash"}, "lines": [
 			["Oda", "Pell's front door is for people with baskets. The side lane is for porters. The hatch in the roof is for whoever noticed it."],
 			["Ilo", "Which one do I take?"],
-			["Oda", "Go up first and look. Then you tell me."]]},
+			["Oda", "Go up first and look. See a white rag tied to it? Then you can climb it. The rest you tell me."]]},
 		{"id": "job_before_noon", "when": {"next_job": "before_noon"}, "lines": [
 			["Oda", "The crier is short-sighted, but he does turn round. If the bell beats you, do not run home. He will be holding the paper, and he puts things down."]]},
 		{"id": "job_swinging_crane", "when": {"next_job": "swinging_crane"}, "lines": [

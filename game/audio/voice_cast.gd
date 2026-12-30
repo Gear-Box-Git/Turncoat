@@ -4,6 +4,7 @@ extends RefCounted
 
 const FOLK: Array[String] = ["folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]
 const NAMED: Array[String] = ["ilo", "oda", "mordant", "judge", "warden"]
+const SPEECH := &"Speech" ## bus of lines that must be heard
 const SYLLABLES := {"talk": [3, 4, 6, 8, 11, 14], "whisper": [3, 5, 7, 10], "shout": [2, 2, 3, 4]}
 
 var pool: SoundPool
@@ -55,8 +56,10 @@ static func take_for(text: String, kind: String) -> int:
 	return best + 1
 
 
-## Positional speech. Each person keeps a slightly different pitch for good.
-func say(npc: Node, text: String, kind: String) -> void:
+## Positional speech. Each person keeps a slightly different pitch for good. `matters`: a warning,
+## a rumour or a hunter, which everything else makes room for.
+func say(npc: Node, text: String, kind: String, matters := false) -> void:
+	var bus: StringName = SPEECH if matters else &"Voice"
 	if not SYLLABLES.has(kind):
 		kind = "talk"
 	var who := of_node(npc)
@@ -66,16 +69,16 @@ func say(npc: Node, text: String, kind: String) -> void:
 			return
 		_busy[id] = _clock + 1.2
 		var own := 0.94 + 0.12 * fposmod(float(hash(id)) * 0.000173, 1.0)
-		pool.at("voice/%s_%s" % [who, kind], (npc as Node3D).global_position + Vector3.UP * 1.6, _db(kind), own, &"Voice",
+		pool.at("voice/%s_%s" % [who, kind], (npc as Node3D).global_position + Vector3.UP * 1.6, _db(kind), own, bus,
 				take_for(text, kind), "voice" if kind == "talk" else kind)
 	else:
-		pool.flat("voice/%s_%s" % [who, kind], _db(kind) - 5.0, 1.0, &"Voice", take_for(text, kind))
+		pool.flat("voice/%s_%s" % [who, kind], _db(kind) - 5.0, 1.0, bus, take_for(text, kind))
 
 
 ## Story lines, close and centred.
 func narrate(speaker: String, text: String) -> void:
-	pool.flat("voice/%s_talk" % of_name(speaker), -3.0, 1.0, &"Voice", take_for(text, "talk"))
+	pool.flat("voice/%s_talk" % of_name(speaker), -3.0, 1.0, SPEECH, take_for(text, "talk"))
 
 
 static func _db(kind: String) -> float:
-	return {"talk": 0.0, "whisper": 3.0, "shout": 1.0}.get(kind, 0.0)
+	return {"talk": 0.0, "whisper": 5.0, "shout": 1.0}.get(kind, 0.0)
