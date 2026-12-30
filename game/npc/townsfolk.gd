@@ -3,12 +3,12 @@ extends Npc
 ## Someone who lives here: always busy with something, always ready to look up.
 
 enum Act { STROLL, SHOP, GROUP, SWEEP, SIT, CARRY }
-enum React { NONE, GLANCE, STARE, WHISPER, ASIDE, LOOK_UP, POINT }
+enum React { NONE, GLANCE, STARE, WHISPER, ASIDE, LOOK_UP, POINT, GASP }
 
 const ACT_FOR := {&"stall": Act.SHOP, &"group": Act.GROUP, &"sweep": Act.SWEEP, &"sit": Act.SIT}
 const GESTURE := {Act.SHOP: &"browse", Act.GROUP: &"talk", Act.SWEEP: &"sweep", Act.SIT: &"sit"}
-const REACT_GESTURE := {React.STARE: &"stare", React.WHISPER: &"whisper", React.LOOK_UP: &"look_up", React.POINT: &"point"}
-const REACT_TIME := {React.GLANCE: 1.0, React.STARE: 2.4, React.WHISPER: 1.8, React.ASIDE: 0.8, React.LOOK_UP: 2.2, React.POINT: 1.8}
+const REACT_GESTURE := {React.STARE: &"stare", React.WHISPER: &"whisper", React.LOOK_UP: &"look_up", React.POINT: &"point", React.GASP: &"gasp"}
+const REACT_TIME := {React.GLANCE: 1.0, React.STARE: 2.4, React.WHISPER: 1.8, React.ASIDE: 0.8, React.LOOK_UP: 2.2, React.POINT: 1.8, React.GASP: 1.3}
 
 var act: int = Act.STROLL
 var spot: CrowdSpot
@@ -83,8 +83,7 @@ func think(dt: float) -> void:
 	dwell -= dt
 	if dwell > 0.0:
 		if reacting == React.NONE and spot:
-			gaze = spot.looks_at(slot)
-			gesture = GESTURE.get(act, &"")
+			_business()
 		return
 	## a talking circle never falls below three, so there is always one to join
 	if spot and spot.kind == &"group" and spot.who.size() <= 3 and spot.quarter == quarter:
@@ -144,8 +143,22 @@ func leave_spot() -> void:
 
 func _settle() -> void:
 	_settled = true
+	_business()
+
+
+func _business() -> void:
 	gaze = spot.looks_at(slot)
 	gesture = GESTURE.get(act, &"")
+	if selling():
+		gaze = position * 2.0 - gaze
+		gesture = &"call"
+	elif act == Act.SWEEP and int(absf(spot.pos.x + spot.pos.z)) % 2: ## some doorsteps have washing to fold
+		gesture = &"fold"
+
+
+## The first at a stall keeps it: back to the goods, calling to the street.
+func selling() -> bool:
+	return act == Act.SHOP and slot == 0 and spot.size > 1
 
 
 ## --- reactions -------------------------------------------------------------
@@ -184,7 +197,9 @@ func _react(dt: float) -> void:
 			gaze = crowd.player_pos
 		if react_left <= 0.0:
 			reacting = React.NONE
-			gesture = GESTURE.get(act, &"") if _settled else &""
+			gesture = &""
+			if _settled:
+				_business()
 	if lod != Lod.NEAR or crowd.player == null:
 		return
 	var to := crowd.player_pos - position

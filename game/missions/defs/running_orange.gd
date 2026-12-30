@@ -21,10 +21,10 @@ static func data() -> Dictionary:
 			{"name": "Tax day", "wet": [R, Dye.YELLOW, Dye.BLUE], "weather": "Dusk", "wind": 0.25, "wardens": 12, "patrols": "Long queue, short tempers"},
 		],
 		"people": [
-			{"id": "registrar", "model": "judge", "name": "Registrar Pine", "at": "registrar", "wears": R, "days": [0, 2], "turns": [["registry_in", 8.0], [Vector3(-58.5, 0, 20.4), 7.0]]},
-			{"id": "registrar", "model": "judge", "name": "Registrar Pine", "at": Vector3(-59.6, 0, 28.8), "wears": R, "days": [1], "turns": [[Vector3(-58.5, 0, 31), 6.0], ["registry_in", 6.0], ["refusal", 4.0]]},
+			{"id": "registrar", "model": "judge", "name": "Registrar Pine", "mood": "stern", "at": "registrar", "wears": R, "days": [0, 2], "turns": [["registry_in", 8.0], [Vector3(-58.5, 0, 20.4), 7.0]]},
+			{"id": "registrar", "model": "judge", "name": "Registrar Pine", "mood": "stern", "at": Vector3(-59.6, 0, 28.8), "wears": R, "days": [1], "turns": [[Vector3(-58.5, 0, 31), 6.0], ["registry_in", 6.0], ["refusal", 4.0]]},
 			{"id": "shelfwarden", "model": "warden", "name": "Warden", "at": Vector3(-61.6, 0, 21.8), "days": [1], "turns": [["registry_door", 9.0], [Vector3(-60, 0, 20), 8.0]]},
-			{"id": "corvin", "model": "judge", "name": "Justice Corvin", "at": Vector3(-28.0, 0, -0.6), "face": "edge_red", "wears": Dye.NONE},
+			{"id": "corvin", "model": "judge", "name": "Justice Corvin", "mood": "worried", "at": Vector3(-28.0, 0, -0.6), "face": "edge_red", "wears": Dye.NONE},
 			{"id": "ada", "model": "folk_b", "name": "Clerk Ada", "at": Vector3(-72.4, 0, 33.4), "face": "red_court", "wears": R},
 		],
 		"parties": [

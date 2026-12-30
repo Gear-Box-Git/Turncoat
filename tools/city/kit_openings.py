@@ -174,8 +174,25 @@ def door(kind):
                 m.box(x0 + .1 + i * (lw - .25) / 3, x0 + .13 + i * (lw - .25) / 3, y - .014, y + .014, -.085, -.072, IRON, skip="k")
         hx = x0 + (lw - .12 if k == 0 else .12)
         m.ball(.035, BRASS, n=8, x=hx, y=1.02, z=-.065)
-    m.box(-w / 2 - .22, w / 2 + .22, -.02, .09, -.1, .34, STONE, bev=.015)
+    worn_step(m, w)
     return m
+
+
+def worn_step(m, w):
+    """A threshold hollowed by feet, and a flat slab in front of it, let into the street."""
+    for x1, y0, y1, z0, z1, dip in ((w / 2 + .22, -.02, .095, -.1, .34, .034), (w / 2 + .1, -.02, .03, .33, .78, .012)):
+        n = 10
+        X = [-x1 + 2 * x1 * i / n for i in range(n + 1)]
+        sag = lambda x, k: y1 - dip * k * max(0.0, 1 - (x / (w * .46)) ** 2)
+        for a, b in zip(X, X[1:]):
+            g = .8 - .1 * max(0.0, 1 - (a / x1) ** 2)
+            zm = z1 - .035
+            m.quad([(a, sag(a, .5), z0), (a, sag(a, 1), zm), (b, sag(b, 1), zm), (b, sag(b, .5), z0)], STONE, (g, g, g), smooth=True)
+            m.quad([(a, sag(a, 1), zm), (a, sag(a, 1.7) - .02, z1), (b, sag(b, 1.7) - .02, z1), (b, sag(b, 1), zm)], STONE, (g, g, g))
+            m.quad([(a, y0, z1), (b, y0, z1), (b, sag(b, 1.7) - .02, z1), (a, sag(a, 1.7) - .02, z1)], STONE, (.66, .64, .6))
+        for s in (-1, 1):
+            V = [(s * x1, y0, z0), (s * x1, y0, z1), (s * x1, y1 - .02, z1), (s * x1, y1, z0)]
+            m.quad(V[::-1] if s > 0 else V, STONE, (.66, .64, .6))
 
 
 def balcony():

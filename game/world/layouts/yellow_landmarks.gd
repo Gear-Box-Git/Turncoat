@@ -343,3 +343,7 @@ static func drying_screen(e: Dictionary, _b: Dictionary, m: CityLandmarks) -> vo
 ## Small things on a wall at eye height: see WallTales.
 static func tale(e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
 	WallTales.hang(e, b, m)
+
+
+static func scarecrow(_e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
+	TowerNooks.scarecrow(m, b)
