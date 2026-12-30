@@ -185,6 +185,22 @@ func test_holding_changes_a_slider_but_not_a_choice() -> void:
 	s.queue_free()
 
 
+## The timer of a held direction is shared, so it must count once a frame.
+func test_two_screens_at_once_do_not_double_the_pace() -> void:
+	var under: UiScreen = await _open(InfoList.make("Under", []))
+	var s: SettingsScreen = await _open(SettingsScreen.new())
+	check(under.awake() and s.awake(), "both are awake")
+	var bar := OptionRow.slider("a", "", 0.0, 10.0, 0.05, "%", 0.0)
+	s._list.add_child(bar)
+	bar.grab_focus()
+	_button(RIGHT, true)
+	await _frames(63)
+	_button(RIGHT, false)
+	check(bar.value > 0.2 and bar.value < 0.5, "one pace: %s" % bar.value)
+	under.queue_free()
+	s.queue_free()
+
+
 func test_right_stick_reads_a_long_page() -> void:
 	Settings.set_v("text_scale", 1.6)
 	var long := "A rather long line about something that somebody left on the shelf for you. ".repeat(4)

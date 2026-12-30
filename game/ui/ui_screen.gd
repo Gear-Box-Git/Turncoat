@@ -21,6 +21,7 @@ static var _held := &"" ## direction being held, and by what
 static var _held_pad := 0
 static var _held_button := -1 ## -1 for the stick
 static var _wait := INF ## seconds to the next repeat
+static var _counted := -1 ## frame in which that was last counted down
 
 var body: MarginContainer
 var child: UiScreen
@@ -225,8 +226,9 @@ func _notification(what: int) -> void:
 
 
 func _repeat(dt: float) -> void:
-	if _held == &"":
+	if _held == &"" or _counted == Engine.get_process_frames():
 		return
+	_counted = Engine.get_process_frames() # more than one screen may be awake
 	if _held_button >= 0 and not Input.is_joy_button_pressed(_held_pad, _held_button as JoyButton) \
 			or _held_button < 0 and _along(Vector2(Input.get_joy_axis(_held_pad, JOY_AXIS_LEFT_X), Input.get_joy_axis(_held_pad, JOY_AXIS_LEFT_Y)), _held) <= STICK_OFF:
 		_held = &""
