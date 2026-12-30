@@ -59,6 +59,8 @@ func _prompts() -> void:
 		out.append(["interact", n.data.get("text", "Use") if n is MissionThing else "Use"])
 	elif use.kind == "cut" and _first == null and player.state == &"ground" and player.speed() < 2.0:
 		out.append(["interact", "Cut the line"])
+	if _first == null and runner != null and runner.stage().get("type", "") == "scout" and runner.scout.high_and_still() and not player.looking_closer:
+		out.append(["hold:look_closer", "Look closer"])
 	match player.state:
 		&"swing":
 			out.append(["jump", "Let fly"])
@@ -93,10 +95,12 @@ func _goal() -> void:
 		Events.callout.emit(mark, "", "gold", 0.0)
 	var d := mark.global_position.distance_to(player.global_position)
 	var words := str(runner.stage().get("hint", ""))
-	if words == "":
+	if _first == null and runner.on_the_way():
+		words = "Up here" if words == "" else "%s: up here" % words
+	if words == "" or (runner.stage().type == "scout" and runner.scout.high_and_still()):
 		return
 	## from far away or up high the target is pointed out, up close it is not needed
-	if d < 26.0 or player.looking_closer:
+	if d < (45.0 if _first != null else 26.0) or player.looking_closer: # the first goal of all is named from the start
 		Events.callout.emit(mark, words, "gold", 0.6)
 
 
@@ -130,11 +134,16 @@ func tell(id: String, node: Node3D, text: String, kind := "info", seconds := 3.5
 	if n >= times:
 		return
 	Save.data.heard.append("%s:%d" % [key, n])
-	Events.callout.emit(node, text, kind, seconds)
+	if node == player and runner != null:
+		runner.signs.say(text, kind, seconds)
+	else:
+		Events.callout.emit(node, text, kind, seconds)
 
 
 func _lessons() -> void:
 	var c := player.coat
+	if runner != null and (runner.talking() or runner.signs.busy()) and Game.suspicion.level < Suspicion.Level.WANTED:
+		return # one thing at a time
 	if _first != null:
 		_belong(c)
 		return
@@ -173,8 +182,8 @@ func _cloth_lesson(c: CoatState) -> void:
 		return
 	if best.dye == here:
 		tell("wet", best, "Wet %s: run through it" % Dye.label(best.dye), "gold")
-	if mixing and best.dye in Dye.PRIMARIES:
-		tell("mix%d%d" % [c.dye, best.dye], best, "While you're wet, this makes %s" % Dye.label(Dye.mix(c.dye, best.dye)), "gold")
+	if mixing and best.dye in Dye.PRIMARIES and not Save.data.mixes.has(Dye.mix(c.dye, best.dye)): # what comes of it is for Ilo to find out
+		tell("mix", best, "Ilo is still dripping %s. What would this do?" % Dye.label(c.dye), "gold")
 
 
 func _line_lesson() -> void:

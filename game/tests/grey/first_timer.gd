@@ -10,8 +10,9 @@ extends ClumsyPlayer
 ##   play.bot = FirstTimer.begin(play, &"careful", 1);  player.driver = play.bot
 ##
 ## What it is not: it does not think. It cannot plan two steps ahead, take a
-## hint in a conversation, follow a party of porters on purpose, cut a line to
-## open a way or enjoy the view. It never opens the map or pauses. So its times
+## hint in a conversation, join a party of porters on purpose, cut a line to
+## open a way or enjoy the view. When the screen names a place where something
+## is to be fetched, it knows that place to within a dozen metres. It never opens the map or pauses. So its times
 ## are a rough length, and where it gets lost is where the city does not explain
 ## itself to somebody who only follows what they see.
 
@@ -76,11 +77,17 @@ var _rest_at := Vector3.INF
 var _rest_t := 0.0
 var _seen_n := 0
 var _stage_id := ""
+var _off := Vector3.ZERO ## the way off a wall just let go of
+var _off_t := 0.0
+var _hops := 0 ## up from a wall without getting anywhere
 var _loose := 0.0
 var _boxed := 0 ## times in a row there was nowhere to go
 var _deaf := 0 ## waits in earshot without a word heard
 var _heard_n := 0
 var _wanted := "" ## what it is about to use
+var _gaze := "" ## the sight it has turned to
+var _gaze_t := 0.0
+var _presses := {} ## thing id -> how often the button was pressed in this stage
 
 
 static func begin(p_play: Play, kind: StringName, seed_: int) -> FirstTimer:
@@ -128,7 +135,7 @@ func _see(p: Player) -> void:
 			_cloths[c.uid] = c
 	for id: String in r.things:
 		var t: MissionThing = r.things[id]
-		if t.enabled and not t.done and not _known.has(id) and _in_view(t.global_position, eye, cam, wide, tall, 16.0) and seen.clear(eye, t.global_position + Vector3.UP * 0.3):
+		if t.enabled and not t.done and not _known.has(id) and _in_view(t.global_position, eye, cam, wide, tall, 40.0 if t.data.get("fits", false) else 16.0) and seen.clear(eye, t.global_position + Vector3.UP * 0.3):
 			_known[id] = true
 
 
@@ -182,6 +189,9 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 		rig._look(Vector2(-_scan_dir * 1.9 * dt, 0.0) / float(Settings.get_v("look_sens")))
 		return
 	_scan = 0.0
+	if _gaze != "":
+		_look_at_sight(i, p, dt)
+		return
 	_think_again(p, dt)
 	super(i, p, dt)
 	_let_loose(i, p, dt)
@@ -190,14 +200,111 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 
 ## Left hanging with no plan: up if there is an up, and otherwise down.
 func _let_loose(i: PlayerIntent, p: Player, dt: float) -> void:
-	_loose = _loose + dt if _in_the_air(p) and _bot == null and p.speed() < 0.5 else 0.0
+	if p.state == &"climb" and _bot == null: # took hold of a ladder on the way past: up, then
+		i.dir = -(p.pose_info.get("wall_normal", Vector3.ZERO) as Vector3)
+		i.run = true
+	_loose = _loose + dt if _in_the_air(p) and (_bot == null or p.state == &"climb" and _bot._step().get("via", "") != "climb") and (p.velocity.length() < 0.5 or p.state == &"swing") else 0.0
+	if _loose > 1.2 and _bot != null:
+		_bot = null
+		_goals = []
+	if p.state == &"ground":
+		_hops = 0
 	if _loose > 1.2:
 		i.dir = -(p.pose_info.get("wall_normal", Vector3.ZERO) as Vector3)
 		i.run = true
-		i.jump = _loose < 1.23
-		i.let_go = _loose > 3.0
-		if _loose > 3.1:
+		if _hops < 2:
+			i.jump = _loose < 1.23 or p.state == &"swing"
+			_hops += int(_loose < 1.23)
+		if _hops >= 2 and _loose > 1.6 or _loose > 3.0: # no way up: down, and away from the wall, or it is caught again
+			i.jump = false
+			i.let_go = true
+			_off = -i.dir
+			_off_t = 0.7
 			_loose = 0.0
+	if _off_t > 0.0:
+		_off_t -= dt
+		i.dir = _off
+		i.run = false
+
+
+## From high up the screen marks what is worth a look: turn to it, and hold still.
+func _look_at_sight(i: PlayerIntent, p: Player, dt: float) -> void:
+	_blank(i)
+	idle += dt
+	_shown = Vector2.ZERO
+	_gaze_t += dt
+	var e := r.scout.sight(_gaze)
+	if r.index != _stage or r.noted.has(_gaze) or _gaze_t > 6.0 or _hunted_now(p) or e.is_empty():
+		if _gaze_t > 6.0:
+			tried_doors["sight " + _gaze] = int(tried_doors.get("sight " + _gaze, 0)) + 1
+		_gaze = ""
+		peer = Vector3.INF
+		return
+	var at := r.place(e.at) + Vector3.UP * 0.8
+	var to := at - rig.camera.global_position
+	var turn := wrapf(atan2(-to.x, -to.z) - rig.yaw, -PI, PI)
+	if _gaze_t > _react:
+		rig.yaw += clampf(turn, -2.2 * dt, 2.2 * dt)
+	peer = at if absf(turn) < 0.1 else Vector3.INF
+
+
+## Standing up high with something in sight that is not noted yet.
+func _scout(p: Player) -> bool:
+	if p.global_position.y < MissionScout.HIGH:
+		return false
+	var head := p.global_position + Vector3.UP * 1.6
+	for e: Dictionary in r.scout.wanted():
+		if not r.noted.has(e.id) and int(tried_doors.get("sight " + str(e.id), 0)) < 2 and r.scout.can_see(head, e):
+			_gaze = e.id
+			_gaze_t = 0.0
+			_note("looks at %s" % e.id)
+			return true
+	return false
+
+
+## Behind somebody, neither lost nor on their heels.
+func _follow_on(p: Player) -> bool:
+	var s := r.stage()
+	var party: MissionCast.Party = r.cast.parties[s.party]
+	var d := party.folk[-1].position.distance_to(p.global_position)
+	if d < float(s.get("near", 6.0)) + 9.0:
+		if d < float(s.get("near", 6.0)) + 1.0 and p.global_position.y < 3.0:
+			_back_off(p, party.folk[-1].position)
+			_goals = _goals.slice(0, 1)
+			_doing = "go"
+			return not _goals.is_empty()
+		_do("wait", [{"wait": 0.5}])
+		return true
+	_go_closer(p, party.folk[-1].position)
+	return true
+
+
+## What the stage wants used: for a gather stage the nearest that is still open.
+func _goal_id() -> String:
+	var s := r.stage()
+	if not s.has("of"):
+		return r.goal_thing()
+	var best := ""
+	for id: String in s.of: # one that this very coat will do for comes first
+		if r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).get("dye", -1) == r.player.coat.dye:
+			return id
+	for id: String in s.of:
+		var t := r.thing(id)
+		if t != null and not r.got.has(id) and (best == "" or t.global_position.distance_to(r.player.global_position) < r.thing(best).global_position.distance_to(r.player.global_position)):
+			best = id
+	return best
+
+
+## Whoever is to be given something has to have it first.
+func _missing(p: Player) -> String:
+	var t := r.thing(_goal_id())
+	if t == null or not t.data.has("needs") or not t.data.needs.has("carry") or p.carrying == StringName(t.data.needs.carry):
+		return ""
+	for id: String in r.things:
+		var o: MissionThing = r.things[id]
+		if o.enabled and not o.done and str(o.data.get("carry", "")) == str(t.data.needs.carry):
+			return id
+	return ""
 
 
 func _hunted_now(p: Player) -> bool:
@@ -215,6 +322,8 @@ func _load_stage() -> void:
 	_doing = ""
 	_dressed = false
 	_watched = 0.0
+	_gaze = ""
+	_presses.clear()
 	tried_doors.clear()
 	_stage_id = str(r.stage().get("id", "end"))
 	_note("stage " + _stage_id)
@@ -254,7 +363,12 @@ func _far(a: Vector3, b: Vector3) -> float:
 
 ## The marker; for something that travels, where it has been seen to stop.
 func _target() -> Vector3:
+	var first := _missing(r.player)
+	if first != "":
+		return r.thing(first).global_position
 	var at := r.target()
+	if r.on_the_way(): # the sign shows where the way up begins
+		return at
 	var best := at
 	for q in _stops:
 		if best == at or q.distance_to(r.player.global_position) < best.distance_to(r.player.global_position):
@@ -263,9 +377,9 @@ func _target() -> Vector3:
 
 
 func _watch_goal(dt: float) -> void:
-	if not r.stage().has("thing"):
+	if not r.stage().has("thing") or _missing(r.player) != "":
 		return
-	var at := r.target()
+	var at := r.goal()
 	if at.distance_to(_rest_at) > 0.4:
 		if _rest_at.is_finite() and _stops.is_empty() and _rest_t > 0.0:
 			_stops.append(_rest_at) # so it moves: remember where it stood
@@ -342,9 +456,11 @@ func _grab(i: PlayerIntent, p: Player) -> void:
 	if not _on_feet(p) or p.speed() > 5.0 or r._holding != null or Engine.get_physics_frames() % 15 != 0:
 		return
 	var t := p.interact_target().get("node") as MissionThing
-	if t == null or t.id != _wanted and t.id != r.goal_thing() and t.id != str(r.stage().get("or", "")):
+	if t != null and t.id == _goal_id() and _missing(p) != "":
 		return
-	if _doing == "wait" and not r.stage().has("thing"):
+	if t == null or t.id != _wanted and t.id != _goal_id() and t.id != str(r.stage().get("or", "")):
+		return
+	if _doing == "wait" and not r.stage().has("thing") and not r.stage().has("of"):
 		return
 	i.dir = Vector3.ZERO
 	i.run = false
@@ -352,7 +468,13 @@ func _grab(i: PlayerIntent, p: Player) -> void:
 	i.interact = true
 	_shown = Vector2.ZERO
 	_wanted = ""
+	_presses[t.id] = int(_presses.get(t.id, 0)) + 1
 	_note("presses for %s" % t.id)
+	if _presses[t.id] % 6 == 0: # it will not have it: step away and come back
+		_note("nothing happens: %s, %.1f m off, %.1f m/s, %s" % [p.state, p.global_position.distance_to(t.global_position), p.speed(), p.global_position.snappedf(0.1)])
+		_try_less(p.global_position)
+		_back_off(p, t.global_position)
+		return
 	var rest := _goals.slice(_gi + 1) if _doing == "dress" else []
 	_goals = [{"wait": float(t.data.get("seconds", 1.2)) + 0.6}]
 	_goals.append_array(rest)
@@ -368,6 +490,11 @@ func _use_goal(id: String, pace := "jog") -> Dictionary:
 	var p := r.player
 	var stand: Vector3 = r.place(t.data.stand) if t.data.has("stand") else t.global_position
 	_wanted = id
+	for x in range(-2, 3): # who sees a thing sees the ground it stands on
+		for z in range(-2, 3):
+			var n := seen.nearest(stand + Vector3(x, 0, z), 1.6, 0)
+			if n >= 0:
+				seen.note(n)
 	var plan := planner.to_point(p.global_position, stand, {"dy": 1.6, "reach": 2, "keep": p.coat.dye, "pace": pace})
 	if not plan.ok:
 		return {}
@@ -416,6 +543,8 @@ func _begin(g: Dictionary, p: Player) -> void:
 
 func _do(what: String, goals: Array) -> void:
 	_doing = what
+	_need = Dye.NONE # what the last goals counted on
+	_need_i = -1
 	_goals = goals
 	_gi = 0
 	_going = false
@@ -456,22 +585,29 @@ func _decide(p: Player) -> void:
 				_try_less(here)
 			_back_off(p, target)
 		return
+	if kind == "tail" and _follow_on(p):
+		return
+	if kind == "scout" and _scout(p):
+		return
 	if not _stops.is_empty() and flat < 2.2 and absf(target.y - here.y) < 2.0:
 		_do("wait", [{"wait": 1.0}])
 		return
-	if _dress(p, target):
+	if _fetch_colour(p) or _dress(p, target):
 		return
 	if _look_out(p):
 		return
 	if _doors(p, target):
 		return
-	if s.has("thing") and _known.has(r.goal_thing()) and _stops.is_empty():
-		var id := r.goal_thing()
+	var fetch := _missing(p)
+	var id := fetch if fetch != "" else _goal_id()
+	if id != "" and _known.has(id) and _stops.is_empty():
 		var go := _use_goal(id, _pace(target)) if int(tried_doors.get(id, 0)) < 3 else {}
 		if not go.is_empty():
 			tried_doors[id] = int(tried_doors.get(id, 0)) + 1
 			_do("use", [go])
 			return
+	if fetch != "" and not _known.has(fetch): # told the place, not the spot
+		target += Vector3(sin(_react * 40.0), 0.0, cos(_react * 40.0)) * 10.0
 	_go_closer(p, target)
 
 
@@ -498,9 +634,41 @@ func _can_get(dye: int) -> bool:
 	return Dye.PRIMARIES.any(func(a: int) -> bool: return have.has(a) and Dye.PRIMARIES.any(func(b: int) -> bool: return a != b and have.has(b) and Dye.mix(a, b) == dye))
 
 
+## The goal is a list of colours, and the screen says which are left: one that
+## this wet coat is half way to, or else any it knows cloth for.
+func _fetch_colour(p: Player) -> bool:
+	var left := (r.stage().get("of", []) as Array).filter(func(id: String) -> bool: return r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).has("dye")) \
+			.map(func(id: String) -> int: return r.thing(id).data.needs.dye)
+	if left.is_empty() or p.coat.dye in left:
+		return false
+	var best := -1
+	var best_w := INF
+	for d: int in left:
+		if not _can_get(d):
+			continue
+		var w := rng.randf() + (0.0 if Dye.is_primary(d) else 0.6)
+		if p.coat.is_wet() and Dye.PRIMARIES.any(func(c: int) -> bool: return c != p.coat.dye and Dye.mix(p.coat.dye, c) == d):
+			w -= 2.0
+		if w < best_w:
+			best_w = w
+			best = d
+	if best < 0:
+		_go_closer(p, p.global_position + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * 35.0)
+		return true
+	if int(tried_doors.get("colour %d" % best, 0)) > 8:
+		return false
+	if not planner.to_dye(p.global_position, best, p.coat).ok: # knows the cloth, not the way: look about for more
+		_go_closer(p, p.global_position + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * 35.0)
+		return true
+	tried_doors["colour %d" % best] = int(tried_doors.get("colour %d" % best, 0)) + 1
+	planner._pairs.clear()
+	_do("dress", [{"dye": best}])
+	return true
+
+
 ## Puts on what a guard asked for, or the colour of the quarter.
 func _dress(p: Player, target: Vector3) -> bool:
-	var near: Array = _learned.values().filter(func(z: MissionZone) -> bool: return (z.d.boxes[0][0] as Vector3).distance_to(target) < 16.0)
+	var near: Array = _learned.values().filter(func(z: MissionZone) -> bool: return (z.d.boxes[0][0] as Vector3).distance_to(target) < 16.0 and (r.stage().get("main", false) or z.inside or z.holds(target + Vector3.UP)))
 	for z: MissionZone in near:
 		if z.inside and not z.bowed and z.d.pass.any(func(e: Dictionary) -> bool: return e.get("bow", false)):
 			_do("wait", [{"bow": true}])
@@ -558,10 +726,10 @@ func _look_out(p: Player) -> bool:
 func _doors(p: Player, target: Vector3) -> bool:
 	for id: String in _known:
 		var t := r.thing(id)
-		if not t.enabled or t.done or tried_doors.has(id) or id == r.goal_thing():
+		if not t.enabled or t.done or tried_doors.has(id) or id == _goal_id():
 			continue
 		var d := t.global_position.distance_to(p.global_position)
-		var way_in: bool = t.data.has("passage") and _far(t.global_position, target) < 34.0
+		var way_in: bool = t.data.has("passage") and r.stage().get("main", false) and _far(t.global_position, target) < 34.0
 		var extra: bool = t.data.get("moment", false) and d < 14.0
 		if not way_in and not extra:
 			continue
@@ -578,6 +746,17 @@ func _doors(p: Player, target: Vector3) -> bool:
 	return false
 
 
+## Carrying what is wanted: no climbing, or it is dropped. Anything else may go.
+func _hands_full(p: Player) -> bool:
+	if p.carrying == &"":
+		return false
+	var t := r.thing(_goal_id())
+	if t != null and str(t.data.get("needs", {}).get("carry", "")) == str(p.carrying):
+		return true
+	return r.stage().get("main", false) and _learned.values().any(func(z: MissionZone) -> bool:
+		return z.d.pass.any(func(e: Dictionary) -> bool: return str(e.get("carry", "")) == str(p.carrying)))
+
+
 ## Every place seen that can be reached soon, and what it would be worth.
 func _weigh(p: Player, worth: Callable, most: float) -> Dictionary:
 	var a := planner._start(p.global_position)
@@ -585,6 +764,7 @@ func _weigh(p: Player, worth: Callable, most: float) -> Dictionary:
 		return {"ok": false}
 	seen.note(a)
 	var mind: Array = _learned.values().filter(func(z: MissionZone) -> bool: return not _suits(z, p))
+	var full := _hands_full(p)
 	var cost := {a: 0.0}
 	var from := {}
 	var done := {}
@@ -616,6 +796,8 @@ func _weigh(p: Player, worth: Callable, most: float) -> Dictionary:
 		for l: Array in seen.links(id):
 			if done.has(l[0]):
 				continue
+			if full and l[2] != "":
+				continue
 			var q := seen.pos(l[0])
 			var c: float = l[1]
 			if q.y < STREET:
@@ -641,7 +823,10 @@ func _weigh(p: Player, worth: Callable, most: float) -> Dictionary:
 
 
 func _go_closer(p: Player, target: Vector3) -> void:
+	var marked := r.on_the_way() # the sign stands on the very spot: no doubt about that one
 	var way := _weigh(p, func(at: Vector3, sofar: float) -> float:
+		if marked and at.distance_to(target) < 1.2:
+			return sofar - 20.0
 		var up := target.y - at.y
 		var flat := Vector2(at.x - target.x, at.z - target.z).length()
 		return sofar + flat / 3.0 + (up * 1.0 if up > 0.0 else -up * 0.35) + TRIED * _staleness(at), REACH)

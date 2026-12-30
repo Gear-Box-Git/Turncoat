@@ -163,6 +163,11 @@ func cloths() -> Array[Cloth]:
 	return out
 
 
+## A sheet hung while the city is there already, by a job.
+func add_cloth(c: Cloth) -> void:
+	_cloths.append(c)
+
+
 func spots() -> Array:
 	return _gather("spots")
 

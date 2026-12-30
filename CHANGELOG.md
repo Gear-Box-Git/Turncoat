@@ -5,6 +5,13 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- More to do in all ten jobs: look the place over from a roof, ask people, run errands in any order, follow somebody unnoticed, shake off a hunt. Places, people and guards move with the washing day.
+- Hints that come only when somebody is stuck, and leave the colours to be worked out.
+- Perches up the harbour mast, on beams and on the tallest towers that count as finds.
+- The last job is now the longest, in three acts: six coats pressed on Oda's big cloth, four letters read aloud, then a chase with the cloth and a climb to hang it between the towers of the dome.
+- Goals high above the street show where the way up begins.
+- An old sail to slide down from the mast in High wind.
+- A full square for the last job: people make way for a runner and change coats as each letter is read.
 - Limewash in pink, ochre, pale blue and white, no two neighbours alike, with more bare brick, deeper windows, a chimney on nearly every roof, and tall houses and works chimneys behind the town.
 - Townspeople wear long and short coats, coat-dresses over plain skirts, and waistcoats with shirt sleeves.
 - Thrown water is clear and breaks into drops. Letting go of a line or rolling out of a drop at the right moment shows in how Ilo moves.
@@ -12,6 +19,9 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Ivy hangs from some eaves, and weeds have taken root where roof tiles broke.
 
 ### Changed
+- Errands done within a part of a job stay done when you close the game or go back to the last safe point.
+- Whoever is caught twice in the same place is let out on the side of the goal.
+- The first two jobs have fewer wardens on their first day.
 - The practice yard says which key to press and points to the nearest place to try each move.
 - The first time you are caught, turn a new colour or could use the flask, one line says what to do. Signs never double up, and never point to cloth that would give you away.
 - Windows in narrow, shaded streets are dark by day instead of pale grey. Lit rooms still glow at night.

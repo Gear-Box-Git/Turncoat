@@ -1,9 +1,18 @@
 extends RefCounted
-## 6. Night in the gardens. Lanterns show you up, the dark hides you.
+## 6. Night in the gardens. Lanterns show you up, the dark hides you. Put out two
+## lamps of three, which differ each night, take the book, lose the neighbour in
+## his slippers, and find the three things Oda hid when she had to go.
 
 const G := Dye.GREEN
 const DARK := 0.45 ## how far people see somebody who is out of the light
 const LIT := 7.5
+const LAMPS := ["lamp_a", "lamp_b", "lamp_c"]
+const SNUFFER := [["Ilo", "A lamp snuffer, all on its own. Somebody is standing in the light and missing it."]]
+const FOUND := {
+	"tree": [["Ilo", "A tin of wax. And a note. \"For rain. For people it only rains on.\""]],
+	"tower": [["Ilo", "A reel of thread, still white. It has been up here longer than I've been anywhere."]],
+	"well": [["Ilo", "Four ribbons, one of each colour, in one knot. Somebody pulled it very tight."]],
+}
 
 
 static func data() -> Dictionary:
@@ -33,28 +42,60 @@ static func data() -> Dictionary:
 		"things": [
 			{"id": "book", "at": "brick", "look": "brick", "text": "Pull out the loose brick", "stand": "brick_front", "from": "book", "seconds": 0.8, "reach": 0.6,
 				"lines": [["Ilo", "It does wobble. Hello, book."]]},
-			{"id": "wick", "on": "wick", "text": "Wish him a good night", "moment": true, "found": "A new friend",
-				"lines": [["Lamplighter Wick", "I leave every fourth lamp out. For the moths."], ["Ilo", "Only the moths?"], ["Lamplighter Wick", "Moths of all sizes."]]},
+			{"id": "snuffer", "at": Vector3(66.0, 0.2, -70.4), "look": "pole", "scale": 0.9, "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [0], "lines": SNUFFER},
+			{"id": "snuffer", "at": Vector3(50.6, 0.2, -84.0), "look": "pole", "scale": 0.9, "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [1], "lines": SNUFFER},
+			{"id": "snuffer", "at": Vector3(64.6, 0.2, -48.0), "look": "pole", "scale": 0.9, "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [2], "lines": SNUFFER},
+			{"id": "wick", "on": "wick", "text": "Give him his snuffer", "stage": "wick", "needs": {"carry": "snuffer"}, "refuse": [["Lamplighter Wick", "Can't stop. Can't start, either. I've put my snuffer down somewhere."]],
+				"lines": [["Lamplighter Wick", "There she is! I'd have had to blow. At my age."], ["Ilo", "Do you mind if a few of them go out by themselves?"],
+					["Lamplighter Wick", "I leave every fourth one dark. For the moths."], ["Ilo", "Only the moths?"], ["Lamplighter Wick", "Moths of all sizes. There used to be more of us out at night. From all over."]]},
+			{"id": "goose", "at": Vector3(22.9, 1.0, -75.8), "look": "", "reach": 1.0, "text": "Look up at the hedge", "moment": true, "found": "A goose in the dark",
+				"lines": [["Ilo", "By day it's a hedge that looks like a goose. By night it's the other way round."]]},
 			{"id": "swing", "at": Vector3(17.6, 0.8, -73.6), "look": "", "reach": 1.0, "text": "Look at the initials on the tree", "moment": true, "found": "A small old thing",
 				"lines": [["Ilo", "\"O + T.\" Oda, you never said."]]},
 			{"id": "stars", "at": Vector3(9.5, 7.2, -55.0), "look": "", "reach": 1.4, "text": "Look at the stars", "moment": true, "found": "The view at night",
 				"lines": [["Ilo", "At night the whole town is one colour. Blue-ish. Don't tell the harbour."]]},
+			_lamp("lamp_a", 0, Vector3(20.6, 1.8, -62.6), Vector3(20.6, 0, -61.6)), _lamp("lamp_b", 0, Vector3(28.4, 1.8, -62.8)), _lamp("lamp_c", 0, Vector3(16.2, 1.8, -60.6), Vector3(17.2, 0, -60.6)),
+			_lamp("lamp_a", 1, Vector3(23.4, 1.8, -65.2)), _lamp("lamp_b", 1, Vector3(16.4, 1.8, -57.0), Vector3(17.4, 0, -57.0)), _lamp("lamp_c", 1, Vector3(33.0, 1.8, -58.4)),
+			_lamp("lamp_a", 2, Vector3(28.4, 1.8, -62.8)), _lamp("lamp_b", 2, Vector3(23.4, 1.8, -65.2)), _lamp("lamp_c", 2, Vector3(33.0, 1.8, -58.4)),
+			_hidden("tree", 0, Vector3(42.0, 1.1, -25.7)), _hidden("tower", 0, Vector3(43.0, 13.5, -84.6)), _hidden("well", 0, Vector3(15.0, 1.0, -74.2)),
+			_hidden("tree", 1, Vector3(74.0, 1.1, -46.8)), _hidden("tower", 1, Vector3(84.0, 10.4, -58.6)), _hidden("well", 1, Vector3(83.0, 0.9, -24.0)),
+			_hidden("tree", 2, Vector3(9.0, 1.1, -74.8)), _hidden("tower", 2, Vector3(19.0, 10.4, -32.6)), _hidden("well", 2, Vector3(32.6, 1.1, -52.4)),
 			{"id": "home", "on": "oda", "text": "Give Oda her book", "from": "home"},
 		],
+		"sights": [
+			{"id": "hale", "at": Vector3(31.4, 0, -61.6), "note": "A neighbour who can't sleep, and his gate", "say": [["Ilo", "He's looking left. Now right. He's counting his cabbages."]]},
+			{"id": "brick", "at": "brick_front", "note": "The back of Oda's old house", "say": [["Ilo", "Three bricks up. From here they all look perfectly loose."]]},
+			{"id": "lamps", "at": Vector3(23.4, 0.6, -64.0), "note": "Lamps, wherever anybody might want to walk", "say": [["Ilo", "Where there's a lamp, people can see. Lamps have little doors in them."]]},
+			{"id": "wick", "at": "lamp_lane", "note": "The lamplighter, off for the night", "days": [0, 1]},
+			{"id": "feast", "at": Vector3(49.5, 0, -58.0), "note": "Lanterns down the wide lane, and everybody under them", "days": [2]},
+		],
 		"stages": [
-			{"id": "look", "type": "reach", "title": "The hidden book", "text": "Find a dark roof with a view of Oda's old house", "at": [Vector3(40.0, 6.4, -55.0), Vector3(9.5, 6.4, -55.0), Vector3(20.5, 9.6, -36.0)], "r": 5.0, "hint": "A view of the old house"},
+			{"id": "look", "type": "scout", "title": "The hidden book", "text": "Look over the dark lanes behind Oda's old house, from the roofs near it.", "at": [Vector3(35.0, 9.8, -67.0), Vector3(36.0, 6.4, -59.0), Vector3(24.0, 6.4, -83.0)], "sights": ["hale", "brick", "lamps", "wick", "feast"], "need": 3, "hint": "A view of the old house",
+				"nudges": [["Ilo", "South of here, a street away. The tall one, with a ridge like an eyebrow."], ["Ilo", "I need to see the back of it. So: a roof behind, or a roof beside."]]},
+			_wick(0, "by the garden wall of the great glasshouse"),
+			_wick(1, "at the south end of the wide lane"),
+			_wick(2, "on the corner of the cross lane, north of the glasshouse"),
+			{"id": "lamps", "type": "gather", "of": LAMPS, "need": 2, "title": "Good night, lamps", "text": "Put out two of the three lamps behind the old house.", "hint": "A lamp",
+				"say": [["Ilo", "Three lamps. I only mind two of them. Which two is up to me."]],
+				"nudges": [["Ilo", "They stand on short posts. Even a lamp doesn't want to be up all night."], ["Ilo", "One by the back wall, one by the neighbour. Quickly, and then out of the light."]]},
 			{"id": "book", "type": "take", "main": true, "thing": "book", "title": "The loose brick", "text": "Take the dye book from the wall behind the old house", "hint": "The loose brick",
-				"say": [["Ilo", "Lamps in the lane, a wall in the dark, a roof with a very steep opinion of itself."]]},
-			{"id": "away", "type": "escape", "title": "Good night", "text": "Slip away before anyone finds their slippers", "at": Vector3(32.0, 0, -47.0), "r": 5.0, "hint": "The lane home"},
+				"say": [["Ilo", "A lane, a wall in the dark, a roof with a very steep opinion of itself."]],
+				"nudges": [["Ilo", "In the dark nobody has a colour. In the lane I'd still want one."], ["Ilo", "He turns his head. When he looks at his cabbages, he isn't looking at bricks."], ["Ilo", "Green, and at a stroll. Or the wall tops. Or over the roof and down the back."]]},
+			{"id": "slippers", "type": "shake", "person": "hale", "shout": "Thief! In my hedge! In my slippers! No, those are mine!", "at": Vector3(40.0, 6.4, -55.0), "title": "Slippers", "text": "The neighbour has found his slippers. Lose him, or lose the colour", "hint": "A dark roof",
+				"say": [["Ilo", "A light upstairs. That's a man looking for his slippers."]],
+				"nudges": [["Ilo", "He saw a coat. In a bad light. It could have been any coat."], ["Ilo", "Up, and sit still. Nobody looks at a roof at night, except for burglars."]]},
+			_places(0, "an oak in the first walled garden, the highest roof in the south, the old well", [["Ilo", "\"One is up where the goose looks small.\" She's written directions in the margin."], ["Ilo", "\"One where nobody winds the rope. One under my first oak, behind a wall.\""]]),
+			_places(1, "an oak with two benches, the flat roof just east of the glasshouse, a fountain in the long garden", [["Ilo", "\"One where two benches don't speak.\" That'll be people she knew."], ["Ilo", "\"One above all that glass. One where water goes up for no reason.\""]]),
+			_places(2, "the oak in the wild garden, the tall flat roof north of here, a rain barrel close by", [["Ilo", "\"One is with the rain, at the corner, in a barrel.\" She can't have had long."], ["Ilo", "\"One in the wild garden, in the oak's lap. One on the roof with the wall round it.\""]]),
 			{"id": "home", "type": "deliver", "thing": "home", "title": "Home", "text": "Bring Oda her book", "hint": "Oda"},
 		],
 		"routes": [
 			{"id": "lane", "name": "Along the lane", "plain": false, "hint": "In green, at a walk, like any neighbour", "gate": [{"at": "lamp_lane", "r": 4.5}, {"dye": G}],
-				"bot": {"book": [{"dye": G, "left": 70.0}, {"to": Vector3(17.6, 0, -60.0)}, {"use": "*", "pace": "walk"}]}},
+				"bot": {"wick": [{"dye": G, "left": 60.0}, {"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "lamps": [{"dye": G, "left": 60.0}], "book": [{"dye": G, "left": 70.0}, {"to": Vector3(17.6, 0, -60.0)}, {"use": "*", "pace": "walk"}]}},
 			{"id": "walls", "name": "Along the garden walls", "plain": true, "hint": "Wall tops are dark, and nobody looks at them", "gate": [{"at": "wall_top", "r": 3.0, "dy": 1.2}],
-				"bot": {"book": [{"to": "wall_top", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
+				"bot": {"wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "wall_top", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
 			{"id": "ridge", "name": "Over the old roof", "plain": true, "hint": "Over the ridge and down the back", "gate": [{"at": "oda_ridge", "r": 3.5, "dy": 2.5, "weight": 15.0}],
-				"bot": {"book": [{"to": "oda_ridge", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
+				"bot": {"wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "oda_ridge", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
 		],
 		"letter": -1, "tool": "wax", "reward": "Rain wax: for a minute the coat sheds water",
 	}
@@ -64,6 +105,66 @@ static func looks_away(r: MissionRunner) -> bool:
 	var n := r.cast.person("hale")
 	var to := (r.place("brick_front") - n.position) * Vector3(1, 0, 1)
 	return n.gaze.is_finite() and to.normalized().dot(((n.gaze - n.position) * Vector3(1, 0, 1)).normalized()) < 0.2
+
+
+static func _lamp(id: String, on: int, at: Vector3, stand: Variant = null) -> Dictionary:
+	var d := {"id": id, "days": [on], "at": at, "look": "lantern", "scale": 1.5, "text": "Put out the lamp", "stage": "lamps", "stays": true}
+	if stand != null:
+		d.stand = stand
+	return d
+
+
+static func _wick(on: int, where: String) -> Dictionary:
+	return {"id": "wick", "days": [on], "type": "deliver", "thing": "wick", "title": "The lamplighter's snuffer", "text": "Find the lamplighter's snuffer, %s, and take it to him behind the old house" % where, "hint": "Lamplighter Wick",
+		"say": [["Ilo", "The lamplighter is patting his pockets. All of them. Twice."], ["Ilo", "If he can't put lamps out, nobody can. Or everybody can."]],
+		"nudges": [["Ilo", "A long stick with a small hat. It'll be leaning on something."], ["Ilo", "He stood somewhere and talked to somebody. It'll be there still."]]}
+
+
+static func _hidden(id: String, on: int, at: Vector3) -> Dictionary:
+	return {"id": id, "days": [on], "at": at, "look": "sack", "scale": 0.45, "text": "Take what Oda left here", "stage": "places", "lines": FOUND[id]}
+
+
+static func _places(on: int, where: String, say: Array) -> Dictionary:
+	return {"id": "places", "days": [on], "type": "gather", "of": ["tree", "tower", "well"], "title": "What Oda left", "text": "Find Oda's three hiding places: %s." % where, "hint": "A hiding place", "say": say,
+		"nudges": [["Ilo", "She hid them in a hurry, somewhere she'd know again."], ["Ilo", "A small sack, each time. One low, one high, one wet."]]}
+
+
+## Each lamp of the job gets a light of its own, like the ones in the streets.
+static func setup(r: MissionRunner) -> void:
+	var street := r.get_tree().get_nodes_in_group(&"city_lantern")
+	for id: String in LAMPS:
+		if street.is_empty():
+			return
+		var l: Node3D = street[0].duplicate()
+		r.thing(id).add_child(l)
+		l.position = Vector3(0, 0.1, 0)
+		r.flags_node[id] = l
+
+
+static func used(r: MissionRunner, id: String) -> void:
+	if id in LAMPS:
+		_out(r, id)
+		r.signs.say("The dark is a little bigger now", "info", 3.0)
+
+
+## What has been put out stays out when the job is taken up again.
+static func entered(r: MissionRunner, _id: String) -> void:
+	for id: String in LAMPS:
+		if r.got.has(id):
+			_out(r, id)
+
+
+static func _out(r: MissionRunner, id: String) -> void:
+	var l: Light3D = r.flags_node.get(id)
+	if l == null:
+		return
+	l.remove_from_group(&"city_lantern") # or the weather lights it again
+	l.visible = false
+	l.queue_free()
+	r.flags_node.erase(id)
+	r.flags_node.erase("lamps") # counted afresh in tick()
+	var look := r.thing(id).look as MultiMeshInstance3D
+	look.multimesh.set_instance_custom_data(0, CityPalette.custom(Color(0.06, 0.06, 0.08), 0.4))
 
 
 ## Out of the lamplight nobody sees far.
@@ -80,7 +181,7 @@ static func tick(r: MissionRunner, _dt: float) -> void:
 		r.flags["lit"] = lit
 		if lit and r.time > 4.0 and not r.flags.has("lamp_told"):
 			r.flags["lamp_told"] = true
-			Events.callout.emit(r.player, "Lamplight shows you up", "info", 3.0)
+			r.signs.say("Lamplight shows you up", "info", 3.0)
 	for n in r.crowd.people:
 		if not n.has_meta(&"eyes"):
 			n.set_meta(&"eyes", n.sight_range)

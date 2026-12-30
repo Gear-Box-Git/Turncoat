@@ -8,7 +8,7 @@ extends RefCounted
 ##          act (animation while standing), hidden}
 ## parties: {id, name, count, wears, path [Vector3 or marker, ...], wait (s at
 ##          the ends), pace, model, load (their hands are full, true),
-##          held (waits for the job), once (does not come back)}
+##          mood, held (waits for the job), once (does not come back)}
 
 const BESIDE := 2.6
 
@@ -153,6 +153,8 @@ func add_party(d: Dictionary) -> Party:
 		p.folk.append(n)
 		if d.get("load", true) and n.look != null:
 			n.look.carry(true)
+		if d.has("mood") and n.look != null:
+			n.look.mood(StringName(d.mood))
 	p.pace = d.get("pace", 1.35)
 	p.held = d.get("held", false)
 	p.once = d.get("once", false)
@@ -208,10 +210,26 @@ func tick(dt: float, player: Player) -> void:
 		player.set_group_blend(crowd.in_group)
 
 
+## Straight to the far end, for a job taken up again after they have gone there.
+func arrive(id: String) -> void:
+	var p: Party = parties[id]
+	p.held = false
+	p.fresh = false
+	p.gone = 0.0
+	p.way = -1
+	p.rest = INF if p.once else p.wait
+	for i in p.folk.size():
+		p.folk[i].place(p.at(p.length - (i / 2) * 1.0))
+
+
 ## They go hand in hand along the line, whatever stands about: a round that a
 ## player can rely on.
 func _walk(p: Party, dt: float) -> void:
 	if p.held:
+		if p.rest <= 0.0 and p.folk[0].gesture == &"walk": # stopped on the way, not walking on the spot
+			for n in p.folk:
+				n.velocity = Vector3.ZERO
+				n.gesture = &"look_around"
 		return
 	if p.rest > 0.0:
 		p.rest -= dt
