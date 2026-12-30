@@ -3,18 +3,18 @@ extends Node3D
 ## Sun, sky, haze, rain and lanterns. City owns one; missions may call change().
 
 const LOOKS := {
-	"clear": {"sun": "ffdfae", "energy": 3.5, "elev": 41.0, "azim": 302.0, "amb": 0.5, "zen": "3573b8", "hor": "d9dfdc", "haze": "d3d2c8", "fog": 0.0011,
+	"clear": {"sun": "ffdfae", "energy": 3.5, "elev": 41.0, "azim": 302.0, "amb": 0.5, "zen": "3573b8", "hor": "d9dfdc", "haze": "d3d2c8", "fog": 0.72, "near": 30.0, "far": 420.0,
 		"cloud": 0.2, "dark": 0.0, "wet": 0.0, "rain": 0.0, "night": 0.0, "exposure": 0.95, "sky": 1.15},
-	"overcast": {"sun": "fff4e2", "energy": 0.9, "elev": 55.0, "azim": 302.0, "amb": 0.9, "zen": "8294a8", "hor": "d5d8d8", "haze": "c2c8cb", "fog": 0.0028,
+	"overcast": {"sun": "fff4e2", "energy": 0.9, "elev": 55.0, "azim": 302.0, "amb": 0.9, "zen": "8294a8", "hor": "d5d8d8", "haze": "c2c8cb", "fog": 0.85, "near": 18.0, "far": 330.0,
 		"cloud": 0.85, "dark": 0.55, "wet": 0.12, "rain": 0.0, "night": 0.0, "exposure": 1.05, "sky": 0.95},
-	"rain": {"sun": "dfe9f4", "energy": 0.55, "elev": 58.0, "azim": 302.0, "amb": 0.85, "zen": "5f7387", "hor": "b4c1ca", "haze": "93a3af", "fog": 0.005,
+	"rain": {"sun": "dfe9f4", "energy": 0.55, "elev": 58.0, "azim": 302.0, "amb": 0.85, "zen": "5f7387", "hor": "b4c1ca", "haze": "93a3af", "fog": 0.96, "near": 6.0, "far": 210.0,
 		"cloud": 0.95, "dark": 0.85, "wet": 1.0, "rain": 1.0, "night": 0.4, "exposure": 1.2, "sky": 0.85},
-	"dusk": {"sun": "ff9d55", "energy": 2.0, "elev": 11.0, "azim": 236.0, "amb": 0.55, "zen": "4f66a0", "hor": "f2c69e", "haze": "cfa58c", "fog": 0.0018,
+	"dusk": {"sun": "ff9d55", "energy": 2.0, "elev": 11.0, "azim": 236.0, "amb": 0.55, "zen": "4f66a0", "hor": "f2c69e", "haze": "cfa58c", "fog": 0.8, "near": 25.0, "far": 380.0,
 		"cloud": 0.45, "dark": 0.1, "wet": 0.0, "rain": 0.0, "night": 0.55, "exposure": 1.05, "sky": 0.8},
-	"night": {"sun": "a8c0ee", "energy": 0.4, "elev": 38.0, "azim": 205.0, "amb": 0.6, "zen": "0f1a30", "hor": "2b3a59", "haze": "1f2b44", "fog": 0.0036,
+	"night": {"sun": "a8c0ee", "energy": 0.4, "elev": 38.0, "azim": 205.0, "amb": 0.6, "zen": "0f1a30", "hor": "2b3a59", "haze": "1f2b44", "fog": 0.88, "near": 15.0, "far": 300.0,
 		"cloud": 0.35, "dark": 0.3, "wet": 0.05, "rain": 0.0, "night": 1.0, "exposure": 1.3, "sky": 0.85},
 }
-const STREAKS := [900, 1800, 3000, 4800] ## of rain, by quality
+const STREAKS := [1600, 3200, 5200, 8000] ## of rain, by quality
 const LANTERN := 5.0
 const ROOM_AIR := Color(0.72, 0.62, 0.53) ## what the walls of a room throw back
 
@@ -63,6 +63,8 @@ func setup(day: Dictionary) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_white = 5.0
 	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH # clear up close, so that each row of roofs stands off the next
+	env.fog_depth_curve = 0.8
 	env.fog_sky_affect = 0.0
 	env.fog_sun_scatter = 0.12
 	env.adjustment_enabled = true
@@ -127,10 +129,10 @@ func _quality() -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW,
 		RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][q])
 	env.ssao_enabled = q >= 1
-	env.ssao_radius = 1.4
-	env.ssao_intensity = 2.2
+	env.ssao_radius = 1.1
+	env.ssao_intensity = 3.0
 	env.ssao_power = 1.4
-	env.ssao_light_affect = 0.12
+	env.ssao_light_affect = 0.2
 	env.ssil_enabled = q >= 3
 	env.ssr_max_steps = 64 if q >= 3 else 28
 	env.ssr_fade_in = 0.1
@@ -209,6 +211,8 @@ func _apply() -> void:
 	_air()
 	env.fog_light_color = _now.haze
 	env.fog_density = _now.fog
+	env.fog_depth_begin = _now.near
+	env.fog_depth_end = _now.far
 	env.fog_aerial_perspective = 0.5
 	env.tonemap_exposure = _now.exposure
 	CityMaterials.set_env("wetness", _now.wet)

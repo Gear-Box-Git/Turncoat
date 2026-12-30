@@ -1,5 +1,5 @@
 """Paints every city texture: a 16 layer PBR set (two 4x4 sheets), noise and foliage.
-   python3 tools/city/textures.py [layer names to preview]"""
+   python3 tools/city/textures.py [layer names]    repaints only those layers when named"""
 import os, sys
 import numpy as np
 from PIL import Image
@@ -32,16 +32,17 @@ def cracks(seed, count, width, warp=.09):
 
 
 def plaster():
-    big, mid, fine = fbm(N, .4, 1), fbm(N, .08, 2), fbm(N, .012, 3, 3)
+    """3 m of wall: hairline cracks a pixel or two wide, sand grain and trowel sweeps."""
+    big, mid, fine = fbm(N, .4, 1), fbm(N, .08, 2), fbm(N, .008, 3, 3)
     trowel = fbm(N, .1, 4, 4, aspect=(.35, 1.6))
-    cr = cracks(11, 14, .003)
-    pits = specks(N, 900, 6, .001, .005) * (fbm(N, .2, 7) > .55)
-    h = .55 + .16 * (big - .5) + .2 * (trowel - .5) + .12 * (mid - .5) + .05 * (fine - .5)
-    h = h - .3 * cr - .12 * pits
-    t = np.clip(.5 + .55 * (big - .5) + .5 * (mid - .5) + .2 * (fine - .5), 0, 1)
-    col = ramp(t, [(0, "c3b8a6"), (.35, "dcd3c3"), (.65, "ebe4d6"), (1, "f5f0e6")])
-    col = col * (1 - .34 * cr - .2 * pits)[..., None]
-    return pack(col, np.clip(h, 0, 1), .86 + .1 * (mid - .5), 14)
+    cr = cracks(11, 34, .0011, .12)
+    pits = specks(N, 1600, 6, .0006, .0016) * (fbm(N, .2, 7) > .5)
+    h = .55 + .16 * (big - .5) + .2 * (trowel - .5) + .1 * (mid - .5) + .1 * (fine - .5)
+    h = h - .1 * cr - .05 * pits
+    t = np.clip(.5 + .4 * (big - .5) + .4 * (mid - .5) + .3 * (fine - .5) + .15 * (trowel - .5), 0, 1)
+    col = ramp(t, [(0, "c8beae"), (.35, "dcd3c3"), (.65, "e9e2d4"), (1, "f3eee4")])
+    col = col * (1 - .16 * cr - .07 * pits)[..., None]
+    return pack(col, np.clip(h, 0, 1), .88 + .08 * (mid - .5), 11)
 
 
 def brick():
@@ -63,27 +64,51 @@ def brick():
 def stone():
     big, mid, fine = fbm(N, .35, 31), fbm(N, .07, 32), fbm(N, .008, 33, 2)
     tool = fbm(N, .03, 34, 3, aspect=(2.4, .3))
-    pits = specks(N, 1500, 35, .0008, .004)
-    h = .6 + .16 * (mid - .5) + .1 * (tool - .5) + .1 * (fine - .5) - .25 * pits
+    pits = specks(N, 1900, 35, .0006, .0018)
+    h = .6 + .16 * (mid - .5) + .1 * (tool - .5) + .1 * (fine - .5) - .12 * pits
     t = np.clip(.5 + .6 * (big - .5) + .4 * (mid - .5) + .2 * (fine - .5), 0, 1)
     col = ramp(t, [(0, "a89d8b"), (.4, "cfc4b0"), (.7, "e0d7c5"), (1, "ece5d6")])
     lichen = smooth(.7, .82, fbm(N, .06, 36, 4)) * .35
     col = col * (1 - lichen[..., None]) + np.array([.55, .53, .44]) * lichen[..., None]
-    return pack(col * (1 - .4 * pits)[..., None], np.clip(h, 0, 1), .8 + .12 * (fine - .5), 12)
+    return pack(col * (1 - .16 * pits)[..., None], np.clip(h, 0, 1), .8 + .12 * (fine - .5), 12)
+
+
+def setts(ny, nx, gap, radius, seed, wobble):
+    """Rows of rounded blocks of uneven width. Distance into the block and its random numbers."""
+    rng = np.random.default_rng(seed)
+    u, v = grid(N)
+    u = u + wobble * (fbm(N, .06, seed + 1) - .5) * 2
+    v = (v + wobble * (fbm(N, .06, seed + 2) - .5) * 2) % 1
+    row = np.floor(v * ny).astype(int) % ny
+    d, ids = np.zeros((N, N), np.float32), np.zeros((N, N, 4), np.float32)
+    for r in range(ny):
+        m = row == r
+        w = rng.uniform(.72, 1.28, nx)
+        edge = np.concatenate([[0], np.cumsum(w / w.sum())])
+        x = (u[m] + rng.random()) % 1
+        k = np.clip(np.searchsorted(edge, x, side="right") - 1, 0, nx - 1)
+        hw, hh = (edge[k + 1] - edge[k]) / 2, .5 / ny
+        px, py = np.abs(x - (edge[k + 1] + edge[k]) / 2), np.abs(v[m] - (r + .5) / ny)
+        rad = radius * (.6 + .8 * rng.random(nx))[k]
+        qx, qy = px - (hw - gap - rad), py - (hh - gap - rad)
+        d[m] = rad - np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) - np.minimum(np.maximum(qx, qy), 0)
+        ids[m] = rng.random((nx, 4)).astype(np.float32)[k]
+    return d, ids
 
 
 def cobbles():
-    f, e, i = cells(N, 0, 41, jitter=.75, warp=.02, rows=(20, 16))
-    rng = np.random.default_rng(42).random((20 * 16, 3)).astype(np.float32)[i]
-    fine, mid = fbm(N, .015, 43, 3), fbm(N, .2, 44)
-    top = smooth(.0, .017, e - .003)
-    dome = np.sqrt(np.clip(top, 0, 1)) * (.72 + .2 * rng[..., 0])
-    h = dome + .1 * (fine - .5) * top + (1 - top) * .12 * fine
-    t = np.clip(rng[..., 1] * .8 + .3 * (fine - .3), 0, 1)
-    s = ramp(t, [(0, "615c57"), (.35, "7d7770"), (.7, "979086"), (1, "b3a898")])
-    g = ramp(fine * .6 + mid * .4, [(0, "3e372e"), (.6, "5b5142"), (1, "6e6448")])
+    """2.4 m of worn setts, 10 to 18 cm, bedded in sand that nearly fills the joints."""
+    d, rng = setts(20, 16, .0014, .011, 41, .0035)
+    fine, mid = fbm(N, .012, 43, 3), fbm(N, .2, 44)
+    top = smooth(-.0012, .0016, d)
+    dome = np.sqrt(smooth(-.001, .016, d)) * (.8 + .2 * rng[..., 0])
+    h = .3 + .55 * dome * top + .1 * (fine - .5)
+    t = np.clip(rng[..., 1] * .75 + .35 * (fine - .3), 0, 1)
+    s = ramp(t, [(0, "77706a"), (.35, "8b847b"), (.7, "a0978b"), (1, "b5aa9a")])
+    s = s * (.86 + .14 * smooth(0, .008, d))[..., None]
+    g = ramp(fine * .6 + mid * .4, [(0, "655b4d"), (.6, "7a6e5c"), (1, "857a64")])
     col = s * top[..., None] + g * (1 - top[..., None])
-    return pack(col, np.clip(h, 0, 1), .82 - .26 * top * smooth(.4, .9, dome), 26)
+    return pack(col, np.clip(h, 0, 1), .84 - .2 * top * smooth(.5, .95, dome), 13, np.clip(cavity(h), .62, 1))
 
 
 def clay():
@@ -132,14 +157,14 @@ def grain(seed, ny, knots=True):
 
 def planks():
     g, fibre, r, d = grain(71, 8)
-    face = smooth(.0008, .0045, d)
+    face = smooth(.0004, .0026, d)
     split = smooth(.78, .9, fbm(N, .03, 75, 3, aspect=(.12, 6.))) * .8
-    h = face * (.6 + .12 * r[..., 0] + .22 * (g - .5) + .1 * (fibre - .5) - .35 * split)
+    h = (.45 + .55 * face) * (.6 + .12 * r[..., 0] + .22 * (g - .5) + .1 * (fibre - .5) - .35 * split)
     t = np.clip(.15 + .6 * g + .35 * (r[..., 2] - .4), 0, 1)
     col = ramp(t, [(0, "4c392a"), (.35, "7c6048"), (.65, "a18467"), (1, "c4ad90")])
     grey = (.25 + .45 * fbm(N, .25, 76))[..., None]
     col = col * (1 - grey) + col.mean(-1, keepdims=True) * np.array([1.03, 1.0, .95]) * grey
-    col = col * (.35 + .65 * face)[..., None] * (1 - .5 * split)[..., None]
+    col = col * (.58 + .42 * face)[..., None] * (1 - .32 * split)[..., None]
     return pack(col, np.clip(h, 0, 1), .84 + .1 * (fibre - .5), 16)
 
 
@@ -222,14 +247,15 @@ def screed():
 
 def flags():
     st = np.random.default_rng(150).random(5) * .4
-    d, ids, _, _ = bricks(N, 5, 4, .003, 151, .004, .4, st)
+    d, ids, _, _ = bricks(N, 5, 4, .0012, 151, .003, .4, st)
     fine, mid = fbm(N, .01, 152, 3), fbm(N, .1, 153)
-    face = smooth(-.001, .005, d)
-    h = face * (.62 + .1 * ids[..., 1] + .16 * (mid - .5) + .06 * (fine - .5)) + (1 - face) * .2 * fine
-    t = np.clip(ids[..., 0] * .6 + .5 * (mid - .1), 0, 1)
-    col = ramp(t, [(0, "857b6d"), (.4, "a39886"), (.75, "bdb19c"), (1, "d2c8b4")])
-    col = col * (.35 + .65 * face)[..., None] * (.9 + .2 * fine)[..., None]
-    return pack(col, np.clip(h, 0, 1), .78 - .12 * face * mid, 18)
+    face = smooth(-.0008, .0016, d)
+    worn = smooth(0, .02, d)
+    h = face * (.5 + .1 * worn + .08 * ids[..., 1] + .16 * (mid - .5) + .08 * (fine - .5)) + (1 - face) * (.34 + .1 * fine)
+    t = np.clip(ids[..., 0] * .5 + .5 * (mid - .1) + .15 * (fine - .5), 0, 1)
+    col = ramp(t, [(0, "91877a"), (.4, "a89d8c"), (.75, "bbb09d"), (1, "cbc1ae")])
+    col = col * (.66 + .34 * face)[..., None] * (.94 + .06 * worn)[..., None]
+    return pack(col, np.clip(h, 0, 1), .8 - .1 * face * mid, 13, np.clip(cavity(h), .62, 1))
 
 
 def wicker():
@@ -263,12 +289,20 @@ def save(a, name):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
+    only = sys.argv[1:]
     A, B = np.zeros((4 * N, 4 * N, 4), np.float32), np.zeros((4 * N, 4 * N, 4), np.float32)
+    if only:
+        A, B = (np.asarray(Image.open(os.path.join(OUT, n)), np.float32) / 255 for n in ("city_albedo.png", "city_surface.png"))
+        A, B = A.copy(), B.copy()
     for i, f in enumerate(LAYERS):
+        if only and f.__name__ not in only:
+            continue
         y, x = divmod(i, 4)
         A[y * N:(y + 1) * N, x * N:(x + 1) * N], B[y * N:(y + 1) * N, x * N:(x + 1) * N] = f()
     save(A, "city_albedo.png")
     save(B, "city_surface.png")
-    save(noise_map(), "city_noise.png")
+    if not only:
+        save(noise_map(), "city_noise.png")
+    os.makedirs("/tmp/city-art", exist_ok=True)
     Image.fromarray((A[::2, ::2, :3] * 255).astype(np.uint8)).save("/tmp/city-art/albedo.jpg")
     Image.fromarray((B[::2, ::2, :3] * 255).astype(np.uint8)).save("/tmp/city-art/surface.jpg")
