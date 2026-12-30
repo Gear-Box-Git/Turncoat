@@ -16,6 +16,8 @@ class Sign:
 	var kind := "info"
 	var left := 0.0
 	var forever := false
+	var lesson := false ## put up once for a moment, not renewed all the time
+	var born := 0
 	var prefer := -1
 	var spot := -1 ## index of the last chosen place
 	var panel: Control
@@ -57,7 +59,9 @@ func add(node: Node3D, text: String, kind := "info", seconds := 3.0) -> void:
 		s.panel.add_child(s.label)
 		s.panel.modulate.a = 0.0
 		add_child(s.panel)
+		s.born = Time.get_ticks_msec()
 		signs.append(s)
+	s.lesson = seconds >= 1.0
 	s.text = text
 	s.kind = kind if PRIORITY.has(kind) else "info"
 	s.left = seconds
@@ -120,6 +124,7 @@ func _process(dt: float) -> void:
 		if PRIORITY[a.kind] != PRIORITY[b.kind]:
 			return PRIORITY[a.kind] < PRIORITY[b.kind]
 		return a.get_instance_id() < b.get_instance_id())
+	_one_gold(use)
 	arrange(use, inside, blocked)
 	for i in use.size():
 		if i >= MOST:
@@ -138,6 +143,22 @@ func _process(dt: float) -> void:
 		s.alpha = move_toward(s.alpha, 1.0 if s.shown else 0.0, dt * 6.0)
 		s.panel.modulate.a = s.alpha
 	queue_redraw()
+
+
+## Two gold signs would be two next things to do. A passing one is about right
+## now and goes before the goal; of two alike, the one on screen, then the newer.
+static func _one_gold(use: Array[Sign]) -> void:
+	var gold := use.filter(func(s: Sign) -> bool: return s.kind == "gold")
+	if gold.size() < 2:
+		return
+	var best: Sign = gold[0]
+	for s: Sign in gold:
+		if [s.lesson, s.seen, s.born] > [best.lesson, best.seen, best.born]:
+			best = s
+	for s: Sign in gold:
+		if s != best:
+			s.shown = false
+			use.erase(s)
 
 
 ## Give each sign a place, best first. Sets `want`, or `shown = false` when

@@ -37,6 +37,12 @@ static func next() -> Talk:
 	return t
 
 
+## Does Oda have something to say that you have not heard?
+static func news() -> bool:
+	return entries().any(func(e: Dictionary) -> bool:
+		return not e.get("again", false) and not Save.data.heard.has(e.id) and fit(e.get("when", {})))
+
+
 static func entries() -> Array:
 	if ResourceLoader.exists(DATA):
 		var j: Variant = load(DATA)

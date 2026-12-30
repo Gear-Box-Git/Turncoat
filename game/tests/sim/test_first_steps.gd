@@ -64,3 +64,63 @@ func test_the_first_minute() -> void:
 	Events.callout.disconnect(_sign)
 	Events.change_witnessed.disconnect(saw)
 	await end(p)
+
+
+func _yard(done_jobs: bool) -> Play:
+	Game.mode = Game.Mode.PRACTICE
+	Game.start_dye = Dye.NONE
+	if done_jobs:
+		Save.data.jobs["first_wash"] = {"best": {}, "unseen": false, "routes": [], "done": true}
+	var p := Play.new()
+	p.cfg = {"quiet": true}
+	add_child(p)
+	while not p.ready_to_play:
+		await get_tree().process_frame
+	return p
+
+
+func test_the_yard_says_what_where_and_how() -> void:
+	Events.prompt.connect(_note)
+	Events.callout.connect(_sign)
+	var p := await _yard(false)
+	await seconds(0.6)
+	eq(_prompts, ["move"], "somebody new learns to walk first, here as well")
+	check(not p.tools.owned("flask"), "and is lent nothing yet")
+	Save.data.heard.append(FirstSteps.KEY)
+	p.coach._first = null
+	for t: Array in PracticeYard.TRIES:
+		_signs.clear()
+		p.yard._seen = 0.0
+		eq(p.yard.next()[0], t[0], "in order")
+		await seconds(0.5)
+		check(not _signs.is_empty(), "a sign for " + t[0])
+		var d := p.yard.mark.global_position.distance_to(p.player.global_position)
+		check(d < 45.0, "%s is near: %.0f m" % [t[0], d])
+		check(p.coach._shown.size() > 0, "a key for " + t[0])
+		p.yard._did(t[0])
+	check(p.yard.next().is_empty(), "all done")
+	Events.prompt.disconnect(_note)
+	Events.callout.disconnect(_sign)
+	await end(p)
+
+
+func test_a_flask_that_would_help_and_a_catch_that_is_not_the_end() -> void:
+	Save.data.jobs["first_wash"] = {"best": {}, "unseen": false, "routes": [], "done": true}
+	Save.data.tools = ["flask"]
+	Game.flask_dye = Dye.BLUE
+	Game.start_dye = Dye.YELLOW
+	Events.prompt.connect(_note)
+	Events.callout.connect(_sign)
+	var p := await begin("before_noon", 0, "")
+	await seconds(0.4)
+	check(not _prompts.has("tool_flask"), "no need of it yet")
+	p.player.coat.set_dry(Dye.YELLOW)
+	p.player.coat.dye_left *= 0.1
+	await seconds(0.4)
+	check(_prompts.has("tool_flask"), "the key when the dye is nearly gone")
+	Events.player_thrown_out.emit(p.player.global_position)
+	await seconds(0.2)
+	check(_signs.any(func(t: String) -> bool: return t.begins_with("They have forgotten you")), "what to do after being caught")
+	Events.prompt.disconnect(_note)
+	Events.callout.disconnect(_sign)
+	await end(p)

@@ -132,6 +132,7 @@ func _build() -> void:
 		lines.setup(runner, player)
 	coach = Coach.new()
 	add_child(coach)
+	coach.yard = yard
 	coach.setup(runner, player, city)
 	if cfg.get("light", false):
 		_lighten()

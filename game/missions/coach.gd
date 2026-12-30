@@ -7,6 +7,7 @@ const EVERY := 0.12
 const TIMES := 2 ## how often a lesson is shown over the whole game
 
 var runner: MissionRunner
+var yard: PracticeYard
 var player: Player
 var city: City
 var mark: Node3D ## stands where the stage wants you
@@ -26,6 +27,7 @@ func setup(r: MissionRunner, p: Player, c: City) -> void:
 	add_child(mark)
 	if FirstSteps.wanted(r):
 		_first = FirstSteps.new(p)
+	Events.player_thrown_out.connect(_thrown_out)
 	if r != null:
 		r.stage_begun.connect(func(_i: int) -> void: _mark_for = -1)
 
@@ -37,7 +39,7 @@ func _physics_process(dt: float) -> void:
 	_t = EVERY
 	if _first != null:
 		_first.tick(EVERY)
-		if runner.index > 0:
+		if runner != null and runner.index > 0:
 			_first.finish()
 		if _first.over():
 			_first = null
@@ -71,6 +73,10 @@ func _prompts() -> void:
 				out.append(["let_go", "Bow"])
 	if _first != null and out.is_empty():
 		out = _first.prompt()
+	elif out.size() < 2 and _flask_helps():
+		out.append(["tool_flask", "Splash of %s" % Dye.label((Game.tools as MissionTools).flask)])
+	elif out.is_empty() and yard != null:
+		out = yard.prompt()
 	if out != _shown:
 		_shown = out
 		Events.prompt.emit(out)
@@ -95,7 +101,7 @@ func _goal() -> void:
 ## In the first minute the wet sheet comes before the goal: until Ilo has run
 ## through it, it is the only thing pointed out.
 func _dye_first() -> bool:
-	if _first == null or player.coat.dye != Dye.NONE:
+	if _first == null or runner == null or player.coat.dye != Dye.NONE:
 		return false
 	var goal := runner.target()
 	var best: Cloth = null # of the sheets here, the one on the way
@@ -109,7 +115,8 @@ func _dye_first() -> bool:
 	return true
 
 
-func tell(id: String, node: Node3D, text: String, kind := "info", seconds := 3.5) -> void:
+## How often: `times` over the whole game, once a job.
+func tell(id: String, node: Node3D, text: String, kind := "info", seconds := 3.5, times := TIMES) -> void:
 	if _told.has(id):
 		return
 	var key := "lesson:" + id
@@ -118,7 +125,7 @@ func tell(id: String, node: Node3D, text: String, kind := "info", seconds := 3.5
 		if h.begins_with(key):
 			n += 1
 	_told[id] = true
-	if n >= TIMES:
+	if n >= times:
 		return
 	Save.data.heard.append("%s:%d" % [key, n])
 	Events.callout.emit(node, text, kind, seconds)
@@ -127,8 +134,7 @@ func tell(id: String, node: Node3D, text: String, kind := "info", seconds := 3.5
 func _lessons() -> void:
 	var c := player.coat
 	if _first != null:
-		if c.dye != Dye.NONE and Quarter.dye(Quarter.at(player.global_position)) == c.dye:
-			tell("belong", player, "%s coat, %s quarter: now you belong" % [Dye.label(c.dye).capitalize(), Dye.label(c.dye)], "gold", 4.0)
+		_belong(c)
 		return
 	for s: Cloth in player.near(&"cloth"):
 		if s.wet and s.dye != c.dye and s.kind == "sheet" and s.size.x > 1.2 and s.centre().distance_to(player.global_position) < 9.0:
@@ -141,9 +147,10 @@ func _lessons() -> void:
 			if l.point(0.5).y - player.global_position.y > 2.2 and player.global_position.y > 5.0:
 				tell("line", player, "Sprint off the edge and hold jump to catch the line")
 				break
+	_belong(c)
 	var s := Game.suspicion
 	if s.level == Suspicion.Level.WANTED and s.matches(c.dye):
-		tell("wanted", player, "They hunt the %s coat. Stop wearing it" % Dye.label(c.dye), "danger", 4.5)
+		tell("wanted", player, "They hunt the %s coat. Out of sight, then change it" % Dye.label(c.dye), "danger", 4.5)
 	if s.level == Suspicion.Level.NOTICED:
 		tell("notice", player, "People stare. Walk, or be the right colour")
 	if c.dye != Dye.NONE and not c.is_wet() and c.fraction() < 0.25:
@@ -152,3 +159,34 @@ func _lessons() -> void:
 		tell("rain", player, "Rain washes the dye out", "danger")
 	if player.is_blending() and player.carrying == &"":
 		tell("blend", player, "In company nobody looks twice")
+
+
+## The first time in each colour: what it is good for.
+func _belong(c: CoatState) -> void:
+	if c.dye == Dye.NONE:
+		return
+	var name := UiKit.cap(Dye.label(c.dye))
+	var words := "%s coat: now you belong in the %s quarter" % [name, Dye.label(c.dye)]
+	match c.dye:
+		Dye.ORANGE: words = "Orange coat: messengers may run anywhere"
+		Dye.PURPLE: words = "Purple coat: sealed doors open for you"
+	tell("coat%d" % c.dye, player, words, "gold", 4.0, 1)
+
+
+## One splash is easy to forget. The key for it is shown while it would help:
+## no dye left to speak of, or the coat they are after.
+func _flask_helps() -> bool:
+	var t := Game.tools as MissionTools
+	if runner == null or not is_instance_valid(t) or not t.owned("flask") or t.left.flask < 1:
+		return false
+	var c := player.coat
+	if t.flask == c.dye:
+		return false
+	return (c.dye != Dye.NONE and not c.is_wet() and c.fraction() < CoatCues.LOW) \
+			or (Game.suspicion.level == Suspicion.Level.WANTED and Game.suspicion.matches(c.dye) and t.flask != Game.suspicion.wanted_dye)
+
+
+## Being caught is not the end, though it looks like it the first time.
+func _thrown_out(_at: Vector3) -> void:
+	if runner != null:
+		tell("caught", player, "They have forgotten you. Dye your coat and go back in", "gold", 5.0)
