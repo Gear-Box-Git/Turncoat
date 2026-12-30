@@ -8,6 +8,8 @@ const EAR := 24.0
 const BOOTS := 36.0
 const FEET := 5 ## neighbours whose steps are heard, the nearest ones
 const LOOK_EVERY := 0.2
+const AT_ONCE := 40 ## people looked at in one frame
+const HANDS_EVERY := 0.03
 const FULL := 14.0 ## people close by for a full murmur
 const SQUARE := 32.0
 const FEW := 15.0 ## gathered people within SQUARE at which the hum is first heard
@@ -33,6 +35,14 @@ var _close: Array = [] ## people near enough to see their hands
 var _wardens: Array = []
 var _crowd: Node
 var _look := 0.0
+var _turn := false ## a look at the walkers, then one at the gathered
+var _next := 0 ## person at whom the look now going on has arrived; what follows is what it found
+var _sum := 0.0
+var _mid := Vector3.ZERO
+var _nearest: Array = [] ## [metres, person], FEET of them
+var _found: Array = []
+var _found_wardens: Array = []
+var _hands_in := 0.0 ## seconds that the hands have not been looked at
 var _feet: Dictionary = {} ## person: [last position, metres since the last step, warden]
 
 
@@ -40,6 +50,7 @@ func enter(crowd: Node) -> void:
 	if crowd == _crowd:
 		return
 	_crowd = crowd
+	_start_over()
 	_feet.clear()
 	hands.clear()
 	heat = 0.0
@@ -61,6 +72,7 @@ func advance(dt: float, ear: Vector3, alarm: int) -> void:
 	hands.pool = pool
 	if not here():
 		_crowd = null
+		_start_over()
 		_feet.clear()
 		_close.clear()
 		_wardens.clear()
@@ -70,11 +82,20 @@ func advance(dt: float, ear: Vector3, alarm: int) -> void:
 		_stood.clear()
 	else:
 		_look -= dt
-		if _look <= 0.0:
-			_look = LOOK_EVERY
+		if _next > 0:
 			_choose(ear)
+		elif _look <= 0.0:
+			_look = LOOK_EVERY * 0.5
+			_turn = not _turn
+			if _turn:
+				_choose(ear)
+			else:
+				_count_square(ear)
 		_walk(dt)
-	hands.advance(dt, _close, _wardens)
+	_hands_in += dt
+	if _hands_in >= HANDS_EVERY:
+		hands.advance(_hands_in, _close, _wardens)
+		_hands_in = 0.0
 	var full := clampf(near / FULL, 0.0, 1.0)
 	var at := ear.lerp(hub, 0.7) if near > 0.0 else ear
 	var hushed := _still > 0.0
@@ -117,32 +138,57 @@ func bucket(b: Node3D) -> void:
 		pool.at("bucket_throw", b.global_position, 0.0, 1.0, &"Sfx", -1, "bucket")
 
 
+## Goes through the people AT_ONCE a frame, then puts what it found to use.
 func _choose(ear: Vector3) -> void:
-	near = 0.0
-	hub = Vector3.ZERO
-	_count_square(ear)
-	var folk: Array = []
-	var keep := {}
-	for n: Node3D in _crowd.get("people"):
+	var people: Array = _crowd.get("people")
+	var end := mini(_next + AT_ONCE, people.size())
+	for i in range(_next, end):
+		var n: Variant = people[i]
 		if not is_instance_valid(n):
 			continue
-		var d := n.global_position.distance_to(ear)
-		var boots := n.is_in_group(&"warden")
-		if boots and d < BOOTS:
+		var at: Vector3 = n.global_position
+		var d := at.distance_to(ear)
+		if d >= BOOTS:
+			continue
+		if n.is_in_group(&"warden"):
+			_found_wardens.append(n)
+		elif d < EAR:
+			var w := (1.0 - d / EAR) * 1.5
+			_sum += w
+			_mid += at * w
+			if d < HandCues.NEAR:
+				_found.append(n)
+			var k := _nearest.size()
+			while k > 0 and _nearest[k - 1][0] > d:
+				k -= 1
+			if k < FEET:
+				_nearest.insert(k, [d, n])
+				_nearest.resize(mini(_nearest.size(), FEET))
+	_next = end
+	if end < people.size():
+		return
+	near = _sum
+	hub = _mid / _sum + Vector3.UP * 1.5 if _sum > 0.0 else Vector3.ZERO
+	var keep := {}
+	for n: Variant in _found_wardens:
+		if is_instance_valid(n):
 			keep[n] = _feet.get(n, [n.global_position, 0.0, true])
-		elif not boots and d < EAR:
-			folk.append([d, n])
-			var w := 1.0 - d / EAR
-			near += w * 1.5
-			hub += n.global_position * w * 1.5
-	if near > 0.0:
-		hub = hub / near + Vector3.UP * 1.5
-	folk.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	for e: Array in folk.slice(0, FEET):
-		keep[e[1]] = _feet.get(e[1], [(e[1] as Node3D).global_position, 0.0, false])
-	_wardens = keep.keys().filter(func(n: Node3D) -> bool: return keep[n][2])
-	_close = folk.filter(func(e: Array) -> bool: return e[0] < HandCues.NEAR).map(func(e: Array) -> Node3D: return e[1])
+	for e: Array in _nearest:
+		if is_instance_valid(e[1]):
+			keep[e[1]] = _feet.get(e[1], [e[1].global_position, 0.0, false])
 	_feet = keep
+	_wardens = _found_wardens
+	_close = _found
+	_start_over()
+
+
+func _start_over() -> void:
+	_next = 0
+	_sum = 0.0
+	_mid = Vector3.ZERO
+	_nearest = []
+	_found = []
+	_found_wardens = []
 
 
 ## Those gathered have no body of their own; CrowdMass keeps them.

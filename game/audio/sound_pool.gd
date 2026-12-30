@@ -3,6 +3,9 @@ extends Node
 ## Pooled one-shots and named loops. Sounds are named by their path under assets/audio.
 
 const ROOT := "res://assets/audio/"
+const SHORT := 1.5 ## seconds up to which a sound is unpacked
+const IDLE := 60.0 ## seconds a faded loop waits to be wanted again; starting one costs a decoder
+const BATCH := 12 ## sounds unpacked in one go
 const VOICES_3D := 28
 const VOICES_2D := 10
 ## metres at which a sound is at its own level, and where it stops
@@ -19,6 +22,10 @@ const ECHO := {&"Sfx": 1 << 19, &"Voice": 1 << 20, &"Speech": 1 << 21, &"Ambienc
 
 var _cache: Dictionary = {}
 var _last: Dictionary = {}
+var _packed: PackedStringArray = [] ## loaded, short and still to be unpacked
+var _task := -1 ## the worker that unpacks
+var _unpacked: Dictionary = {} ## what it has made; touched by one side at a time
+var _leaving := false
 var _near: Array[AudioStreamPlayer3D] = []
 var _flat: Array[AudioStreamPlayer] = []
 var _loops: Dictionary = {} ## id: {node, gain, to, rate}
@@ -45,12 +52,69 @@ func _ready() -> void:
 				_queue.append(_path(s, i + 1))
 
 
+func _exit_tree() -> void:
+	_leaving = true
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
 ## Load a few files a frame so that the first step on a new surface never hitches.
+## Every start of an Ogg sets up a new decoder, which takes half a millisecond, so the short
+## ones, steps above all, are unpacked by a worker. Until then the packed one is played.
 func warm_up(count: int) -> void:
 	while count > 0 and not _queue.is_empty():
-		_stream(_queue[_queue.size() - 1])
+		var path := _queue[_queue.size() - 1]
+		var s := _stream(path)
 		_queue.remove_at(_queue.size() - 1)
+		if s is AudioStreamOggVorbis and s.get_length() <= SHORT and not path.contains("_loop"):
+			_packed.append(path)
 		count -= 1
+	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_cache.merge(_unpacked, true)
+		_unpacked = {}
+	if _task < 0 and (_packed.size() >= BATCH or _queue.is_empty() and not _packed.is_empty()):
+		var some := {}
+		for path in _packed.slice(0, BATCH):
+			some[path] = _cache[path]
+		_packed = _packed.slice(BATCH)
+		_task = WorkerThreadPool.add_task(_unpack_all.bind(some, AudioServer.get_mix_rate()), false, "Unpack short sounds")
+
+
+## Everything short is ready to be played for next to nothing.
+func is_warm() -> bool:
+	return _queue.is_empty() and _packed.is_empty() and _task < 0
+
+
+func _unpack_all(some: Dictionary, rate: float) -> void:
+	for path: String in some:
+		if _leaving:
+			return
+		var w := unpack(some[path], rate)
+		if w:
+			w.resource_name = path
+			_unpacked[path] = w
+
+
+## A mono Ogg as plain samples. `rate` is that of the mixer, which the decoder already speaks.
+static func unpack(s: AudioStreamOggVorbis, rate: float) -> AudioStreamWAV:
+	var p := s.instantiate_playback()
+	p.start()
+	var got := p.mix_audio(1.0, ceili(s.get_length() * rate))
+	p.stop()
+	if got.is_empty():
+		return null
+	var bytes := PackedByteArray()
+	bytes.resize(got.size() * 2)
+	for i in got.size():
+		bytes.encode_s16(i * 2, int(clampf(got[i].x, -1.0, 1.0) * 32767.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = roundi(rate)
+	w.data = bytes
+	return w
 
 
 ## Full name for a short one: "roll" -> "sfx/roll". Empty if there is no such sound.
@@ -127,6 +191,13 @@ func flat(sound: String, db := 0.0, pitch := 1.0, bus: StringName = &"Sfx", inde
 func loop(id: String, sound: String, level: float, pos: Variant = null, pitch := 1.0, bus: StringName = &"Sfx", seconds := 0.25, reach := "loop") -> void:
 	if muted:
 		return
+	if _loops.has(id) and _loops[id].idle > 0.0 and level > 0.001:
+		if _loops[id].sound == sound:
+			_loops[id].idle = 0.0
+			_loops[id].node.set("stream_paused", false)
+		else:
+			_loops[id].node.queue_free()
+			_loops.erase(id)
 	if not _loops.has(id):
 		if level <= 0.001:
 			return
@@ -154,7 +225,7 @@ func loop(id: String, sound: String, level: float, pos: Variant = null, pitch :=
 		if pos is Vector3:
 			(node as AudioStreamPlayer3D).global_position = pos
 		node.call("play", rng.randf_range(0.0, s.get_length() * 0.9))
-		_loops[id] = {"node": node, "gain": 0.0}
+		_loops[id] = {"node": node, "gain": 0.0, "sound": sound, "idle": 0.0}
 	var l: Dictionary = _loops[id]
 	l.to = level
 	l.rate = 1.0 / maxf(seconds, 0.01)
@@ -170,11 +241,18 @@ func loop_level(id: String) -> float:
 func advance(dt: float) -> void:
 	for id: String in _loops.keys():
 		var l: Dictionary = _loops[id]
+		if l.idle > 0.0:
+			l.idle += dt
+			if l.idle > IDLE:
+				l.node.queue_free()
+				_loops.erase(id)
+			continue
 		l.gain = move_toward(l.gain, l.to, dt * l.rate)
 		l.node.set("volume_db", linear_to_db(maxf(l.gain, 0.001)))
 		if l.gain <= 0.001 and l.to <= 0.001:
-			l.node.queue_free()
-			_loops.erase(id)
+			l.gain = 0.0
+			l.idle = 0.0001
+			l.node.set("stream_paused", true)
 
 
 func playing_count() -> int:

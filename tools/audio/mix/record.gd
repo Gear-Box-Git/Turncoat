@@ -35,7 +35,7 @@ func _process(dt: float) -> bool:
 	t += dt; said -= dt
 	for p in au.pool._near + au.pool._flat:
 		if p.playing and p.get_playback_position() < 0.03 and p.stream:
-			var kk: String = p.stream.resource_path.get_file().get_basename().rstrip("_0123456789"); count[kk] = count.get(kk, 0) + 1
+			var kk: String = (p.stream.resource_path if p.stream.resource_path != "" else p.stream.resource_name).get_file().get_basename().rstrip("_0123456789"); count[kk] = count.get(kk, 0) + 1
 	if a[0] == "rain": Engine.get_main_loop().root.get_node("Events").weather_changed.emit(true, 0.6)
 	if a[0] == "chase" and k == 0 and t > 2.0:
 		k = 1; r.crowd.raise_hunt(r.crowd.wardens[0], pl.coat.dye)
