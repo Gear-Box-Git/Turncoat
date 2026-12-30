@@ -6,22 +6,27 @@ What long and rough runs have shown, on which commit, and what they leave open. 
 
 | Commit | Run | Length | Result |
 |---|---|---|---|
-| 8374a8e | Everything, headless | 2.01 h of play, 108 rounds | No crash. One logged error: a bottle with no mesh in High Wind. |
-| cbe7620 | Everything, headless, seed 31 | 2.01 h of play, 112 rounds | No crash, no error. |
+| be047b9, the files of 0.2.0-alpha.1 | Everything, all ten jobs on all three days, headless, seed 11 | 2.00 h of play, 112 rounds | No crash, no freeze, no script error. The memory check failed; the cause was the test, see below. |
+| 8374a8e | Everything, headless | 2.01 h of play, 108 rounds | No crash. One logged error: a bottle with no mesh in High Wind, fixed since. Which jobs were played was not recorded. |
+| cbe7620 | **First Wash, day 0 only**, headless, seed 31 | 2.01 h of play, 112 rounds | No crash, no error. |
 | c99c4aa | Menus and laundry only, headless | 15 min on the clock, 699 rounds | No error. |
-| 6ce1c10 | Everything, drawn with software Vulkan | 20 min on the clock, 17 rounds | No error in play; froze while closing (fixed since, see below). |
+| 6ce1c10 | **First Wash, day 0 only**, drawn with software Vulkan | 20 min on the clock, 17 rounds | No error in play; froze while closing (fixed since, see below). |
 
-"Everything" is a random mix of jobs by all their routes, on all days, in Replay, Time Trial and Practice, with pauses, retries, giving up, leaving while it loads, doing a job again, the title, the menus and wild button presses. Changing every setting during a job was added after the first run.
+"Everything" is a random mix of jobs by all their routes, on all days, in Replay, Time Trial and Practice, with pauses, retries, giving up, leaving while it loads, doing a job again, the title, the menus and wild button presses. Changing every setting during a job was added after the first run, and leaving a job in the middle and coming back to it for the alpha.
 
-The run on cbe7620, measured each time the player was back in the laundry:
+**What the runs marked First Wash did not cover.** This file first called them "everything" too. They were not: the script handed the game an option, `--job`, that the game reads itself, so every round fell back to the first job on its first day. The other nine jobs, the other two days and taking up a saved job were not tested by them. The runs that changed every setting before the alpha had the same fault. The script now uses another name, writes down which job each round really played, and fails if that is not the one it asked for.
+
+In the alpha run each job was played on each day, for 10 seconds (Under Glass, first day) to 10 minutes (First Wash, second day). In 18 rounds a job was left in the middle of a part and taken up again, from the safe point or by closing and loading the save. It always came back as it was saved, losing at most the part in hand.
+
+The alpha run, measured each time the player was back in the laundry:
 
 | | First round | Half way | End |
 |---|---|---|---|
-| Memory | 270 MB | 307 MB | 312 MB |
-| Nodes | 415 | 416 | 414 |
+| Memory | 240 MB | 332 MB | 342 MB |
+| Nodes | 423 | 424 | 425 |
 | Orphan nodes | 0 | 0 | 0 |
 
-Memory rises while each job's props and people are loaded for the first time, then by about 5 MB an hour. Its frame times are not given, because other tests ran beside it.
+Memory rises while each job's props and people are loaded for the first time. After that it rose by 13.8 MB an hour, over the 12 MB the script allows. That came from the test setting the text size to random values between the slider's steps: every new size keeps its letters in memory. With the text size left alone, 40 rounds of changing all other settings stayed between 239 and 241 MB. The script now uses the slider's eleven sizes. Frame times are not given, because other tests ran beside it.
 
 ## Rough handling
 

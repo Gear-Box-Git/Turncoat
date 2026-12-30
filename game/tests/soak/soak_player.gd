@@ -9,9 +9,9 @@ const TITLE := "res://ui/title.tscn"
 const HUB := "res://hub/laundry.tscn"
 const PLAY := "res://missions/play.tscn"
 const PATIENCE := 60 * 60 * 3 ## frames for a scene to come up
-const LONGEST := 240.0 ## seconds of one job
+const LONGEST := 1200.0 ## seconds of one job
 const LONGEST_DRAWN := 25.0 ## the same when a processor does the drawing
-const COLUMNS := ["round", "played_s", "wall_s", "what", "mem_mb", "rss_mb", "objects", "nodes", "orphans", "resources",
+const COLUMNS := ["round", "played_s", "wall_s", "what", "job", "mem_mb", "rss_mb", "objects", "nodes", "orphans", "resources",
 	"links", "video_mb", "frame_p50_ms", "frame_p95_ms", "frame_max_ms", "errors"]
 
 
@@ -42,9 +42,13 @@ var limit := 7200.0
 var wall := INF ## seconds by the clock
 var out := "user://soak"
 var only := "" ## one kind of round, to hunt a leak
-var same_job := "" ## and always this job
+var same_job := "" ## and always this job (not --job, which Play itself reads)
 var draw := 0 ## with a picture: draws the city in one frame out of so many
 var played := 0.0
+var returns := 0
+var jobs := {} ## what was really played -> seconds
+var _job_played := ""
+var lost_s := 0.0 ## the most play anybody had to do again
 var rounds := 0
 var counts := {}
 var problems: Array[String] = []
@@ -69,7 +73,7 @@ func _ready() -> void:
 			"--out": out = v
 			"--wall": wall = float(v)
 			"--only": only = v
-			"--job": same_job = v
+			"--always": same_job = v
 			"--draw": draw = int(v)
 	## never the player's own files
 	Save.dir = "user://soak_%d/" % OS.get_process_id()
@@ -104,6 +108,10 @@ func _process(_dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	if not get_tree().paused and get_tree().current_scene is Play:
 		played += dt
+		var p: Play = get_tree().current_scene
+		if p.runner != null and p.ready_to_play:
+			_job_played = "%s/%d" % [p.def.id, Game.day_index]
+			jobs[_job_played] = float(jobs.get(_job_played, 0.0)) + dt
 
 
 func _run() -> void:
@@ -111,6 +119,7 @@ func _run() -> void:
 	await _arrive(TITLE)
 	while played < limit and Time.get_ticks_msec() - _t0 < wall * 1000.0:
 		var what := only if only != "" else _choose()
+		_job_played = ""
 		counts[what] = int(counts.get(what, 0)) + 1
 		print("%6.0f s  round %d: %s" % [played, rounds, what])
 		await _home()
@@ -123,7 +132,7 @@ func _run() -> void:
 
 
 func _choose() -> String:
-	var bag := ["job", "job", "job", "job", "job", "trial", "practice", "wild", "retry", "leave_early", "again", "title", "menus", "settings"]
+	var bag := ["job", "job", "job", "job", "job", "trial", "practice", "wild", "retry", "return", "return", "return", "leave_early", "again", "title", "menus", "settings"]
 	return bag[rng.randi() % bag.size()]
 
 
@@ -174,6 +183,71 @@ func _retry() -> void:
 		Events.mission_event.emit(&"restart_checkpoint", {})
 		await frames(3)
 	await _give_up()
+
+
+## Left at any moment of any part, by the safe point or by closing the game, and
+## taken up again. It must come back as it was saved, and still be possible to finish.
+func _return() -> void:
+	var p := await _set_out(Game.Mode.STORY)
+	if p == null:
+		return
+	_drive(p)
+	for turn in rng.randi_range(1, 4):
+		if not await _to_part(p, rng.randi_range(p.runner.index, p.def.stages.size() - 1)):
+			break
+		await frames(rng.randi_range(0, [1500, 7200][rng.randi() % 2]))
+		if _over(p):
+			break
+		var c: Dictionary = Save.data.checkpoint.duplicate(true)
+		var again: float = p.runner.time - float(c.time)
+		lost_s = maxf(lost_s, again)
+		var part := "%s day %d, part %s, %s" % [Game.job_id, Game.day_index, p.runner.stage().id, p.player.state]
+		if rng.randf() < 0.4:
+			Events.mission_event.emit(&"restart_checkpoint", {})
+			await frames(3)
+			part += ", safe point"
+		else:
+			Save.data = Save.FRESH.duplicate(true) # only the file is left
+			Save.load_game()
+			Game.goto_scene(TITLE)
+			await _arrive(TITLE)
+			Game.job_id = ""
+			Game.day_index = 0
+			await frames(5)
+			(get_tree().current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method(&"_continue"))[0]).call(&"_continue")
+			p = await _playing(null)
+			if p == null:
+				return
+			await frames(3)
+			part += ", closed"
+		returns += 1
+		_same(c, Save.data.checkpoint, part)
+		if _over(p):
+			_problem("over on coming back: " + part)
+			return
+		_drive(p)
+		print("       back: %s, %.0f s of play again" % [part, again])
+	await _watch(p, false)
+
+
+## Plays on until that part has begun.
+func _to_part(p: Play, i: int) -> bool:
+	while not _over(p) and p.runner.index < i:
+		if p.bot.gave_up != "" or p.runner.time > LONGEST:
+			return false
+		await frames(10)
+	return not _over(p)
+
+
+func _same(was: Dictionary, now: Dictionary, part: String) -> void:
+	for k: String in ["job", "day", "mode", "stage", "carrying", "way", "unseen", "caught", "moments", "noted", "got", "gates", "flags", "tools", "weather"]:
+		if str(was.get(k)) != str(now.get(k)): # a number may lose its last digit in the file
+			_problem("%s: %s was %s, is %s" % [part, k, was.get(k), now.get(k)])
+	if was.coat.get("dye") != now.coat.get("dye"):
+		_problem("%s: coat was %s, is %s" % [part, was.coat, now.coat])
+	var far: float = (was.at as Transform3D).origin.distance_to((now.at as Transform3D).origin)
+	if far > 1.5:
+		_problem("%s: %.1f m from where it was saved, %s" % [part, far, was.at.origin])
 
 
 ## Away again before the city is ready, at any step of the loading.
@@ -248,6 +322,8 @@ func _settings() -> void:
 			var d: Variant = Settings.DEFAULTS[k]
 			if d is bool:
 				Settings.set_v(k, rng.randf() < 0.5)
+			elif k == "text_scale": # as the slider has it: every new size keeps its letters in memory
+				Settings.set_v(k, 1.0 + 0.1 * rng.randi_range(0, 10))
 			elif Settings.RANGES.has(k):
 				var r: Array = Settings.RANGES[k]
 				Settings.set_v(k, rng.randi_range(r[0], r[1]) if d is int else [r[0], r[1], lerpf(r[0], r[1], rng.randf())][rng.randi() % 3])
@@ -303,9 +379,12 @@ func _set_out(mode: int) -> Play:
 
 
 func _playing(old: Play) -> Play:
+	var asked := [Game.job_id, Game.day_index]
 	for i in PATIENCE:
 		var p := get_tree().current_scene as Play
 		if p != null and p != old and p.ready_to_play:
+			if p.runner != null and [p.def.id, Game.day_index] != asked:
+				_problem("asked for %s, got %s day %d" % [asked, p.def.id, Game.day_index])
 			return p
 		await get_tree().process_frame
 	_problem("the job never started: %s day %d" % [Game.job_id, Game.day_index])
@@ -346,6 +425,8 @@ func _watch(p: Play, restless: bool) -> void:
 		_problem("no results after %s" % Game.job_id)
 	else:
 		counts["unfinished"] = int(counts.get("unfinished", 0)) + 1
+		print("       unfinished: %s day %d %s, part %s, %.0f s: %s\n         %s" % [Game.job_id, Game.day_index, p.bot.route.id, p.runner.stage().get("id", ""),
+			p.runner.time, p.bot.gave_up, "\n         ".join(p.bot.trace.slice(-10))])
 		await _give_up()
 
 
@@ -433,7 +514,7 @@ func _home() -> void:
 func _measure(what: String) -> void:
 	_times.sort()
 	var n := _times.size()
-	var row := [rounds, "%.0f" % played, "%.0f" % ((Time.get_ticks_msec() - _t0) / 1000.0), what,
+	var row := [rounds, "%.0f" % played, "%.0f" % ((Time.get_ticks_msec() - _t0) / 1000.0), what, _job_played,
 		"%.2f" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0), "%.1f" % rss(),
 		Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
@@ -465,7 +546,7 @@ func _problem(s: String) -> void:
 
 func _finish() -> void:
 	var f := FileAccess.open(out + ".json", FileAccess.WRITE)
-	f.store_string(JSON.stringify({"done": true, "played": played, "rounds": rounds, "counts": counts,
+	f.store_string(JSON.stringify({"done": true, "played": played, "rounds": rounds, "returns": returns, "jobs": jobs, "again_s": lost_s, "counts": counts,
 		"problems": problems, "errors": _errors.seen}, "\t"))
 	f.close()
 	for n in Node.get_orphan_node_ids().slice(0, 10):
