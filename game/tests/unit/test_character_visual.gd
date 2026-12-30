@@ -237,6 +237,17 @@ func test_falling_cloth_knows_its_side() -> void:
 		v.free()
 
 
+## The ends of a judge's stole go with the robe under them, or they sink in at a stride.
+func test_the_stole_lies_on_the_robe() -> void:
+	var v := _made("judge")
+	for m: MeshInstance3D in v._meshes:
+		var ends := 0
+		for s in m.mesh.get_surface_count():
+			for c: Color in m.mesh.surface_get_arrays(s)[Mesh.ARRAY_COLOR]:
+				ends += int(c.g8 == 151 and c.a < 0.95)
+		check(ends >= 20, "%s: only %d points of the stole follow the robe" % [m.name, ends])
+
+
 func test_no_twins_in_the_street() -> void:
 	# The crowd takes the models in turn, so people of one model stand close together.
 	for who: String in ["folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]:

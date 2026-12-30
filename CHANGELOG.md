@@ -38,6 +38,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Under a sloping roof Ilo climbs on from the lower lip to the roof. He used to leap and catch the same lip again and again.
 - Somebody who has the job to offer and small talk too offers the job first.
 - What Ilo carries no longer lies on the ground as well, and is still in his hands after loading a game.
+- A judge's golden stole lies on the robe at every step, instead of sinking into it.
 - The second child in the chase looks like a child, not a small old man.
 - People sit with their skirts over their laps, and eat apples with their mouths.
 - Street lamps keep their roofs when seen from above, barrels and dye tubs no longer let daylight through, and stalls, baskets and the gull's nest have the sides they were missing.

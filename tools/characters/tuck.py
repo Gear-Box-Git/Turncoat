@@ -14,7 +14,9 @@ import struct
 import sys
 
 import numpy as np
-from scipy.spatial import ConvexHull
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import ConvexHull, cKDTree
 
 UNDER = 0.0022  # metres the skin should lie below the hair
 MOST = 0.012  # deeper than this is a bun or a curl that is meant to sit in the head
@@ -96,7 +98,7 @@ class Glb:
         a = self.js["accessors"][i]
         v = self.js["bufferViews"][a["bufferView"]]
         if a["componentType"] == 5126:
-            x = np.minimum(np.maximum(x, a["min"]), a["max"]).astype("<f4")  # points only move inwards, so the bounds still hold
+            x = np.minimum(np.maximum(x, a.get("min", -np.inf)), a.get("max", np.inf)).astype("<f4")  # points only move inwards, so the bounds still hold
         self.raw[self.at + v["byteOffset"]:self.at + v["byteOffset"] + x.nbytes] = x.tobytes()
 
     def replace(self, prim, attributes, faces):
@@ -298,6 +300,37 @@ def plug_shoulders(g):
     print(f"shoulders: {len(faces)} triangles in")
 
 
+def hang_stole(g):
+    """The two ends of a judge's stole lie on the robe, but knew nothing of the legs, and
+    sank into it at every stride. They now move as the robe under them does, a finger's
+    breadth outside it: green 151 tells coat.gdshader."""
+    hips = next(n for n in g.js["nodes"] if n.get("name") == "Hips")["translation"]
+    for m in g.js["meshes"]:
+        for p in m["primitives"]:
+            if g.js["materials"][p["material"]]["name"] != "cloth":
+                continue
+            a = p["attributes"]
+            v, c = g.array(a["POSITION"]), g.array(a["COLOR_0"]).copy()
+            f = g.array(p["indices"]).reshape(-1, 3).astype(int)
+            _, same = np.unique(np.round(v, 4), axis=0, return_inverse=True)
+            e = same.ravel()[np.concatenate([f[:, :2], f[:, 1:]])]
+            part = connected_components(coo_matrix((np.ones(len(e)), e.T), shape=(same.max() + 1,) * 2))[1][same.ravel()]
+            robe = np.where((c[:, 1] == 128) & (c[:, 3] < 235))[0]
+            for k in np.unique(part):
+                q = np.where(part == k)[0]
+                lo, hi = v[q].min(0), v[q].max(0)
+                if not (0.35 < lo[1] < 0.5 and 1.0 < hi[1] < 1.12 and np.abs(v[q, 0]).max() < 0.14 and hi[2] < 0):
+                    continue
+                on = robe[cKDTree(v[robe]).query(v[q])[1]]
+                turn = np.arctan2(v[q, 0] - hips[0], hips[2] - v[q, 2])  # as drape.gdshaderinc reads it
+                c[q, 1], c[q, 2], c[q, 3] = 151, c[on, 2], np.round((turn / (2 * np.pi) + 0.5) * 0.9 * 255)
+                for key in ("JOINTS_0", "WEIGHTS_0"):
+                    x = g.array(a[key]).copy()
+                    x[q] = x[on]
+                    g.put(a[key], x)
+                g.put(a["COLOR_0"], c)
+
+
 def mend(path, only_look=False):
     g = Glb(path)
     if not only_look:
@@ -324,6 +357,8 @@ def mend(path, only_look=False):
         print(f"{path.split('/')[-1]:14} {name}: scalp through {share:6.1%} of the hair, now {(out > UNDER + LIMIT).mean():.1%}, at most {left * 1000:.1f} mm")
     if not only_look:
         mark_under(g)
+        if path.endswith("judge.glb"):
+            hang_stole(g)
         open(path, "wb").write(g.raw)
     return worst
 
