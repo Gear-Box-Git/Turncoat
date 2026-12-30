@@ -55,5 +55,8 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Text size goes up to 200%, and the arrow keys turn the view, so the city can be played without a mouse.
 - The loading screen keeps moving while a day in the city is built, and leaving the title no longer freezes.
 - A job pauses when you switch to another window.
+- The first ten minutes explain themselves: one key at a time on the first roof, a wet sheet on the way to the first goal, and a laundry that shows only what a new player can use.
+- Oda never raises the alarm on Ilo, and people in the street keep quiet while the story is being told.
+- Dangers you can hear can be seen too: a pail over a warden about to throw, footprints for one running up from behind, and a coat meter that blinks when the coat is about to set.
 - The game no longer hangs now and then while closing.
 - Saves look after themselves: two running copies cannot overwrite each other, a file that cannot be opened is put aside, and the game says so whenever something had to be rescued.
