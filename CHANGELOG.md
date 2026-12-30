@@ -18,6 +18,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Clear days have whiter sunlight, so pale houses look white instead of yellow. Shadows have crisper edges, and stone ledges look like stone.
 
 ### Fixed
+- Running through wet cloth no longer makes the picture hitch for a moment as the dye splashes.
 - Stone no longer shows through the lowest row of tiles on pitched roofs.
 
 ## [0.2.0-alpha.1] - 2026-12-30
