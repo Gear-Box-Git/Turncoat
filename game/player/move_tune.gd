@@ -10,6 +10,7 @@ const LOW_HEIGHT := 0.85 ## sliding and rolling
 const WALK := 1.6
 const JOG := 4.6
 const SPRINT := 7.4
+const CHAIN_SPEED := 1.0 ## more, at the end of a long run without a stop
 const WALK_STICK := 0.55 ## stick travel under this is a walk
 const CARRY_MAX := 3.0
 const ACCEL := 34.0

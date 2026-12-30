@@ -4,6 +4,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // COLOR.a says how much of the paint a face takes; UV2.x is the layer.
 #include "city_common.gdshaderinc"
 #include "shore.gdshaderinc"
+#include "window.gdshaderinc"
 
 uniform int pattern_id = 0;
 uniform float rock = 0.0; // boats: how far they roll, in radians
@@ -69,6 +70,9 @@ void fragment() {
 		o.rough = 0.3;
 	} else {
 		o = special_surf(layer, uv, uv, tint, inst.a, 1, wpos);
+		if (layer == L_GLASS && min(COLOR.r, min(COLOR.g, COLOR.b)) > 0.99) { // a window, not a bottle or a lantern
+			window_surf(o, vec2(UV.x, 1.0 - UV.y), normalize(wpos - CAMERA_POSITION_WORLD), normalize(wnorm), inst.a, wpos, -VERTEX.z);
+		}
 	}
 	if (rock == 0.0) {
 		tide(o, wpos);

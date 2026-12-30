@@ -31,10 +31,8 @@ func test_every_low_timber_leads_up() -> void:
 	p.driver = s
 	var n := 0
 	for l in city.layouts:
-		if l.quarter not in [Quarter.YELLOW, Quarter.RED]:
-			continue
 		for e: Dictionary in l.beams:
-			if e.has("links") or e.a.y > LOW or absf(e.a.y - e.b.y) > 0.01:
+			if e.has("links") or e.a.y > LOW or absf(e.a.y - e.b.y) > 0.01 or not city.occupied(e.a): # not the net racks on the quay
 				continue
 			n += 1
 			var name := "timber at %s" % (e.a as Vector3).snappedf(0.1)
