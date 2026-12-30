@@ -10,8 +10,9 @@ const HUB := "res://hub/laundry.tscn"
 const PLAY := "res://missions/play.tscn"
 const PATIENCE := 60 * 60 * 3 ## frames for a scene to come up
 const LONGEST := 240.0 ## seconds of one job
+const LONGEST_DRAWN := 25.0 ## the same when a processor does the drawing
 const COLUMNS := ["round", "played_s", "wall_s", "what", "mem_mb", "rss_mb", "objects", "nodes", "orphans", "resources",
-	"links", "frame_p50_ms", "frame_p95_ms", "frame_max_ms", "errors"]
+	"links", "video_mb", "frame_p50_ms", "frame_p95_ms", "frame_max_ms", "errors"]
 
 
 class Errors extends Logger:
@@ -38,9 +39,11 @@ class Errors extends Logger:
 
 var rng := RandomNumberGenerator.new()
 var limit := 7200.0
+var wall := INF ## seconds by the clock
 var out := "user://soak"
 var only := "" ## one kind of round, to hunt a leak
 var same_job := "" ## and always this job
+var draw := 0 ## with a picture: draws the city in one frame out of so many
 var played := 0.0
 var rounds := 0
 var counts := {}
@@ -48,6 +51,7 @@ var problems: Array[String] = []
 var _errors := Errors.new()
 var _t0 := Time.get_ticks_msec()
 var _last := 0
+var _said := 0
 var _times: PackedFloat32Array = []
 var _csv: FileAccess
 var _held: Array[StringName] = []
@@ -63,8 +67,10 @@ func _ready() -> void:
 			"--seconds": limit = float(v)
 			"--seed": rng.seed = int(v)
 			"--out": out = v
+			"--wall": wall = float(v)
 			"--only": only = v
 			"--job": same_job = v
+			"--draw": draw = int(v)
 	## never the player's own files
 	Save.dir = "user://soak_%d/" % OS.get_process_id()
 	DirAccess.make_dir_recursive_absolute(Save.dir)
@@ -74,12 +80,21 @@ func _ready() -> void:
 	Save.data.tools = ["flask", "hook", "wax"]
 	Save.save_game()
 	Settings.set_v("set_up", true)
+	if draw > 0:
+		Settings.set_v("quality", 1) # the lowest with a city behind the title
+		Settings.set_v("render_scale", 0.5)
 	_csv = FileAccess.open(out + ".csv", FileAccess.WRITE)
 	_csv.store_line(",".join(COLUMNS))
 	_run()
 
 
 func _process(_dt: float) -> void:
+	if draw > 0:
+		get_window().disable_3d = Engine.get_process_frames() % draw != 0
+		if Time.get_ticks_msec() > _said:
+			_said = Time.get_ticks_msec() + 10000
+			print("%6.0f s  after %.0f s: %s, %d frames, %d drawn, %.0f MB, %.0f MB of video" % [played, (Time.get_ticks_msec() - _t0) / 1000.0, get_tree().current_scene,
+				Engine.get_process_frames(), Engine.get_frames_drawn(), rss(), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	var now := Time.get_ticks_usec()
 	if _last > 0:
 		_times.append((now - _last) / 1000.0)
@@ -94,7 +109,7 @@ func _physics_process(dt: float) -> void:
 func _run() -> void:
 	get_tree().change_scene_to_file(TITLE)
 	await _arrive(TITLE)
-	while played < limit:
+	while played < limit and Time.get_ticks_msec() - _t0 < wall * 1000.0:
 		var what := only if only != "" else _choose()
 		counts[what] = int(counts.get(what, 0)) + 1
 		print("%6.0f s  round %d: %s" % [played, rounds, what])
@@ -108,7 +123,7 @@ func _run() -> void:
 
 
 func _choose() -> String:
-	var bag := ["job", "job", "job", "job", "job", "trial", "practice", "wild", "retry", "leave_early", "again", "title", "menus"]
+	var bag := ["job", "job", "job", "job", "job", "trial", "practice", "wild", "retry", "leave_early", "again", "title", "menus", "settings"]
 	return bag[rng.randi() % bag.size()]
 
 
@@ -213,6 +228,38 @@ func _menus() -> void:
 	Settings.set_v("text_scale", 1.0)
 
 
+## Every setting to any value it may have, while a job is being played.
+func _settings() -> void:
+	var was: Dictionary = Settings.values.duplicate(true)
+	var p := await _set_out(Game.Mode.REPLAY)
+	if p == null:
+		return
+	_drive(p)
+	var keys: Array = Settings.DEFAULTS.keys().filter(func(k: String) -> bool: return not k in Settings.KEEP and k != "bindings")
+	for turn in 3:
+		for i in range(keys.size() - 1, 0, -1): # shuffled by our own dice, so that a seed repeats
+			var j := rng.randi_range(0, i)
+			var k: String = keys[i]
+			keys[i] = keys[j]
+			keys[j] = k
+		for k: String in keys:
+			if _over(p) or p.bot.gave_up != "":
+				break
+			var d: Variant = Settings.DEFAULTS[k]
+			if d is bool:
+				Settings.set_v(k, rng.randf() < 0.5)
+			elif Settings.RANGES.has(k):
+				var r: Array = Settings.RANGES[k]
+				Settings.set_v(k, rng.randi_range(r[0], r[1]) if d is int else [r[0], r[1], lerpf(r[0], r[1], rng.randf())][rng.randi() % 3])
+			await frames(rng.randi_range(1, 12))
+	for a: String in ["jump", "run", "interact"]:
+		Settings.bind(a, 0, "key:%d" % rng.randi_range(65, 90))
+	for k: String in was:
+		Settings.set_v(k, was[k])
+	Settings.save_file()
+	await _give_up()
+
+
 ## Nobody sensible: any button at any time, with the keyboard driver.
 func _wild() -> void:
 	var p := await _set_out(Game.Mode.REPLAY)
@@ -277,7 +324,7 @@ func _over(p: Variant) -> bool:
 
 ## Until the job is done, stuck or long enough, with the odd pause on the way.
 func _watch(p: Play, restless: bool) -> void:
-	while not _over(p) and p.bot.gave_up == "" and p.runner.time < LONGEST:
+	while not _over(p) and p.bot.gave_up == "" and p.runner.time < (LONGEST if draw == 0 else LONGEST_DRAWN):
 		await frames(60)
 		if not restless or _over(p):
 			continue
@@ -390,7 +437,7 @@ func _measure(what: String) -> void:
 		"%.2f" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0), "%.1f" % rss(),
 		Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
-		links(), "%.2f" % _times[n / 2], "%.2f" % _times[n * 95 / 100], "%.1f" % _times[n - 1], _errors.total()]
+		links(), "%.1f" % (Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0), "%.2f" % _times[n / 2], "%.2f" % _times[n * 95 / 100], "%.1f" % _times[n - 1], _errors.total()]
 	_csv.store_line(",".join(row.map(func(v: Variant) -> String: return str(v))))
 	_csv.flush()
 	_times.clear()

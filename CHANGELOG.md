@@ -51,4 +51,5 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Text size goes up to 200%, and the arrow keys turn the view, so the city can be played without a mouse.
 - The loading screen keeps moving while a day in the city is built, and leaving the title no longer freezes.
 - A job pauses when you switch to another window.
+- The game no longer hangs now and then while closing.
 - Saves look after themselves: two running copies cannot overwrite each other, a file that cannot be opened is put aside, and the game says so whenever something had to be rescued.
