@@ -1,8 +1,17 @@
 extends RefCounted
 ## 2. A forged notice to swap on the board by the well before the bell rings.
-## Late is not lost: then the crier has it in his hand.
+## Paper and paste come first, in no hurry; the bell starts with the swap. Late
+## is not lost: then the crier has the notice in his hand. What he reads out
+## afterwards sends the whole market after a goose, who is somewhere else each day.
 
 const Y := Dye.YELLOW
+const GOOSE := [["Ilo", "There is a goose in this basket. A grey one."], ["Ilo", "Bernard?"], ["Ilo", "Oh dear. Up you come. Don't tell anybody I made you up."]]
+const NIB := [["Scribe Nib", "Blank? People generally want something on it."], ["Ilo", "I'll do that part myself."], ["Scribe Nib", "Hm. That's how it starts."]]
+const PASTE := [["Ilo", "Flour, water, and a little of yesterday's bun. That will hold."]]
+const HONK := 7.0
+## what the bot does in the parts that are the same by every way
+const ERRANDS := {"errand": [{"dye": Y}, {"use": "sheet", "pace": "walk"}, {"use": "paste", "pace": "walk", "days": [1, 2]}], "reading": [{"dye": Y}, {"to": Vector3(50.0, 0, 61.0), "pace": "walk"}], "goose": [{"dye": Y, "left": 60.0}, {"use": "goose", "pace": "walk"}],
+	"fenn": [{"use": "goose", "skip": "has_goose"}, {"use": "fenn", "pace": "walk"}], "away": [{"to": "edge_yellow", "pace": "walk", "end": true}], "letter": [{"use": "joss", "pace": "walk"}]}
 
 
 static func data() -> Dictionary:
@@ -27,6 +36,9 @@ static func data() -> Dictionary:
 			{"id": "crier", "model": "folk_e", "name": "Crier Bottom", "at": Vector3(48.4, 0, 57.0), "wears": Y, "days": [2],
 				"turns": [[Vector3(50, 0, 66), 8.0], ["notice", 7.0], [Vector3(42, 0, 64), 7.0]]},
 			{"id": "wellwarden", "model": "warden", "name": "Warden", "at": Vector3(53.6, 0, 48.6), "days": [1], "turns": [[Vector3(58, 0, 44), 9.0], ["yellow_well", 6.0]]},
+			{"id": "nib", "model": "folk_a", "name": "Scribe Nib", "at": Vector3(29.5, 0, 52.8), "face": Vector3(30, 0, 49), "wears": Y, "days": [0]},
+			{"id": "nib", "model": "folk_a", "name": "Scribe Nib", "at": Vector3(47.9, 0, 18.4), "face": Vector3(50, 0, 19), "wears": Y, "days": [1]},
+			{"id": "nib", "model": "folk_a", "name": "Scribe Nib", "at": Vector3(75.0, 0, 53.0), "face": Vector3(74, 0, 50), "wears": Y, "days": [2]},
 			{"id": "greta", "model": "folk_b", "name": "Marguerite", "at": Vector3(46.4, 0, 40.9), "face": Vector3(49, 0, 38), "wears": Y},
 			{"id": "joss", "model": "folk_d", "name": "Joss", "at": Vector3(-30.2, 0, -8.6), "face": "blue_start", "wears": Dye.BLUE},
 			{"id": "goose_man", "model": "folk_f", "name": "Old Fenn", "at": Vector3(40.2, 0, 63.4), "face": Vector3(46, 0, 62), "wears": Y},
@@ -36,38 +48,131 @@ static func data() -> Dictionary:
 				"warn": "Mind the paper! That's for market folk.", "patience": 2.2},
 		],
 		"things": [
+			{"id": "sheet", "on": "nib", "text": "Ask for a blank sheet", "stage": "errand", "lines": NIB},
+			{"id": "paste", "at": Vector3(22.0, 9.6, 60.6), "look": "vat", "scale": 0.45, "text": "Borrow some paste", "stage": "errand", "days": [0], "lines": PASTE},
+			{"id": "paste", "at": Vector3(57.4, 6.4, 74.0), "look": "vat", "scale": 0.45, "text": "Borrow some paste", "stage": "errand", "days": [1], "lines": PASTE},
+			{"id": "paste", "at": Vector3(85.6, 6.4, 61.4), "look": "vat", "scale": 0.45, "text": "Borrow some paste", "stage": "errand", "days": [2], "lines": PASTE},
 			{"id": "notice", "at": "notice", "look": "letter", "scale": 1.7, "yaw": 0.0, "text": "Swap the notice", "stand": "notice_front", "from": "swap",
 				"lines": [["Ilo", "Lost, one goose. There. And what are you, tucked in behind?"], ["Ilo", "\"Dear Joss, I am sorry about the boat...\" This is the real one."]]},
 			{"id": "copy", "on": "crier", "text": "Swap the crier's paper", "seconds": 0.8, "from": "never",
-				"lines": [["Crier Bottom", "Hear ye! Lost... one grey goose?"], ["Ilo", "Terrible news. And this was folded up behind it."]]},
-			{"id": "goose", "at": Vector3(63.0, 6.45, 71.0), "look": "basket", "text": "Look in the basket", "moment": true, "found": "Bernard",
-				"lines": [["Ilo", "There is a goose in this basket. A grey one."], ["Ilo", "Bernard?"], ["Ilo", "Oh dear."]]},
-			{"id": "fenn", "on": "goose_man", "text": "Ask about his empty yard", "moment": true, "found": "A good turn",
-				"lines": [["Old Fenn", "Grey. About so high. Bites."], ["Ilo", "Try the roof across the square."], ["Old Fenn", "He does like a view."]]},
+				"lines": [["Crier Bottom", "Ah! My glasses were on my head. Thank you, whoever you are."], ["Ilo", "Don't mention it. And this was folded up behind it: \"Dear Joss...\""]]},
+			{"id": "goose", "at": Vector3(72.6, 0.0, 38.0), "look": "basket", "scale": 1.2, "text": "Look in the basket", "carry": "goose", "again": true, "from": "goose", "days": [0], "lines": GOOSE},
+			{"id": "goose", "at": Vector3(68.4, 0.0, 25.8), "look": "basket", "scale": 1.2, "text": "Look in the basket", "carry": "goose", "again": true, "from": "goose", "days": [1], "lines": GOOSE},
+			{"id": "goose", "at": Vector3(33.4, 0.0, 85.0), "look": "basket", "scale": 1.2, "text": "Look in the basket", "carry": "goose", "again": true, "from": "goose", "days": [2], "lines": GOOSE},
+			{"id": "fenn", "on": "goose_man", "text": "Hand over Bernard", "from": "fenn", "needs": {"carry": "goose"}, "refuse": [["Old Fenn", "You've got feathers on you. And no goose. That's worse than no feathers."]],
+				"lines": [["Old Fenn", "Bernard! Where was he?"], ["Ilo", "Nowhere anybody was looking."], ["Old Fenn", "A lad from the courts helped me search. In red and all. Very thorough under carts."]]},
+			{"id": "yard", "on": "goose_man", "text": "Ask about his empty yard", "moment": true, "found": "A good turn",
+				"lines": [["Old Fenn", "I had a goose this morning. Grey. About so high. Bites."], ["Ilo", "What's he called?"], ["Old Fenn", "Bernard. Why?"], ["Ilo", "...No reason."]]},
 			{"id": "greta", "on": "greta", "text": "Buy a pear", "moment": true, "found": "A pear",
 				"lines": [["Marguerite", "No charge. You carried my basket."], ["Ilo", "Did you really call his boat a bathtub?"], ["Marguerite", "I said I was sorry I did!"]]},
+			{"id": "wish", "at": "yellow_well", "look": "", "reach": 0.7, "text": "Look down the well", "moment": true, "found": "A blue button",
+				"lines": [["Ilo", "Coins, a spoon, and one blue button."], ["Ilo", "Somebody from the harbour made a wish here. Nobody has said a word."]]},
 			{"id": "joss", "on": "joss", "text": "Give Joss his sister's letter", "from": "letter"},
 		],
+		"sights": [
+			{"id": "crier", "at": "crier_post", "note": "A crier, minding his board", "days": [0, 1], "say": [["Ilo", "He looks at the board, then at the crowd, then for his glasses. Then again."]]},
+			{"id": "crier", "at": Vector3(48.4, 0, 57.0), "note": "A crier, on the other side today", "say": [["Ilo", "He has changed sides, to see what the board looks like from there."]], "days": [2]},
+			{"id": "line", "at": Vector3(50, 2.6, 55.5), "note": "Washing, right above the board", "say": [["Ilo", "One line, two poles, and all that yellow over his head. Brave man."]]},
+			{"id": "stand", "at": Vector3(54.5, 3.4, 54.9), "note": "A dyers' stand, and a plank up to it", "say": [["Ilo", "Whoever built that never expected anybody to come down it."]]},
+			{"id": "readers", "at": Vector3(48.6, 0, 58.6), "note": "People reading, all in one colour", "say": [["Ilo", "Four people, one notice. Nobody minds one more. Not in that colour."]], "days": [0, 2]},
+			{"id": "warden", "at": Vector3(53.6, 0, 48.6), "note": "A warden at the well", "say": [["Ilo", "She's guarding the water. From whom? From soup?"]], "days": [1]},
+		],
 		"stages": [
-			{"id": "look", "type": "reach", "title": "Before noon", "text": "Find a roof with a view of the notice board", "at": [Vector3(44.0, 6.4, 68.0), Vector3(56.0, 6.4, 68.0)], "r": 4.0, "hint": "A view of the well"},
-			{"id": "swap", "type": "swap", "main": true, "thing": "notice", "title": "The notice", "text": "Swap the forged notice before the bell", "hint": "Notice board",
+			{"id": "look", "type": "scout", "title": "Before noon", "text": "Find a roof by the market well and look the notice board over.", "at": [Vector3(36.0, 7.6, 41.0), Vector3(63.0, 8.6, 41.0), Vector3(36.0, 8.1, 59.0)], "sights": ["crier", "line", "stand", "readers", "warden"], "need": 3, "hint": "A view of the well",
+				"nudges": [["Ilo", "The well is in the middle of everything. The board is just behind it."], ["Ilo", "The hall has the best seat in the house. On top of the house."]]},
+			_errand(0, "a scribe by the west road, and paste cooling on the high roof behind him", [["Ilo", "Paper first. Then something to make it stay."]]),
+			_errand(1, "a scribe up the market street, and paste cooling on the flat roof south-east of the well", [["Ilo", "Paper first. The scribe has moved up the street, away from the warden."]]),
+			_errand(2, "a scribe by the east road, and paste cooling on the wide flat roof above her", [["Ilo", "Paper first. Everybody has moved east, to make room for everybody."]]),
+			{"id": "swap", "type": "swap", "main": true, "thing": "notice", "title": "The notice", "text": "Swap the forged notice by the well before the bell", "hint": "Notice board",
 				"say": [["Ilo", "One board, one crier, one line of washing right above it. Hello, washing."]],
+				"nudges": [["Ilo", "He only minds people who don't look like readers. And only when he's looking."], ["Ilo", "He turns round, regularly. Or something could come down between us."],
+					["Ilo", "Yellow, at a walk. Or down the plank from the south roof, and cut the line from the stand."]],
 				"clock": {"seconds": 240.0, "thing": "copy", "text": "The crier has the notice. Swap the paper in his hand",
 					"say": [["Crier Bottom", "Hear ye, hear ye! In a moment. Where are my glasses?"], ["Ilo", "Plan B, then."]]}},
-			{"id": "away", "type": "escape", "title": "Away", "text": "Leave the market and cross the square to the harbour", "at": "edge_yellow", "r": 5.0, "hint": "The square"},
+			_reading(0, [["A reader", "Where's the bit about the harbour? There's always a bit about the harbour."], ["Crier Bottom", "There's a smudge. That may be the harbour. No. That's jam."]]),
+			_reading(1, [["A reader", "Is the harbour behind it?"], ["Crier Bottom", "Behind a goose? You don't get behind a goose, madam. Not twice."]]),
+			_reading(2, [["A reader", "I left my soup for this. Who do we blame?"], ["Crier Bottom", "It doesn't say. It always says. I've turned it over and everything."]]),
+			_goose(0, "the covered market hall", [["Ilo", "I made him up. I'm almost sure I made him up."], ["Ilo", "They heard honking in the hall. It could be the porters."]]),
+			_goose(1, "the lane north of the hall, by the blue washing", [["Ilo", "I made him up. I'm almost sure I made him up."], ["Ilo", "Everybody's looking south. The honking went north."]]),
+			_goose(2, "the narrow lane at the south end, behind the last houses", [["Ilo", "I made him up. I'm almost sure I made him up."], ["Ilo", "Everybody is looking where everybody is. He'd go where nobody is. I would."]]),
+			{"id": "fenn", "type": "deliver", "thing": "fenn", "title": "Bernard goes home", "text": "Carry Bernard to Old Fenn, south-west of the well. No jumping", "hint": "Old Fenn",
+				"nudges": [["Ilo", "If I jump, he goes back to his basket. He's that kind of goose."], ["Ilo", "Fenn stands where he always stands, by the square's south-west corner."]]},
+			{"id": "away", "type": "escape", "title": "Away", "text": "Leave the market and cross the square to the harbour", "at": "edge_yellow", "r": 5.0, "hint": "The square", "say": [["Ilo", "One goose down. One letter to go."]]},
 			{"id": "letter", "type": "deliver", "thing": "joss", "title": "Seven years late", "text": "Bring Marguerite's letter to her brother Joss at the harbour gate", "hint": "Joss",
 				"done": [{"event": "letter_delivered", "data": {"quarter": Quarter.YELLOW}}]},
 		],
 		"routes": [
 			{"id": "crowd", "name": "Through the crowd", "plain": false, "hint": "In yellow you are one of the readers", "gate": [{"dye": Y}],
-				"bot": {"swap": [{"dye": Y}, {"to": Vector3(49.0, 0, 60.0)}, {"use": "*", "pace": "walk"}]}},
+				"bot": ERRANDS.merged({"swap": [{"dye": Y}, {"to": Vector3(49.0, 0, 60.0)}, {"use": "*", "pace": "walk"}]})},
 			{"id": "over", "name": "Over the lines", "plain": true, "hint": "A plank runs from the south roof to the drying stand", "gate": [{"at": "notice_stand", "r": 1.6, "dy": 0.8}],
-				"bot": {"swap": [{"to": "notice_stand", "r": 0.4}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
+				"bot": ERRANDS.merged({"swap": [{"to": "notice_stand", "r": 0.4, "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]})},
 			{"id": "cut", "name": "Under the washing", "plain": true, "hint": "Cut the line over the board", "gate": [{"cut": "notice", "r": 5.0}],
-				"bot": {"swap": [{"cut": "notice_stand", "skip": "is_cut"}, {"use": "*"}]}},
+				"bot": ERRANDS.merged({"swap": [{"cut": "notice_stand", "by": "roof", "skip": "is_cut"}, {"use": "*"}]})},
 		],
 		"letter": Quarter.YELLOW, "tool": "flask", "reward": "Flask: one splash of a dye you choose at home",
 	}
+
+
+static func _errand(day: int, where: String, say: Array) -> Dictionary:
+	return {"id": "errand", "days": [day], "type": "gather", "of": ["sheet", "paste"], "title": "Paper and paste", "text": "Fetch what a notice needs: %s." % where, "hint": "Paper, or paste", "say": say,
+		"nudges": [["Ilo", "Scribes sit where people have complaints. Bakers cool things where nobody can reach."], ["Ilo", "Paper down in the street, paste up on the roof. Two errands, any order."]]}
+
+
+## Everybody has a line of their own on the day; the goose is always the goose.
+static func _reading(day: int, bit: Array) -> Dictionary:
+	return {"id": "reading", "days": [day], "type": "listen", "at": Vector3(49.5, 0, 60.5), "r": 8.5, "dy": 7.2, "title": "Hear ye", "text": "Hear the crier out: among the readers, or from the edge of a roof behind them", "hint": "The reading",
+		"say": [["Ilo", "I could go. ...No. I want to hear him say \"goose\"."]],
+		"lines": [["Crier Bottom", "Hear ye! From the Chancellor himself! Hats off, it has a seal!"], ["Crier Bottom", "\"Lost. One grey goose. Answers to Bernard.\" ...That's all of it."]] + bit
+			+ [["Old Fenn", "Bernard? That's MY Bernard! I only turned round to salt the soup!"], ["A reader", "He'll be on the water. Somebody should ask at the harbour. Nicely."],
+				["Crier Bottom", "Can we do that? It doesn't say we can't. Right! GOOSE! Everybody look under something!"]],
+		"nudges": [["Ilo", "He won't start while people are staring at me instead of him."], ["Ilo", "Close enough to hear, and dressed like somebody who came to listen."]]}
+
+
+static func _goose(day: int, where: String, say: Array) -> Dictionary:
+	return {"id": "goose", "days": [day], "type": "take", "thing": "goose", "title": "Lost, one goose", "text": "Find Bernard before the whole market does: try %s" % where, "hint": "Honking", "say": say,
+		"nudges": [["Ilo", "Stand still. Listen. He isn't a quiet goose."], ["Ilo", "A basket that honks. How many can there be?"]]}
+
+
+static func tick(r: MissionRunner, dt: float) -> void:
+	var id: String = r.stage().get("id", "")
+	if id == "swap" and not r.late:
+		_before_the_bell(r)
+	if not id in ["goose", "fenn"]:
+		return
+	var g := r.thing("goose")
+	var held := r.player.carrying == &"goose"
+	g.look.visible = not held
+	r.flags.honk = float(r.flags.get("honk", 3.0)) - dt
+	if r.flags.honk > 0.0 or r.talking() or g.global_position.distance_to(r.player.global_position) > 45.0 and not held:
+		return
+	r.flags.honk = HONK * (2.0 if held else 1.0)
+	Events.mission_event.emit(&"sound", {"name": "wings", "pos": r.player.global_position if held else g.global_position})
+	if held:
+		r.signs.say("Honk", "info", 1.2)
+		Game.suspicion.notice = minf(0.6, Game.suspicion.notice + 0.12)
+	else:
+		Events.callout.emit(g, "Honk", "info", 1.6)
+
+
+## How late it is, for those without a watch.
+static func _before_the_bell(r: MissionRunner) -> void:
+	var gone: float = r._stage_t / (float(r.stage().clock.seconds) * Game.tune("reaction"))
+	for e: Array in [["half", 0.5, ["Crier Bottom", "Ten minutes, everybody! Or five! I'm not the bell!"]], ["soon", 0.82, ["Crier Bottom", "Ahem. Ahem! Has anybody seen my glasses?"]]]:
+		if gone > e[1] and not r.flags.has(e[0]):
+			r.flags[e[0]] = true
+			r.speak([e[2]])
+
+
+## Old Fenn has a yard to talk about until the market has a goose to look for.
+static func entered(r: MissionRunner, _id: String) -> void:
+	if r.index >= r.stage_index("reading"):
+		r.thing("yard").enabled = false
+	else:
+		r.thing("fenn").enabled = false
+
+
+static func has_goose(r: MissionRunner) -> bool:
+	return r.player.carrying == &"goose"
 
 
 ## The crier has just turned his back on the board.
