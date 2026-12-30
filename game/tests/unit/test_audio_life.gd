@@ -203,7 +203,9 @@ func _run_cues() -> RunCues:
 	r.box = MusicBox.new()
 	add_child(r.box)
 	r.box.play("yellow")
-	for i in 300:
+	# the music loads on another thread, so wait by the clock: 300 frames can pass in 19 ms
+	var until := Time.get_ticks_msec() + 10000
+	while Time.get_ticks_msec() < until:
 		r.box.advance(STEP)
 		if r.box.deck and r.box.deck.gain > 0.9:
 			break
