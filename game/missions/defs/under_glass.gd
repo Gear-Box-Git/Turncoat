@@ -93,7 +93,7 @@ static func data() -> Dictionary:
 			{"id": "home", "type": "deliver", "thing": "home", "title": "Home", "text": "Bring the minutes to Oda on the roof of the green house", "hint": "Oda"},
 		],
 		"routes": [
-			{"id": "door", "name": "By the garden door", "plain": false, "hint": "Yellow, then blue while it's wet: green", "gate": [{"at": Vector3(74.0, 0, -55.0), "r": 2.2, "weight": 80.0}, {"dye": G}],
+			{"id": "door", "name": "By the garden door", "plain": false, "hint": "In the gardens' own colour, at a stroll", "gate": [{"at": Vector3(74.0, 0, -55.0), "r": 2.2, "weight": 80.0}, {"dye": G}],
 				"bot": {"follow": [{"dye": G, "left": 80.0}, {"tail": "mordant"}], "listen": [{"dye": G, "left": 70.0}, {"to": "glasshouse_door"}, {"to": Vector3(74.0, 0, -61.6), "pace": "walk"}], "minutes": [{"use": "*", "pace": "walk"}]}},
 			{"id": "ribs", "name": "Along the roof", "plain": true, "hint": "Lie on the ridge, where a pane is open", "gate": [{"used": "pane"}],
 				"bot": {"follow": [{"to": Vector3(57.0, 6.4, -38.0), "by": "roof", "days": [0, 2]}, {"to": Vector3(38.0, 6.4, -53.0), "by": "roof", "days": [1]}, {"until": "half_way", "limit": 120.0}, {"to": Vector3(58.0, 6.4, -39.0), "by": "roof"}, {"until": "seated", "limit": 120.0}], 

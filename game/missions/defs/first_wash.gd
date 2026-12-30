@@ -17,7 +17,7 @@ static func data() -> Dictionary:
 		"closing": [["Oda", "Forty letters. Ink, paper, wax. Paid by the Chancellor."], ["Ilo", "Mordant bought forty letters from himself?"],
 			["Oda", "Yes. Now put the kettle on. This will take more than one coat."]],
 		"days": [
-			{"name": "Monday", "wet": [Y], "weather": "Clear", "wind": 0.3, "wardens": 8, "patrols": "Few wardens, all of them hungry"},
+			{"name": "Monday", "wet": [Y], "weather": "Clear", "wind": 0.3, "wardens": 6, "patrols": "Few wardens, all of them hungry"},
 			{"name": "Tuesday", "wet": [Y, Dye.BLUE], "weather": "Overcast", "wind": 0.55, "wardens": 10, "patrols": "A second warden walks the hall"},
 			{"name": "Wednesday", "wet": [Y, Dye.RED], "weather": "Dusk", "wind": 0.2, "wardens": 12, "patrols": "Evening round, twelve wardens"},
 		],

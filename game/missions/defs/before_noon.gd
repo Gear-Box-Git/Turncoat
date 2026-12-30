@@ -24,7 +24,7 @@ static func data() -> Dictionary:
 		"closing": [["Joss", "Seven years I thought she was still angry."], ["Ilo", "She thought you were."],
 			["Joss", "Then who wrote me the other one?"], ["Oda", "That is the question, Ilo. Take this flask. You'll be needing a splash of something."]],
 		"days": [
-			{"name": "Thursday", "wet": [Y], "weather": "Clear", "wind": 0.35, "wardens": 8, "patrols": "The crier minds the board"},
+			{"name": "Thursday", "wet": [Y], "weather": "Clear", "wind": 0.35, "wardens": 6, "patrols": "The crier minds the board"},
 			{"name": "Friday", "wet": [Y, Dye.RED], "weather": "Overcast", "wind": 0.6, "wardens": 10, "patrols": "A warden stands by the well"},
 			{"name": "Market day", "wet": [Y, Dye.BLUE], "weather": "Clear", "wind": 0.2, "wardens": 12, "patrols": "Everybody is here, wardens too"},
 		],

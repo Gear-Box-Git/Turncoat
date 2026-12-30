@@ -98,7 +98,7 @@ static func data() -> Dictionary:
 				"done": [{"event": "letter_delivered", "data": {"quarter": Quarter.GREEN}}]},
 		],
 		"routes": [
-			{"id": "purple", "name": "In purple, with a bow", "plain": false, "hint": "Red, then blue while it's wet. Walk in. Bow", "gate": [{"at": "dome_door", "r": 3.0}, {"dye": P}],
+			{"id": "purple", "name": "In purple, with a bow", "plain": false, "hint": "In the judges' colour, at a walk, and with a bow", "gate": [{"at": "dome_door", "r": 3.0}, {"dye": P}],
 				"bot": {"bow": [{"to": Vector3(-10.0, 9.6, 36.2), "by": "roof"}, {"dye": R}], "wax": [{"dye": R, "left": 40.0}, {"use": "wax", "pace": "walk"}],
 					"seal": [{"dye": P, "left": 60.0}, {"to": Vector3(-8.0, 0, 21.5)}, {"to": "letter_side", "pace": "walk"}, {"bow": true}, {"use": "*", "pace": "walk"}]}},
 			{"id": "balcony", "name": "Over the balcony", "plain": true, "hint": "A ladder on the east side, and judges who admire a portrait", "gate": [{"at": "dome_ladder_top", "r": 3.0}],
