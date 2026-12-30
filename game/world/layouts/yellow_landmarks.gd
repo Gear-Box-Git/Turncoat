@@ -71,6 +71,7 @@ static func noon_tower(_e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
 	m.ink(o.origin, CityShell.PLANK, TIMBER)
 	_box(m, o * _at(0, 3.72, 0), Vector3(-hx + 0.4, 0, -0.14), Vector3(hx - 0.4, 0.26, 0.14))
 	m.bell(o * _at(0, 3.72, 0), 1.3)
+	TowerNooks.watcher(m, o)
 
 
 ## Ten minutes to noon, as it always is when Oda sends you out.

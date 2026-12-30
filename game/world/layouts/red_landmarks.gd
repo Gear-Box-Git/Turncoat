@@ -116,6 +116,7 @@ static func belfry(_e: Dictionary, b: Dictionary, m: CityLandmarks) -> void:
 	m.ink(b.pos, CityShell.PLANK, Color(0.5, 0.4, 0.32))
 	_look(m, d, Vector3(-2.5, tall - 0.4, -0.13), Vector3(2.5, tall - 0.12, 0.13))
 	_look(m, d, Vector3(-0.13, tall - 0.4, -2.5), Vector3(0.13, tall - 0.12, 2.5))
+	TowerNooks.ringer(m, d)
 
 
 ## The Courts: four columns two floors tall, steps and a pediment.
