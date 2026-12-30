@@ -41,7 +41,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 | `flows` | `{from, to, quarter, weight}` foot traffic | `flow` |
 | `markers` | `id -> {pos, yaw (radians)}` | `marker` |
 | `perches` | positions to look from; also markers | `perch(id, building)` |
-| `variants` | weather name or day index -> `{key: [extra entries]}`, added to the lists above | `DayKit.on(k, day, func() -> void: ...)`: the same helpers, for one day only |
+| `variants` | day index (`0`..`2`) or weather name -> `{key: [extra entries]}`, added to the lists above. City looks for the day's weather name first and uses the index only if that name is missing, so an entry for `"dusk"` replaces the index entry of every dusk day: use one kind per layout. Only lists can be extended, not `markers`. The layout tests read the lists without variants, so run the jobs of each day too | `DayKit.on(k, day, func() -> void: ...)`: the same helpers, for one day only. Blue and green use `_day` in their layout files |
 
 `interiors` also takes `{kind "landmark", building, make}`: `CityLandmarks` calls the function named by `make` in `<quarter>_landmarks.gd` (yellow and red), which draws arches, columns, tiled caps and turned stone into the merged shell, so landmarks add no draw calls.
 

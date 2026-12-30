@@ -22,6 +22,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.
 - Dye patterns that read in sun, shade and rain with any kind of colour blindness; "Bold patterns" makes them stronger on cloth and roofs.
 - Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.
+- Water with depth, glints and foam at the quay, a cheaper version for low settings, planked boats that rock at anchor, and lawns with worn paths, clover and long grass.
 - Market and courts: a noon clock tower, a tiled well, quarter gates, trade signs, a bell over the campanile, a court front and scales, a barred jail, a grand door and hall for the Red Dome, and three different washing days for each.
 - The title plays over the live city, and a short first-run page sets text size, brightness, quality and difficulty.
 - Pick the flask's dye at home; tool counts, keys and the wax timer sit under the coat meter.

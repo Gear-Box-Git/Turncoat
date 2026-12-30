@@ -18,7 +18,7 @@ const DAY := {"index": 0, "wash": [Dye.YELLOW, Dye.RED, Dye.BLUE], "weather": "c
 const SHOT_TIME := 18.0
 const PEOPLE := 34
 const NEAR := 42.0 ## people are only put this close to what a shot looks at
-const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water"]
+const MATERIALS: Array[StringName] = [&"city", &"kit", &"tiles", &"tiles_far", &"foliage", &"glass", &"water", &"water_low", &"boat", &"boat_out"]
 const PATIENCE := 8000 ## ms to wait for the builder when leaving
 const SETTLE := 4 ## frames drawn behind the cover, so that the first look is smooth
 
