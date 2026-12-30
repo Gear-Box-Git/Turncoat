@@ -6,6 +6,7 @@ extends SceneTree
 ## sit  A skirt or coat follows the lap: over the knees in front, tucked under the
 ##      thighs behind. The solver let the back hang through the seat to the ground.
 ## eat  An apple goes to the mouth and back to the chest. (whisper held it to the brow.)
+## don  A warden squats for the helmet he lost and puts it on. Until this it flew back by itself.
 ## slide  The tails leave the belt clear of the seat, which came through them.
 
 const FILE := "res://assets/characters/anims.res"
@@ -35,8 +36,13 @@ func _run() -> void:
 	if lib.has_animation(&"eat"):
 		lib.remove_animation(&"eat")
 	lib.add_animation(&"eat", eat)
+	v.free()
+	var don := await _don(lib)
+	if lib.has_animation(&"don"):
+		lib.remove_animation(&"don")
+	lib.add_animation(&"don", don)
 	var err := ResourceSaver.save(lib, FILE, ResourceSaver.FLAG_COMPRESS)
-	print("mended sit and eat, error ", err)
+	print("mended sit, eat and don, error ", err)
 	quit(err)
 
 
@@ -162,7 +168,95 @@ func _eat(from: Animation, v: CharacterVisual) -> Animation:
 
 
 static func _bite(s: float) -> float:
-	for i in BITE.size() - 1:
-		if s <= BITE[i + 1][0]:
-			return lerpf(BITE[i][1], BITE[i + 1][1], smoothstep(BITE[i][0], BITE[i + 1][0], s))
-	return 0.0
+	return _along(BITE, s)
+
+
+## Three poses run into one another: standing, the low squat with a hand at the ground,
+## and the hand at the brow. The feet move straight from stance to stance meanwhile.
+const DON := [[0.0, 0.0], [0.65, 1.0], [0.95, 1.0], [1.55, 2.0], [2.05, 2.0], [2.6, 3.0]] ## seconds, which pose
+
+func _don(lib: AnimationLibrary) -> Animation:
+	var v := CharacterVisual.create("warden")
+	root.add_child(v)
+	await process_frame
+	var sk := v.skeleton
+	var from: Array = [[lib.get_animation(&"idle"), 0.0], [lib.get_animation(&"crouch_perch"), 0.0], [lib.get_animation(&"shade_eyes"), 0.5], [lib.get_animation(&"idle"), 0.0]]
+	var an: Animation = (from[0][0] as Animation).duplicate(true)
+	an.length = DON[-1][0]
+	an.loop_mode = Animation.LOOP_NONE
+	an.set_meta("source", "keyed")
+	for m: String in ["speed", "path"]:
+		if an.has_meta(m):
+			an.remove_meta(m)
+	var times: Array[float] = []
+	for i in int(an.length * 30.0) + 1:
+		times.append(i / 30.0)
+	for t in an.get_track_count():
+		var path := an.track_get_path(t)
+		var kind := an.track_get_type(t)
+		var ends: Array = []
+		for f: Array in from:
+			var a: Animation = f[0]
+			var k := a.find_track(path, kind)
+			var at: float = f[1] * a.length
+			if k < 0:
+				ends.append(ends[0] if not ends.is_empty() else null)
+			elif kind == Animation.TYPE_ROTATION_3D:
+				ends.append(a.rotation_track_interpolate(k, at))
+			elif kind == Animation.TYPE_POSITION_3D:
+				ends.append(a.position_track_interpolate(k, at))
+		if kind not in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D] or null in ends:
+			continue
+		for k in range(an.track_get_key_count(t) - 1, -1, -1):
+			an.track_remove_key(t, k)
+		for s in times:
+			var w := _along(DON, s)
+			var i := mini(int(w), 2)
+			if kind == Animation.TYPE_ROTATION_3D:
+				an.rotation_track_insert_key(t, s, (ends[i] as Quaternion).slerp(ends[i + 1], w - i))
+			else:
+				an.position_track_insert_key(t, s, (ends[i] as Vector3).lerp(ends[i + 1], w - i))
+	# the feet, by the figure's own solver
+	v.player.get_animation_library(&"").add_animation(&"raw", an)
+	v.foot_ik = false
+	v.player.speed_scale = 0.0
+	var feet: Array = []
+	for f: Array in [[&"idle", 0.0], [&"crouch_perch", 0.0], [&"shade_eyes", 0.5]]:
+		v.play(f[0], 0.0)
+		v.player.speed_scale = 0.0
+		v.player.seek(f[1] * v.player.current_animation_length, true)
+		var pair: Array[Transform3D] = []
+		for side: String in ["LeftFoot", "RightFoot"]:
+			pair.append(sk.global_transform * sk.get_bone_global_pose(sk.find_bone(side)))
+		feet.append(pair)
+	feet.append(feet[0])
+	v.play(&"raw", 0.0)
+	v.player.speed_scale = 0.0
+	var legs: Array[String] = ["LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"]
+	var seen: Array[Dictionary] = []
+	var now := {}
+	sk.skeleton_updated.connect(func() -> void:
+		for b in legs:
+			now[b] = sk.get_bone_pose_rotation(sk.find_bone(b)))
+	for i in times.size():
+		v.player.seek(minf(times[i], an.length - 0.001), true)
+		var w := _along(DON, times[i])
+		var j := mini(int(w), 2)
+		v.foot_pin((feet[j][0] as Transform3D).interpolate_with(feet[j + 1][0], w - j), (feet[j][1] as Transform3D).interpolate_with(feet[j + 1][1], w - j))
+		for k in 40 if i == 0 else 3:
+			await process_frame
+		seen.append(now.duplicate())
+	for b in legs:
+		var t := _track(an, b)
+		for i in times.size():
+			an.rotation_track_insert_key(t, times[i], seen[i][b])
+	v.player.get_animation_library(&"").remove_animation(&"raw")
+	v.free()
+	return an
+
+
+static func _along(keys: Array, s: float) -> float:
+	for i in keys.size() - 1:
+		if s <= keys[i + 1][0]:
+			return lerpf(keys[i][1], keys[i + 1][1], smoothstep(keys[i][0], keys[i + 1][0], s))
+	return keys[-1][1]

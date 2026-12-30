@@ -20,7 +20,6 @@ const BODY_AFTER := 0.35 ## seconds from the eyes to the body when someone turns
 const CLIPS := {&"look_about": [&"look_about", &"idle_look"], &"look_up": [&"look_up", &"stare"]}
 ## Clips that look where the hands are, or up and down the street.
 const OWN_EYES: Array[StringName] = [&"browse", &"call", &"fold", &"sweep", &"sit", &"shade_eyes", &"look_about"]
-const HELMET_BACK := 0.45
 ## Cloth has a life: what a dye fades towards in the sun and goes down to when dyed
 ## twice, each with how far at most. Any further and some eye, with or without the
 ## colour filters, would take it for another dye (test_crowd_cloth).
@@ -190,8 +189,11 @@ func mood(m: StringName) -> void:
 ## --- a sheet came down on top ------------------------------------------------
 
 func helmet_off() -> void:
-	if model != "warden" or _bare:
+	if model != "warden" or (_bare and not donning()):
 		return
+	if donning(): # half on, and down comes another sheet
+		_roll.cancel()
+		_roll = null
 	_bare = true
 	pinned = true
 	if actor:
@@ -201,9 +203,25 @@ func helmet_off() -> void:
 func helmet_on() -> void:
 	_bare = false
 	if _roll:
-		_roll.give_back(HELMET_BACK)
-	else:
-		pinned = _buried
+		_roll.cancel()
+		_roll = null
+	pinned = _buried
+
+
+## Where it lies, or INF if there is nothing to pick up.
+func helmet_at() -> Vector3:
+	return _roll.helmet.global_position if _roll and is_instance_valid(_roll.helmet) else Vector3.INF
+
+
+## Stoop for the helmet, which must lie half a metre ahead, and put it on.
+func don() -> void:
+	play(&"don")
+	if _roll and actor:
+		_roll.pick_up(actor.skeleton)
+
+
+func donning() -> bool:
+	return _roll != null and _roll.in_hand()
 
 
 ## Under a sheet, struggling; back to normal with on = false.

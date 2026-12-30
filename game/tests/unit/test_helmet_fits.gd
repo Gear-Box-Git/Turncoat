@@ -130,8 +130,8 @@ func test_a_lost_helmet_goes_back_where_it_was() -> void:
 	for i in 90:
 		r.step(1.0 / 60.0, Callable())
 	check(v.helmet.global_position.y < 0.4, "it lies on the ground")
-	r.give_back(0.45)
-	for i in 40:
+	r.pick_up(v.skeleton)
+	for i in 120:
 		r.step(1.0 / 60.0, Callable())
 	check(r.done(), "back on")
 	check(v.helmet.transform.is_equal_approx(home), "just as it was")

@@ -3,7 +3,7 @@ extends TestCase
 
 const CAST: Array[String] = ["ilo", "oda", "mordant", "warden", "judge", "folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]
 const LOOPS := "idle walk jog sprint fall hang shimmy_l shimmy_r climb_up climb_down slide banner_slide swing balance_walk balance_idle carry_walk carry_idle crouch_perch talk_a talk_b whisper stare warden_run buried sit sweep haggle sleep_stand idle_hip idle_crossed idle_brow call_wares browse fold_wash shade_eyes look_up look_about eat"
-const ONCE := "roll_quick soar idle_look turn_180 jump_start land land_hard roll vault step_up wallrun_up mantle awning_bounce bow cut interact caught point_shout throw_water collar point_after gasp nod"
+const ONCE := "roll_quick soar idle_look turn_180 jump_start land land_hard roll vault step_up wallrun_up mantle awning_bounce bow cut interact caught point_shout throw_water collar point_after gasp nod don"
 
 
 func _made(who: String, cheap := false) -> CharacterVisual:
