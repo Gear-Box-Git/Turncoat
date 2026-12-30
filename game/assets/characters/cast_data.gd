@@ -33,7 +33,7 @@ const CAST := {
 		"scarf_on_head": true,
 		"shawl": true,
 		"tris": {
-			"LOD0": 9836,
+			"LOD0": 8876,
 			"LOD1": 2957,
 			"LOD2": 1050
 		}
@@ -69,7 +69,7 @@ const CAST := {
 		"scarf_on_head": false,
 		"shawl": true,
 		"tris": {
-			"LOD0": 9837,
+			"LOD0": 8877,
 			"LOD1": 2956,
 			"LOD2": 1054
 		}
@@ -105,7 +105,7 @@ const CAST := {
 		"scarf_on_head": false,
 		"shawl": true,
 		"tris": {
-			"LOD0": 9838,
+			"LOD0": 8877,
 			"LOD1": 2959,
 			"LOD2": 1053
 		}
@@ -141,7 +141,7 @@ const CAST := {
 		"scarf_on_head": true,
 		"shawl": true,
 		"tris": {
-			"LOD0": 9836,
+			"LOD0": 8878,
 			"LOD1": 2957,
 			"LOD2": 1051
 		}
@@ -177,7 +177,7 @@ const CAST := {
 		"scarf_on_head": true,
 		"shawl": true,
 		"tris": {
-			"LOD0": 9839,
+			"LOD0": 8879,
 			"LOD1": 2957,
 			"LOD2": 1053
 		}
@@ -213,7 +213,7 @@ const CAST := {
 		"scarf_on_head": false,
 		"shawl": true,
 		"tris": {
-			"LOD0": 9837,
+			"LOD0": 8875,
 			"LOD1": 2958,
 			"LOD2": 1052
 		}

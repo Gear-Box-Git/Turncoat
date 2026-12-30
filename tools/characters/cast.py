@@ -16,7 +16,7 @@ BLACK = (0.022, 0.021, 0.023)
 # People of the story are met face to face.
 STORY = [dict(head=5600, hands=2600, cloth=14500, hair=1500, eyes=420, metal=True), dict(head=1400, hands=600, cloth=3400, hair=400, eyes=100),
          dict(head=200, hands=80, cloth=800, hair=100)]
-FOLK = [dict(head=1900, hands=640, cloth=3900, hair=640, eyes=160, option=1500, cut=1100), dict(head=480, hands=150, cloth=1180, hair=200, eyes=60, option=480, cut=380),
+FOLK = [dict(head=1900, hands=640, cloth=3900, hair=640, eyes=160, option=1200, cut=440), dict(head=480, hands=150, cloth=1180, hair=200, eyes=60, option=480, cut=380),
         dict(head=110, hands=44, cloth=480, hair=80, option=210, cut=130)]
 
 

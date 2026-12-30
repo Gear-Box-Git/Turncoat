@@ -47,8 +47,11 @@ func _run() -> void:
 		else:
 			await _visit(n)
 			await _ticks(80)
-			while g == &"fold" and n.gesture == g and absf(n.look.clip_t - 0.7) > 0.1: # the sheet held wide
+			for t in 600: # till the sheet is held wide
+				if g != &"fold" or n.gesture != g or absf(n.look.clip_t - 0.7) < 0.1:
+					break
 				await _ticks(1)
+				if t == 599: print("DBG at stuck ", n.look.clip, n.look.clip_t, n.look.clip_speed, n.look.visible, n.look.actor, n.distance_to_player(), n.look.bake.length[n.look.clip])
 			await _shoot(String(g), n)
 	var w := play.crowd.wardens[0]
 	for t in 1800: # till one stops and looks
