@@ -58,6 +58,7 @@ static func build(layouts: Array, city: City, shell: CityShell, solids: CitySoli
 	for l: Dictionary in layouts:
 		for w: Dictionary in l.walls:
 			_wall(w, shell, solids)
+	CityFoot.add(city, layouts, shell)
 	SmallLife.add(city, layouts)
 	Secrets.add(city, layouts)
 	# Nobody walks off the edge of the map.

@@ -5,7 +5,7 @@ extends RefCounted
 ## it is big enough to earn a shadow.
 
 const DIR := "res://assets/city/kit/"
-const FILES := ["openings", "roof", "street", "market", "harbour", "garden", "landmark", "scenes"]
+const FILES := ["openings", "roof", "street", "market", "harbour", "garden", "landmark", "scenes", "foot"]
 const NEAR := 44.0
 const LEVEL_EDGE := [0.03, 0.1] ## metres that must shrink to a pixel before the next level shows: about 20 and 65 m at 1080p
 
@@ -120,7 +120,7 @@ static func rule(n: StringName) -> Dictionary:
 		&"cart", &"well", &"fountain", &"vat", &"pier", &"stair", &"rowboat", &"trellis", &"net":
 			return {"end": 65.0, "shadow": true}
 		&"vane_goose", &"vane_fish": return {"end": 110.0, "shadow": false}
-		&"clover", &"litter": return {"end": 34.0, "shadow": false}
+		&"clover", &"litter", &"sill_pots": return {"end": 34.0, "shadow": false}
 		&"grass", &"tall_grass", &"lavender", &"fern", &"letter", &"shard_0", &"shard_1", &"shard_2", &"flower_box", &"fish_crate", &"rope_coil", &"sack", &"lantern", &"nest":
 			return {"end": 42.0, "shadow": false}
 		&"door_a", &"door_b": # set into the wall, which casts for them
