@@ -204,3 +204,12 @@ func test_laundry_signs_all_reachable_and_apart() -> void:
 	hub.choose_job(JobBook.all()[1].id)
 	eq(Game.job_id, JobBook.all()[1].id, "job chosen")
 	eq(Game.day_index, 0, "day starts over")
+
+
+func test_a_knot_of_whispers_is_one_sign() -> void:
+	var row: Array[Vector2] = []
+	for i in 6:
+		row.append(Vector2(100 + i * 40, 300))
+	eq(HudStares.apart(row, HudStares.KNOT), [0, 3] as Array[int], "a row of six heads")
+	eq(HudStares.apart([Vector2(100, 100), Vector2(900, 100), Vector2(110, 110)] as Array[Vector2], HudStares.KNOT), [0, 1] as Array[int], "two knots, two signs")
+	eq(HudStares.apart([] as Array[Vector2], HudStares.KNOT), [] as Array[int], "nobody")
