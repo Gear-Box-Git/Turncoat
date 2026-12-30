@@ -29,12 +29,13 @@ const CAST := {
 			0.165
 		],
 		"hats": 2,
+		"cuts": true,
 		"scarf_on_head": true,
 		"shawl": true,
 		"tris": {
-			"LOD0": 8736,
-			"LOD1": 2578,
-			"LOD2": 920
+			"LOD0": 8876,
+			"LOD1": 2957,
+			"LOD2": 1050
 		}
 	},
 	"folk_b": {
@@ -64,12 +65,13 @@ const CAST := {
 			0.034
 		],
 		"hats": 3,
+		"cuts": true,
 		"scarf_on_head": false,
 		"shawl": true,
 		"tris": {
-			"LOD0": 8737,
-			"LOD1": 2576,
-			"LOD2": 924
+			"LOD0": 8877,
+			"LOD1": 2956,
+			"LOD2": 1054
 		}
 	},
 	"folk_c": {
@@ -99,12 +101,13 @@ const CAST := {
 			0.25
 		],
 		"hats": 2,
+		"cuts": true,
 		"scarf_on_head": false,
 		"shawl": true,
 		"tris": {
-			"LOD0": 8738,
-			"LOD1": 2580,
-			"LOD2": 923
+			"LOD0": 8877,
+			"LOD1": 2959,
+			"LOD2": 1053
 		}
 	},
 	"folk_d": {
@@ -134,12 +137,13 @@ const CAST := {
 			0.026
 		],
 		"hats": 2,
+		"cuts": true,
 		"scarf_on_head": true,
 		"shawl": true,
 		"tris": {
-			"LOD0": 8737,
-			"LOD1": 2577,
-			"LOD2": 922
+			"LOD0": 8878,
+			"LOD1": 2957,
+			"LOD2": 1051
 		}
 	},
 	"folk_e": {
@@ -169,12 +173,13 @@ const CAST := {
 			0.165
 		],
 		"hats": 2,
+		"cuts": true,
 		"scarf_on_head": true,
 		"shawl": true,
 		"tris": {
-			"LOD0": 8740,
-			"LOD1": 2577,
-			"LOD2": 923
+			"LOD0": 8879,
+			"LOD1": 2957,
+			"LOD2": 1053
 		}
 	},
 	"folk_f": {
@@ -204,12 +209,13 @@ const CAST := {
 			0.195
 		],
 		"hats": 3,
+		"cuts": true,
 		"scarf_on_head": false,
 		"shawl": true,
 		"tris": {
-			"LOD0": 8737,
-			"LOD1": 2578,
-			"LOD2": 922
+			"LOD0": 8875,
+			"LOD1": 2958,
+			"LOD2": 1052
 		}
 	},
 	"ilo": {

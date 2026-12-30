@@ -29,6 +29,13 @@ const TURN_RATE := 90.0
 const COYOTE := 0.13
 const BUFFER := 0.16
 
+const TIMED_THROW := 0.1 ## seconds either side of the best moment to let go of a line
+const TIMED_LANDING := 0.2 ## seconds before touch-down that slide may be pressed
+const TIMED_LATE := 0.1 ## or after it
+const TIMED_GAIN := 1.0 ## m/s more than came in
+const TIMED_MAX := 9.4
+const TIMED_FADE := 4.0 ## m/s lost each second while running on faster than the legs go
+
 const LINE_TAP := 0.25 ## jump held longer than this asks for a line overhead
 
 const STEP := 0.52

@@ -4,6 +4,11 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ## [Unreleased]
 
+### Added
+- Limewash in pink, ochre, pale blue and white, no two neighbours alike, with more bare brick, deeper windows, a chimney on nearly every roof, and tall houses and works chimneys behind the town.
+- Townspeople wear long and short coats, coat-dresses over plain skirts, and waistcoats with shirt sleeves.
+- Thrown water is clear and breaks into drops. Letting go of a line or rolling out of a drop at the right moment shows in how Ilo moves.
+
 ## [0.2.0-alpha.1] - 2026-12-30
 
 The first build to download, for trying the game early. Expect rough edges, and expect things to change.
@@ -43,7 +48,10 @@ The game is not signed with a paid certificate, so Windows and macOS warn you th
 - Cut sheets that billow down and drape over whoever is below.
 - The Red Dome from inside: sun through its windows, a dark gallery, a lamp in the crown and an eye of sky over the Purple Room table.
 - A benchmark, `Turncoat --measure`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
-- Low and Medium quality ask much less of the graphics card and look nearly the same.
+- Low and Medium quality ask much less of the graphics card and look nearly the same, with patches of shade under people and shadowed streets below the roofs.
+- The bottle with the letter in "High Wind" can be seen.
+- Streets lie in real shade between bright roofs: darker the narrower they are, with a little warmth on the walls that face the sunny side. Paving is dark grey stone, the haze keeps its distance, and the sky is paler.
+- The Purple Room looks out on sky and far roofs, and the white cloths on climbs show at night.
 - Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.
 - Dye patterns that read in sun, shade and rain with any kind of colour blindness; "Bold patterns" makes them stronger on cloth and roofs.
 - Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.
@@ -52,6 +60,7 @@ The game is not signed with a paid certificate, so Windows and macOS warn you th
 - Lanes with something to come across: a whale half painted on a wall, fish hung to dry over an interested cat, lemons trained along a garden wall, a hedge goose with her goslings, and a supper left under a lantern. Two places that no job points to are remembered if you find them.
 - Market and courts: a noon clock tower, a tiled well, quarter gates, trade signs, a bell over the campanile, a court front and scales, a barred jail, a grand door and hall for the Red Dome, and three different washing days for each.
 - A striped white cloth is tied to every ladder, trellis and net: if it has one, you can climb it.
+- No gaps beside the Red Dome's windows, and a straight gold rail round the Purple Room.
 - The Purple Room has a carpet, candles, and the four quarters' cloths on its wall. The Chancellor's portrait is a proper old painting, and the square's pillars and painted ring are worn by weather and feet.
 - Market stalls sell fruit you can tell apart up close and cloth that lies in real folds, and no two chalk walls show the same drawings.
 - Timbers sticking out of two walls in the courts now go all the way to the roof, and every low one leads somewhere.

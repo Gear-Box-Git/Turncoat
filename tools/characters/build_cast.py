@@ -61,11 +61,15 @@ def paint_cloth(fig, pieces, size, ao_of):
     boost = np.array([s.get("density", 1.0) for s in specs])[big.part]
     scale = atlas.pack(big, size, 3, boost)
     r = atlas.Raster(big, size)
+    shade = ao_of(big.v)
+    second = np.unique(big.t[np.array([s.get("option", 0) > 8 for s in specs])[big.part]])
+    if len(second):
+        shade[second] = ao_of(big.v[second], True)
     p, n, c = r.at(big.v), r.at(big.normals()), r.at(big.c)
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     uv = r.corner(big.uv2)
     edge = fabric.border_distance(r, scale)
-    ao = np.clip(r.at(ao_of(big.v))[:, 0], 0, 1)
+    ao = np.clip(r.at(shade)[:, 0], 0, 1)
     part = big.part[r.tri[r.hit]]
     N = len(p)
     rgb, code, ro, me, h = np.zeros((N, 3)), np.zeros(N), np.full(N, 0.8), np.zeros(N), np.zeros(N)
@@ -87,15 +91,16 @@ def build(name):
     t0 = time.time()
     fig, out, look = cast.CAST[name]()
     size = look.get("size", 1024)
-    cloth_hi = join([m for m, s in out.pieces if s["option"] in (0, 5)])  # what only some wear must not darken the rest
     head, throat = fig.head_mesh()
     hands = [fig.hand_mesh(s) for s in ("Left", "Right")]
     hairm = look.get("hair_mesh")
-    solids = [cloth_hi, head, throat] + hands + ([hairm] if hairm is not None and look.get("hair_ao", True) else [])
-    whole = join(solids)
-    occ = atlas.occlusion(whole, look.get("ao_rays", 28))
-    tree = cKDTree(whole.v)
-    ao_of = lambda v: occ[tree.query(v)[1]][:, None]
+    rest = [head, throat] + hands + ([hairm] if hairm is not None and look.get("hair_ao", True) else [])
+    baked = []
+    # What only some wear must not darken the rest, and each cut has its own shadows.
+    for worn in ((0, 8), (0, 9, 10)) if any(s["option"] > 8 for _, s in out.pieces) else ((0, 5),):
+        whole = join([m for m, s in out.pieces if s["option"] in worn] + rest)
+        baked.append((cKDTree(whole.v), atlas.occlusion(whole, look.get("ao_rays", 28))))
+    ao_of = lambda v, second=False: baked[second][1][baked[second][0].query(v)[1]][:, None]
 
     sk, alb, nm, orm = skin.bake(fig, look["skin"], size, ao_of)
     sk.mat[:] = SKIN
@@ -119,6 +124,12 @@ def build(name):
     cloth.c[cloth.t[opt > 0].ravel(), 2] = np.repeat(opt[opt > 0], 3) / 255
     cloth.c[np.setdiff1d(np.arange(len(cloth.v)), cloth.t[opt > 0]), 2] = 0
     cloth.c[cloth.c[:, 3] >= 0.5, 1] = 0
+    cuts = opt.max() > 7
+    if cuts:  # some wear the coat without its sleeves: green is how much of the arm a point follows
+        arms = np.isin(cloth.part, [i for i, (_, s) in enumerate(out.pieces) if s.get("sleeves")])
+        k = np.unique(cloth.t[arms])
+        ix = [i for i, n in enumerate(rig.NAMES) if n.startswith(("Left", "Right")) and any(b in n for b in ("Arm", "Hand") + tuple(rig.FINGERS))]
+        cloth.c[k, 1] = 0.1 + 0.9 * np.clip(cloth.w[k][:, ix].sum(1), 0, 1)
     # Pieces that can fall off (the helmet) are a mesh of their own near by.
     loose = np.isin(cloth.part, [i for i, (_, s) in enumerate(out.pieces) if s.get("loose")])
     body = cloth.keep(~loose) if loose.any() else cloth
@@ -145,7 +156,7 @@ def build(name):
         if b.get("metal") and metal.any():
             parts += [body.keep(metal), _cloth(body.keep(~metal), b["cloth"] - int(metal.sum()), 0)]
         else:
-            parts.append(_cloth(body, b["cloth"], b.get("option", 0)))
+            parts.append(_cloth(body, b["cloth"], b.get("option", 0), b.get("cut", 0)))
         for m in extra:
             if m is look.get("curl_mesh"):
                 n = int(b.get("curls", 0)) // 4 * 4
@@ -162,7 +173,7 @@ def build(name):
     if loose.any():
         lods.append(("Helmet", decimate(cloth.keep(loose), B[0]["loose"])))
     # The farthest model is one surface: skin and hair use flat swatches.
-    far = [decimate(hs, B[2]["head"]), decimate(hd, B[2]["hands"]), _cloth(cloth, B[2]["cloth"], B[2].get("option", 0))]
+    far = [decimate(hs, B[2]["head"]), decimate(hd, B[2]["hands"]), _cloth(cloth, B[2]["cloth"], B[2].get("option", 0), B[2].get("cut", 0))]
     if hairm is not None:
         hl = hairm.keep(hairm.c[hairm.t, 1].min(1) >= hairm.c[:, 1].max() - 0.05) if len(hairm.t) else hairm
         far.append(decimate(hl, B[2]["hair"]))
@@ -174,19 +185,22 @@ def build(name):
             m.c[:, 2] = np.select([np.abs(m.c[:, 3] - 0.9) < 0.04, np.abs(m.c[:, 3] - 0.8) < 0.04], [6 / 255, 7 / 255]) if kind == 2 else 0
             m.c[:, 3] = 1
     lods.append(("LOD2", join(far)))
-    lods = [(n, bearings(fig, m)) for n, m in lods]
+    lods = [(n, bearings(fig, m, cuts)) for n, m in lods]
     stats = glb.write(f"{base}.glb", name, lods, MATS, rig.NAMES, rig.PARENT, fig.J)
     info = {"height": fig.height, "hips": round(float(fig.J[0][1]), 4), "eye": [round(float(x), 4) for x in fig.eye],
             "hair": [round(float(x), 4) for x in look["hair_color"]], "iris": look.get("iris", [0.10, 0.05, 0.02]),
             "chains": bool(look.get("chains", True)), "scarf": bool(look.get("scarf", False)), "split": out.split, "tone": [round(float(x), 4) for x in look["skin"]["tone"]],
-            "hats": len({s["option"] for _, s in out.pieces} & {1, 2, 3}), "scarf_on_head": out.scarf_on_head, "shawl": any(s["option"] == 4 for _, s in out.pieces), "tris": stats}
+            "hats": len({s["option"] for _, s in out.pieces} & {1, 2, 3}), "cuts": bool(cuts), "scarf_on_head": out.scarf_on_head, "shawl": any(s["option"] == 4 for _, s in out.pieces), "tris": stats}
     write_info(name, info)
     print(f"{name}: {stats} {scale:.0f} px/m {time.time() - t0:.0f}s", flush=True)
 
 
-def _cloth(m, tris, option=0):
+def _cloth(m, tris, option=0, cut=0):
     """Falling cloth bends most, so it keeps a fixed share of the triangles;
     what only some people wear has a budget of its own."""
+    second = (m.c[m.t, 3].max(1) < 0.5) & (m.c[m.t, 2].max(1) * 255 > 8.5)
+    if cut and second.any():
+        return join([_cloth(m.keep(~second), tris, option), decimate(m.keep(second), cut)])
     if option:
         some = (m.c[m.t, 2].max(1) > 0.5 / 255) & (m.c[m.t, 2].max(1) < 4.5 / 255)
         if some.any():
@@ -198,10 +212,11 @@ def _cloth(m, tris, option=0):
     return join([decimate(m.keep(~fall), tris - n), decimate(m.keep(fall), n)])
 
 
-def bearings(fig, m):
+def bearings(fig, m, cuts=False):
     """What drape.gdshaderinc needs of falling cloth: alpha is its bearing round
     the hips (0.45 front, 0..0.9 a full turn; 1 elsewhere), blue how free it is, green its layer: 4 cm over the range, 0.5 the outside of the skirt.
-    Elsewhere blue is what the piece is an option of (Outfit.option) and green 1 skin, 2 hair, over 255."""
+    Elsewhere blue is what the piece is an option of (Outfit.option) and green 1 skin, 2 hair, over 255.
+    With cuts, blue of falling cloth is four ranges: worn by all, first cut (option 8), second (9), second and closed in front (10)."""
     k = m.c[:, 3] < 0.5
     over = m.c[k, 3] > 0.15  # an apron on top
     tuck = np.where(over, 0, np.clip(m.c[k, 3] / 0.1, 0, 1)) * 0.012
@@ -211,7 +226,10 @@ def bearings(fig, m):
     lining = n[:, 0] * np.sin(a) - n[:, 2] * np.cos(a) < -0.2
     m.c[~k & ((m.c[:, 3] < 0.75) | (m.c[:, 3] > 0.95)), 3] = 1  # but for hair marked by hair.under_hat
     m.c[k, 3] = (a / (2 * np.pi) + 0.5) * 0.9
-    m.c[k, 2] = T.smoothstep(fig.waist_y + 0.005, fig.waist_y - 0.05, m.v[k, 1])
+    free = T.smoothstep(fig.waist_y + 0.005, fig.waist_y - 0.05, m.v[k, 1])
+    if cuts:
+        free = (np.maximum(np.round(m.c[k, 2] * 255) - 7, 0) + 0.05 + 0.9 * free) / 4
+    m.c[k, 2] = free
     m.c[k, 1] = 0.5 + np.where(over, np.where(lining, 0.007, 0.012), np.where(lining, -0.009, 0.0) - tuck) / 0.04
     return m
 

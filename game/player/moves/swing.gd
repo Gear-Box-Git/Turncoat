@@ -19,6 +19,8 @@ var _let_go_at := 0.0
 var _wants := Vector3.ZERO
 var _leaving := false
 var _late := false
+var _timed := false ## let go at the best moment
+var _came := 0.0 ## planar speed at the catch
 var _age := 0.0
 var _r0 := 0.0 ## chord to hands at the catch (negative: arms bent); the line then takes the weight
 const TAKE_UP := 0.3
@@ -54,6 +56,8 @@ func enter(d: Dictionary) -> void:
 		_omega *= 1.12
 		p.line_reach = 0.0
 	_leaving = false
+	_timed = false
+	_came = p.speed()
 	_age = 0.0
 	p.set_low(false)
 	p.carry_speed = 0.0
@@ -131,8 +135,16 @@ func tick(dt: float) -> void:
 		_late = _theta * signf(_omega) > 0.2
 		_let_go_at = _age
 		_wants = _out * signf(push) if absf(push) > 0.25 else _out * (signf(_omega) if _omega != 0.0 else 1.0)
-	if _leaving and _ripe():
+		_timed = _well_timed()
+	if _leaving and (_timed or _ripe()):
 		_release(r)
+
+
+## The best moment is where an early press would have let go by itself.
+func _well_timed() -> bool:
+	var s := signf(_wants.dot(_out))
+	var w := _omega * s
+	return w > 0.5 and absf(RIPE - _theta * s) / w <= T.TIMED_THROW * p.timing()
 
 
 ## Waits for the forward part of the swing, so an early press still flies well.
@@ -154,8 +166,13 @@ func _release(r: float) -> void:
 	if p.intent.dir.length() > 0.3 and p.intent.dir.normalized().dot(_wants) > 0.6:
 		way = p.intent.dir.normalized()
 	var up := clampf(maxf(0.0, _omega * s) * r * sin(absf(_theta)) * 0.7 + 3.0, 4.2, 6.2) + 1.5 * _line.load
+	if _timed:
+		flat = maxf(flat, minf(_came + T.TIMED_GAIN, T.TIMED_MAX))
+		up = maxf(up, 5.0)
 	_lock()
 	p.facing = way
+	if _timed:
+		p.well_timed(&"swing")
 	p.leap(way * flat + UP * up, &"swing")
 
 
