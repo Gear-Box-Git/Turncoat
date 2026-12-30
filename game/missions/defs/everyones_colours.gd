@@ -198,7 +198,7 @@ static func used(r: MissionRunner, id: String) -> void:
 	var left := ["red", "blue", "green"].filter(func(q: String) -> bool: return q != side and not r.got.has("read_" + q))
 	if left.size() == 1 and left[0] == r.flags.get("shut", ""):
 		r.zones.clear()
-		r.cast.info["captain"].turns = [[r.place("mordant_end"), 60.0]]
+		_captain_turns(r, [["mordant_end", 60.0]])
 		r.speak([["Captain Stitch", "Oh, go on, then. My mum's from the harbour, you know."]])
 	elif side == r.flags.get("shut", "") and not left.is_empty():
 		_shut(r, left[0])
@@ -214,11 +214,17 @@ static func _shut(r: MissionRunner, side: String) -> void:
 	var at := r.place("step_" + side) * Vector3(1, 0, 1)
 	var away := (at - Vector3(-8, 0, 8)).normalized()
 	r.zones.append(MissionZone.new({"id": "side", "guard": "captain", "boxes": [[at + Vector3(0, 1.6, 0), Vector3(5.0, 3.4, 5.0)]], "pass": [{"blend": true}], "warn": "This side is shut! By order of the balcony!", "patience": 3.0}))
-	r.cast.info["captain"].turns = [[at + away * 20.0, 9.0], [at, 7.0]]
+	_captain_turns(r, [[at + away * 20.0, 9.0], [at, 7.0]])
 	var n := r.cast.person("captain")
 	n.clear_script()
 	n.goto(at + away * 3.4, 3.2).hold_script()
 	r.speak([["Captain Stitch", "Shut the %s side! Nobody reads on the %s side!" % [PLACES[side], PLACES[side]]]])
+
+
+## On a copy: the definition itself is there for the next day too.
+static func _captain_turns(r: MissionRunner, turns: Array) -> void:
+	r.cast.info["captain"] = (r.cast.info["captain"] as Dictionary).merged({"turns": turns}, true)
+	r.cast._turn["captain"] = [0, 0.0]
 
 
 ## Whoever was asked walks to their own quarter's step, or is there already.
