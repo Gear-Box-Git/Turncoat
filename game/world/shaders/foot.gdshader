@@ -9,6 +9,6 @@ void vertex() {
 
 void fragment() {
 	float r = length(UV * 2.0 - 1.0);
-	ALBEDO = vec3(0.03, 0.025, 0.02);
-	ALPHA = k * pow(max(0.0, 1.0 - r), 1.6);
+	ALBEDO = vec3(0.0); // at dusk even 0.03 is as bright as the street
+	ALPHA = k * smoothstep(1.0, 0.1, r);
 }

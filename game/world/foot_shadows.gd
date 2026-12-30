@@ -5,8 +5,8 @@ extends MultiMeshInstance3D
 
 const MOST := 48
 const REACH := 32.0
-const WIDE := Vector2(0.95, 0.75) ## across the shoulders, along the step
-const DARK := 0.62
+const WIDE := Vector2(1.15, 1.25) ## across the shoulders, along the step
+const DARK := 0.6
 
 var _buf := PackedFloat32Array()
 
@@ -60,7 +60,7 @@ func _put(i: int, p: Node3D, eye: Vector3) -> int:
 	_buf[k + 4] = 0.0
 	_buf[k + 5] = 1.0
 	_buf[k + 6] = 0.0
-	_buf[k + 7] = at.origin.y + 0.018
+	_buf[k + 7] = at.origin.y + 0.03
 	_buf[k + 8] = x.z
 	_buf[k + 9] = 0.0
 	_buf[k + 10] = z.z

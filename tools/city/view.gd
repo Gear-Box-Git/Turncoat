@@ -31,6 +31,7 @@ func _run() -> void:
 	root.content_scale_size = root.size
 	await process_frame
 	var settings := root.get_node(^"Settings")
+	await load("res://world/first_shaders.gd").call(&"show", root) # or Godot may freeze: docs/PERFORMANCE.md
 	root.disable_3d = true
 	var city: Node3D = load("res://world/city.gd").call(&"build", {"index": spec.get("day", 0),
 		"wash": spec.get("wash", [1, 2, 3]).map(func(x: float) -> int: return int(x)), "weather": spec.get("weather", "clear"), "job": spec.get("job", "")})
