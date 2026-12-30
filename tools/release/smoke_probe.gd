@@ -2,7 +2,7 @@ extends Node
 ## Rides along with an exported game and tries it out. smoke.py starts it by
 ## putting an override.cfg beside a copy of the game, so the build that ships
 ## carries no test code. Writes what it found to --out as JSON.
-##   --phase=boot | again | files | job | picture   --out=<file>
+##   --phase=boot | again | files | job | picture | quit   --out=<file>
 
 const TITLE := "res://ui/title.tscn"
 const FIRST_RUN := "res://ui/first_run.tscn"
@@ -45,13 +45,15 @@ func _run() -> void:
 		"files": await _files()
 		"job": await _job()
 		"picture": await _picture()
+		"quit": await _quit()
 		_: problems.append("no such phase")
 	for e in _errors.seen:
 		problems.append("error: " + e)
 	var f := FileAccess.open(opt.out, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"ok": problems.is_empty(), "problems": problems.slice(0, 40), "facts": facts}, "\t"))
 	f.close()
-	get_tree().quit()
+	print("PROBE LEAVES") # smoke.py reads what the log says after this
+	_leave()
 
 
 func _want(ok: bool, what: String) -> void:
@@ -81,7 +83,8 @@ func _title(limit := 60.0, new_computer := false) -> void:
 	_want(asked or not new_computer, "a new computer was not shown the first-run pages")
 	if not asked:
 		facts.title_ms = Time.get_ticks_msec()
-	await _frames(30)
+	if opt.phase != "quit": # the builder may be done by then
+		await _frames(30)
 
 
 ## Through the pages by keyboard, as a new player would: Next is ready to press,
@@ -225,6 +228,42 @@ func _picture() -> void:
 	await _shot("city")
 	p.queue_free()
 	await get_tree().process_frame
+
+
+## Leave the game while the title's builder thread is at work, which it only is
+## in a window. --way: the menu's own "button", the "window" being closed, or the
+## "engine" stopping. smoke.py reads how that went from the log.
+func _quit() -> void:
+	await _title(180.0)
+	facts.gpu = RenderingServer.get_video_adapter_name()
+	facts.driver = RenderingServer.get_current_rendering_driver_name()
+	var t0 := Time.get_ticks_msec()
+	while not _building() and Time.get_ticks_msec() - t0 < 60000:
+		await get_tree().process_frame
+	_want(_building(), "the title never built its city on a thread, so quitting then was not tried")
+
+
+func _leave() -> void:
+	match opt.get("way", "engine"):
+		"button": _builder().quit()
+		"window":
+			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+			if get_tree().auto_accept_quit:
+				get_tree().quit()
+		_: get_tree().quit()
+
+
+## Loading.Builder where there is one, or else the title's own.
+func _builder() -> Object:
+	var shared: Variant = load("res://ui/loading.gd").get_script_constant_map().get("Builder")
+	return shared if shared != null else get_tree().current_scene.live
+
+
+func _building() -> bool:
+	var b: Variant = _builder()
+	if b is GDScript:
+		return b.busy() and b.line[0].at_work()
+	return b != null and b._at_work()
 
 
 func _shot(what: String) -> void:
