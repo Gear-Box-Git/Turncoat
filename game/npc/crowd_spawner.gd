@@ -50,6 +50,7 @@ func populate(count: int, warden_count: int) -> void:
 			var s := free_spot(n)
 			if s:
 				n.take_spot(s, true)
+	crowd.scenes.begin(count)
 
 
 ## Turns or shifts a circle whose places are taken up by a bench or a wall.
@@ -72,6 +73,15 @@ func add_folk(at: Vector3, quarter: int, model := "") -> Townsfolk:
 	n.settle_in(quarter)
 	var m := model if model != "" else NpcLook.FOLK[_next_id % NpcLook.FOLK.size()]
 	_enter(n, at, quarter, m)
+	return n
+
+
+## Somebody on top of the number, for CrowdScenes.
+func add_extra(at: Vector3, model: String) -> Townsfolk:
+	var n := Townsfolk.new()
+	n.extra = true
+	n.settle_in(quarter_of(at))
+	_enter(n, at, n.quarter, model)
 	return n
 
 

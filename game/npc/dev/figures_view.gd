@@ -1,6 +1,8 @@
 extends Node3D
 ## Real figures beside the same people drawn from baked poses, for comparing.
 ##   godot --path game --fixed-fps 60 -s "$PWD/tools/characters/preview/late.gd" -- res://npc/dev/figures_view.gd out.png [metres] [seconds]
+## With `rows` and a first number after the seconds: four dyes, twelve people each,
+## to see how much they differ and that a row still reads as one colour.
 ## Front row: real. Back row, a step to the right: baked, middle model.
 
 const WORDS: Array[StringName] = [&"idle", &"walk", &"talk", &"sweep", &"carry_walk", &"throw"]
@@ -37,7 +39,19 @@ func _ready() -> void:
 	cam.look_at_from_position(Vector3(3.2, 1.6, -away), Vector3(3.2, 0.9, 0))
 	CrowdFigures.on = true
 	var looks: Array[NpcLook] = []
-	for baked in 2:
+	var rows := a.size() > 3 and a[3] == "rows"
+	if rows:
+		cam.look_at_from_position(Vector3(0, 3.4, -away), Vector3(0, 0.7, 2.6))
+		for i in 48:
+			var l := NpcLook.new()
+			var n := i + (int(a[4]) if a.size() > 4 else 1)
+			l.build(NpcLook.FOLK[n % 6], [Dye.YELLOW, Dye.RED, Dye.BLUE, Dye.GREEN][i / 12], n)
+			l.position = Vector3(i % 12 * 0.95 - 5.2, 0, i / 12 * 2.0)
+			l.rotation.y = 0.35 * sin(i * 2.1)
+			add_child(l)
+			l.play(&"idle")
+			looks.append(l)
+	for baked in 0 if rows else 2:
 		for i in WORDS.size():
 			var l := NpcLook.new()
 			l.build("warden" if WORDS[i] == &"throw" else NpcLook.FOLK[i], i % 4 + 1, 40 + i)
@@ -49,7 +63,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	for i in looks.size():
-		looks[i].pinned = i < WORDS.size()
+		looks[i].pinned = i < WORDS.size() and not rows
 	var f: CrowdFigures = find_child("Figures", false, false)
 	if f == null:
 		for c in get_children():

@@ -110,6 +110,20 @@ def bake(fig, look, size, ao_of):
     red = np.clip(red * look.get("blush", 1.0) * (0.8 + 0.4 * m1), 0, 1.4)
     warm = np.array([1.06, 0.70, 0.66]) * light + np.array([1.03, 0.84, 0.80]) * (1 - light)
     col *= 1 + red[:, None] * (warm - 1)
+    life = look.get("life", 0.0)
+    if life:
+        # Seen up close no face is one colour: blood shows in patches, the skin is
+        # yellower between them, cheeks and nose carry fine veins, age leaves spots.
+        patch = noise3(p, 34, 21, 3) + 0.5 * noise3(p, 110, 22, 2)
+        col *= 1 + life * np.clip(patch, -1, 1)[:, None] * np.array([0.035, -0.085, -0.075])
+        glow = np.clip(ears + 1.1 * blob(nose, [0.017, 0.016, 0.03]) + ablob([0.043 * s, nose[1] + 0.014, nose[2] + 0.045], [0.027, 0.023, 0.05]), 0, 1.2)
+        col *= 1 + life * glow[:, None] * np.array([0.10, -0.17, -0.19])
+        vein = smoothstep(0.86, 1.0, 1 - np.abs(noise3(p, 170, 23, 2))) * smoothstep(0.35, 0.9, glow) * (1 - ears)
+        col *= 1 - life * light * vein[:, None] * np.array([0.04, 0.22, 0.20])
+        pale = blob(mouth + [0, 0.014, 0], [0.026, 0.008, 0.03]) + ablob([0.016 * s, E[1] + 0.045, E[2] - 0.02], [0.03, 0.012, 0.04])
+        col *= 1 + life * pale[:, None] * np.array([-0.03, 0.05, 0.03]) * (1 - lips[:, None])
+        spots = smoothstep(0.52, 0.72, noise3(p, 120, 24, 2)) * smoothstep(-0.1, 0.5, noise3(p, 18, 25, 2)) * smoothstep(0.3, 1.0, age)
+        col *= 1 - 0.55 * life * spots[:, None] * np.array([0.22, 0.34, 0.42])
     # Thin skin round the eyes, shadowed sockets, darker temples and jaw line.
     sock = ablob([ex, E[1] - 0.004, E[2]], [0.021, 0.015, 0.03])
     col *= 1 - sock[:, None] * np.array([0.16, 0.22, 0.17]) * (0.8 + 0.8 * age)
