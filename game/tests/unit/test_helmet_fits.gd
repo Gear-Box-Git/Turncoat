@@ -136,3 +136,73 @@ func test_a_lost_helmet_goes_back_where_it_was() -> void:
 	check(r.done(), "back on")
 	check(v.helmet.transform.is_equal_approx(home), "just as it was")
 	v.free()
+
+
+static func _height(kind: String, x: float) -> float:
+	match kind:
+		"slope": return -0.6 * x
+		"stairs": return -0.17 * floorf(maxf(x, 0.0) / 0.3 + 0.5)
+		"quay": return 0.0 if x < 0.6 else -30.0
+		"roof": return 0.0 if x < 0.6 else -6.0
+	return 0.0
+
+
+## What a ray meets on ground that changes only along x; deep water is not met at all.
+static func _ray(a: Vector3, b: Vector3, kind: String) -> Dictionary:
+	var was := a
+	for i in 61:
+		var p := a.lerp(b, i / 60.0)
+		var g := _height(kind, p.x)
+		if p.y <= g and g > -20.0:
+			if g - _height(kind, was.x) > 0.05:
+				return {"position": p, "normal": Vector3(signf(was.x - p.x), 0, 0)}
+			return {"position": Vector3(p.x, g, p.z), "normal": Vector3(0.6 if kind == "slope" else 0.0, 1, 0).normalized()}
+		was = p
+	return {}
+
+
+func test_a_lost_helmet_stays_in_reach_on_any_ground() -> void:
+	var v := _visual()
+	await get_tree().process_frame
+	for kind: String in ["flat", "slope", "stairs", "quay", "roof"]:
+		for speed: float in [0.8, 1.6, 2.4]:
+			var r := HelmetRoll.start(v.helmet, Vector3(speed, 1.5, 0.3))
+			var t := 0.0
+			while t < 6.0 and not r.asleep:
+				r.step(1.0 / 60.0, _ray.bind(kind))
+				t += 1.0 / 60.0
+			var low := INF
+			for p in r._points:
+				var at := r.pos + Basis(r.turn) * p
+				# 15 mm sideways into a riser is not seen
+				var floor_ := minf(_height(kind, at.x), _height(kind, at.x + 0.015)) if kind == "stairs" else _height(kind, minf(at.x, 0.5) if kind in ["quay", "roof"] else at.x)
+				low = minf(low, at.y - floor_)
+			check(r.asleep, "%s, %.1f m/s: the helmet never comes to rest" % [kind, speed])
+			check(absf(low) < 0.02, "%s, %.1f m/s: the helmet rests %.0f mm off the ground" % [kind, speed, low * 1000.0])
+			r.cancel()
+	v.queue_free()
+
+
+## Hair and scalp are separate surfaces: thinned out each on its own, one comes through the other.
+func test_nothing_thins_the_people_out_but_their_own_models() -> void:
+	for who: String in ["warden", "ilo", "oda", "judge", "mordant", "folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "folk_f"]:
+		var v := CharacterVisual.create(who, true)
+		add_child(v)
+		for m: MeshInstance3D in v._meshes:
+			for s in m.mesh.get_surface_count():
+				var lods: Array = RenderingServer.mesh_get_surface(m.mesh.get_rid(), s).get("lods", [])
+				check(lods.is_empty(), "%s %s: generate_lods is on in its import file" % [who, m.name])
+		v.queue_free()
+
+
+func test_no_second_helmet_from_afar() -> void:
+	var v := _visual()
+	v.bareheaded(true)
+	for m: MeshInstance3D in v._meshes:
+		if m.name == &"LOD2":
+			check(not m.visible, "the far model wears a helmet while the real one lies in the street")
+		elif m.name == &"LOD1":
+			check(m.visibility_range_end == 0.0, "nothing is drawn of a bareheaded warden far off")
+	v.bareheaded(false)
+	check(v._meshes.all(func(m: MeshInstance3D) -> bool: return m.visible), "the far model comes back")
+	v.queue_free()

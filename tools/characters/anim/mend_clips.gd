@@ -7,6 +7,7 @@ extends SceneTree
 ##      thighs behind. The solver let the back hang through the seat to the ground.
 ## eat  An apple goes to the mouth and back to the chest. (whisper held it to the brow.)
 ## don  A warden squats for the helmet he lost and puts it on. Until this it flew back by itself.
+## carry_walk, carry_idle  Hands nearer to the chest: the basket hung out in front.
 ## slide  The tails leave the belt clear of the seat, which came through them.
 
 const FILE := "res://assets/characters/anims.res"
@@ -32,6 +33,8 @@ func _run() -> void:
 	_sit(lib.get_animation(&"sit"), v.skeleton)
 	_lift_tails(lib.get_animation(&"slide"), 1, 62.0)
 	_lift_tails(lib.get_animation(&"slide"), 2, 34.0)
+	for n: StringName in [&"carry_walk", &"carry_idle"]:
+		_hold_close(lib.get_animation(n), v.skeleton, 0.1)
 	var eat := await _eat(lib.get_animation(&"idle"), v)
 	if lib.has_animation(&"eat"):
 		lib.remove_animation(&"eat")
@@ -260,3 +263,53 @@ static func _along(keys: Array, s: float) -> float:
 		if s <= keys[i + 1][0]:
 			return lerpf(keys[i][1], keys[i + 1][1], smoothstep(keys[i][0], keys[i + 1][0], s))
 	return keys[-1][1]
+
+
+## Draw both hands back by so many metres in every key; the elbows give way, the palms stay turned.
+func _hold_close(an: Animation, sk: Skeleton3D, by: float) -> void:
+	by -= float(an.get_meta("close", 0.0))
+	if absf(by) < 0.001:
+		return
+	an.set_meta("close", float(an.get_meta("close", 0.0)) + by)
+	for side: String in ["Left", "Right"]:
+		var chain: Array[int] = []
+		var b := sk.find_bone(side + "Hand")
+		while b >= 0:
+			chain.push_front(b)
+			b = sk.get_bone_parent(b)
+		var arm := chain.find(sk.find_bone(side + "Arm"))
+		var fore := chain.find(sk.find_bone(side + "ForeArm"))
+		var hand := chain.size() - 1
+		var turns: Array[int] = []
+		for c in chain:
+			turns.append(an.find_track(NodePath("Skeleton3D:" + sk.get_bone_name(c)), Animation.TYPE_ROTATION_3D))
+		var new: Array = []
+		var n := roundi(an.length * 30.0)
+		for i in n + 1:
+			var s := minf(i / 30.0, an.length)
+			var all: Array[Transform3D] = []
+			var at := Transform3D.IDENTITY
+			for k in chain.size():
+				var rest := sk.get_bone_rest(chain[k])
+				var q := an.rotation_track_interpolate(turns[k], s) if turns[k] >= 0 else rest.basis.get_rotation_quaternion()
+				at = at * Transform3D(Basis(q), rest.origin)
+				all.append(at)
+			var from := all[arm].origin
+			var elbow := all[fore].origin
+			var to := all[hand].origin + Vector3(0, 0, by)
+			var a := from.distance_to(elbow)
+			var c := elbow.distance_to(all[hand].origin)
+			var d := clampf(from.distance_to(to), absf(a - c) + 0.01, a + c - 0.001)
+			var way := (to - from).normalized()
+			var pole := elbow - from
+			pole = (pole - way * pole.dot(way)).normalized()
+			var x := (a * a - c * c + d * d) / (2.0 * d)
+			var bent := from + way * x + pole * sqrt(maxf(0.0, a * a - x * x))
+			var up := Quaternion((elbow - from).normalized(), (bent - from).normalized()) * all[arm].basis.get_rotation_quaternion()
+			var low := Quaternion((all[hand].origin - elbow).normalized(), (from + way * d - bent).normalized()) * all[fore].basis.get_rotation_quaternion()
+			var last := low * all[fore].basis.get_rotation_quaternion().inverse() * all[hand - 1].basis.get_rotation_quaternion()
+			new.append([s, all[arm - 1].basis.get_rotation_quaternion().inverse() * up, up.inverse() * low, last.inverse() * all[hand].basis.get_rotation_quaternion()])
+		for j in 3:
+			var t := _track(an, sk.get_bone_name(chain[[arm, fore, hand][j]]))
+			for e: Array in new:
+				an.rotation_track_insert_key(t, e[0], (e[j + 1] as Quaternion).normalized())

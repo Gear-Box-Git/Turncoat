@@ -42,6 +42,30 @@ func test_a_lamp_put_out_is_dark() -> void:
 		await end(p)
 
 
+## What Ilo carries is in his hands and nowhere else, also after coming back to the game.
+func test_one_basket_not_two() -> void:
+	var p := await begin("first_wash", 0, "")
+	p.crowd.immune_until = INF
+	var t: MissionThing = p.runner.thing("basket")
+	p.player.warp(Transform3D(Basis(), t.global_position + Vector3(0, 0.05, 1.0)))
+	p.runner._done_with(t)
+	await seconds(0.2)
+	check(p.runner._in_hand != null, "it is in his hands")
+	check(not t.look.visible and not t.can_interact(p.player), "and not on the ground too")
+	MissionMemory.write(p.runner)
+	var c: Dictionary = Save.data.checkpoint.duplicate(true)
+	p.player.carrying = &""
+	await seconds(0.2)
+	check(p.runner._in_hand == null and t.look.visible and t.can_interact(p.player), "dropped, it can be fetched again")
+	await end(p)
+	p = await begin("first_wash", 0, "", {"resume": c})
+	await seconds(0.3)
+	eq(p.player.carrying, &"basket", "still carried")
+	check(p.runner._in_hand != null, "and to be seen")
+	check(not p.runner.thing("basket").look.visible, "only once")
+	await end(p)
+
+
 ## With one side left to read the captain gives up, and coming back to the game
 ## doesn't change his mind.
 func test_the_captain_stays_given_up() -> void:

@@ -14,6 +14,7 @@ import struct
 import sys
 
 import numpy as np
+from scipy.spatial import ConvexHull
 
 UNDER = 0.0022  # metres the skin should lie below the hair
 MOST = 0.012  # deeper than this is a bun or a curl that is meant to sit in the head
@@ -242,10 +243,66 @@ def round_helmet(g, around=12):
     print(f"far helmet: {crumpled.sum()} crumpled triangles out, {len(new)} in")
 
 
+def plug_shoulders(g):
+    """Thinning opened slits between the farthest model's sleeves and its coat, and the
+    sky showed through. Fill each shoulder with a small solid of the edges around it."""
+    if g.js["asset"].get("extras", {}).get("plugged"):
+        return
+    far = next(m for m in g.js["meshes"] if m["name"] == "LOD2")["primitives"][0]
+    old = {k: g.array(i) for k, i in far["attributes"].items()}
+    tri = g.array(far["indices"]).reshape(-1, 3).astype(int)
+    v, slot = old["POSITION"], old["COLOR_0"][:, 1]
+    _, same = np.unique(np.round(v, 4), axis=0, return_inverse=True)
+    same = same.ravel()
+    cloth = ~np.isin(slot, (1, 2))
+    edges = {}
+    for t in tri[cloth[tri].all(1)]:
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            edges.setdefault((same[t[a]], same[t[b]]), (t[a], t[b]))
+    rim = np.unique([i for (a, b), e in edges.items() if a != b and (b, a) not in edges for i in e])
+    more, faces, n = {k: [] for k in old}, [], len(v)
+    wide = np.abs(v[:, 0])
+    for s in (-1, 1):
+        out = rim[(v[rim, 0] * s > 0.15) & (wide[rim] < 0.27)]
+        if not len(out):
+            continue
+        top = v[out, 1].max()
+        near = rim[(v[rim, 0] * s > 0.10) & (wide[rim] < 0.27) & (v[rim, 1] > top - 0.17) & (v[rim, 1] < top + 0.05)]
+        pts, first = np.unique(np.round(v[near], 3), axis=0, return_index=True)
+        if len(pts) < 5:
+            continue
+        hull = ConvexHull(pts)
+        used = hull.vertices
+        ids = near[first][used]
+        look = near[np.bincount(slot[near]).argmax() == slot[near]][0]  # dyed as the coat is
+        mid = pts[used].mean(0)
+        for k in old:
+            x = old[k][ids].copy()
+            if k == "POSITION":
+                x = (mid + (pts[used] - mid) * 0.93).astype(x.dtype)
+            elif k == "NORMAL":
+                d = pts[used] - mid
+                x = (d / np.linalg.norm(d, axis=1, keepdims=True)).astype(x.dtype)
+            elif k not in ("JOINTS_0", "WEIGHTS_0"):
+                x[:] = old[k][look]
+            more[k].append(x)
+        at = {u: i for i, u in enumerate(used)}
+        for f, eq in zip(hull.simplices, hull.equations):
+            a, b, c = pts[f]
+            f = f if np.dot(np.cross(b - a, c - a), eq[:3]) > 0 else f[::-1]
+            faces.append([n + at[i] for i in f])
+        n += len(used)
+    g.js["asset"].setdefault("extras", {})["plugged"] = True
+    if faces:
+        g.replace(far, {k: np.vstack([old[k], *more[k]]) for k in old}, np.vstack([tri, faces]))
+    print(f"shoulders: {len(faces)} triangles in")
+
+
 def mend(path, only_look=False):
     g = Glb(path)
     if not only_look:
         round_helmet(g)
+        plug_shoulders(g)
     names = [n["name"] for n in g.js["nodes"]]
     parent = {c: i for i, n in enumerate(g.js["nodes"]) for c in n.get("children", [])}
     head, i = np.zeros(3), names.index("Head")

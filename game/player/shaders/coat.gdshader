@@ -82,6 +82,9 @@ void vertex() {
 			float low = min(-normalize(leg_knee_l - leg_hip_l + vec3(0.0, -1e-4, 0.0)).z, -normalize(leg_knee_r - leg_hip_r + vec3(0.0, -1e-4, 0.0)).z);
 			vec3 out_way = normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * vec3(sin(turn), 0.0, -cos(turn)));
 			back -= 0.11 * fall.b * smoothstep(0.45, 0.7, low) * smoothstep(0.1, 0.5, -cos(turn)) * smoothstep(0.1, 0.5, out_way.z);
+			// Sliding, the hips are close to the ground and one leg lies out: the same from the belt down, but not over the bag on the right.
+			float slid = smoothstep(0.42, 0.34, max(leg_hip_l.y, leg_hip_r.y)) * step(0.05, leg_hip_l.y);
+			back -= 0.11 * smoothstep(0.0, 0.2, fall.b) * slid * smoothstep(0.35, 0.1, sin(turn)) * smoothstep(0.0, 0.35, out_way.z);
 		}
 	}
 	vec4 seen = VIEW_MATRIX * MODEL_MATRIX * vec4(VERTEX, 1.0);

@@ -209,7 +209,9 @@ func interact_target() -> Dictionary:
 	for h in get_world_3d().direct_space_state.intersect_shape(q, 8):
 		var n := h.collider as Node3D
 		if n != null and n.has_method(&"interact") and (not n.has_method(&"can_interact") or n.call(&"can_interact", self)):
-			var d := n.global_position.distance_squared_to(global_position)
+			var d := n.global_position.distance_to(global_position)
+			if n.has_method(&"extra") and n.call(&"extra"):
+				d += 0.6 # somebody who has the job to offer and small talk too offers the job first
 			if d < best_d:
 				best_d = d
 				best = n

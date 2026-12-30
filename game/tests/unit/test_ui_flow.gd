@@ -193,3 +193,13 @@ func test_filter_follows_settings() -> void:
 	check(o._filter_layer.visible, "on")
 	Settings.set_v("colour_filter", 0)
 	check(not o._filter_layer.visible, "off again")
+
+
+func test_an_old_driver_is_told_once() -> void:
+	CardNotice.reset()
+	eq(CardNotice.dialog("forward_plus"), null, "nothing to say")
+	var d := CardNotice.dialog("gl_compatibility")
+	check(d != null and d.message.contains("driver"), "says what to do")
+	d.free()
+	eq(CardNotice.dialog("gl_compatibility"), null, "only once")
+	CardNotice.reset()

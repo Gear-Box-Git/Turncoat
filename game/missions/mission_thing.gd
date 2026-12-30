@@ -25,6 +25,11 @@ var id := ""
 var data := {}
 var enabled := true
 var done := false
+var taken := false: ## in Ilo's hands, so not lying here as well
+	set(v):
+		taken = v
+		if look != null and data.get("again", false):
+			look.visible = not v
 var look: Node3D
 
 
@@ -52,11 +57,16 @@ func _ready() -> void:
 
 
 func can_interact(player: Node3D) -> bool:
-	return enabled and not done and (not data.get("fits", false) or (player as Player).coat.dye == int(data.needs.dye))
+	return enabled and not done and not taken and (not data.get("fits", false) or (player as Player).coat.dye == int(data.needs.dye))
+
+
+## Nice to have: what the job needs comes before it, see Player.interact_target().
+func extra() -> bool:
+	return data.get("moment", false)
 
 
 func interact(_player: Node3D) -> void:
-	if enabled and not done:
+	if enabled and not done and not taken:
 		used.emit(self)
 
 
@@ -69,5 +79,6 @@ func finish(hide_it := true) -> void:
 
 func renew() -> void:
 	done = false
+	taken = false
 	if look != null:
 		look.visible = true
