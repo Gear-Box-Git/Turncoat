@@ -355,6 +355,8 @@ func _climb_look(e: Dictionary, batch: CityBatch) -> void:
 	var ups: Array[float] = [minf(2.5, e.size.y * 0.6), e.size.y - 0.35]
 	if e.size.y > 7.0:
 		ups.append(e.size.y * 0.5)
+	if e.size.y < 3.5: # no room for two
+		ups.remove_at(0)
 	for y: float in ups:
 		_rag(Transform3D(bs, e.pos + bs * Vector3(edge, y, 0.0)))
 

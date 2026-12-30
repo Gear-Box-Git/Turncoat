@@ -98,7 +98,7 @@ Seen with a project of 60 lines and none of our code: six new shaders, each on f
 
 | | Froze | Finished |
 | --- | --- | --- |
-| All in one frame | 5 of 5 | 0 |
+| All in one frame | 3 of 3 | 0 |
 | Materials made two frames earlier, nothing drawn | 2 of 2 | 0 |
 | Each shader alone for a frame first | 0 of 3 | 3, one of them with two worker threads |
 
