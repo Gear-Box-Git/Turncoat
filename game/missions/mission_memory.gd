@@ -36,7 +36,7 @@ static func resume(r: MissionRunner, c: Dictionary) -> void:
 		var was_goal: bool = r.def.stages.slice(0, r.index).any(func(s: Dictionary) -> bool: return s.get("thing", "") == id)
 		if r.moments.has(id) or r.got.has(id) or was_goal:
 			t.finish(not t.data.get("stays", false))
-			t.done = true
+			t.done = not was_goal or not t.data.get("again", false) # what can be dropped can be fetched again
 	r.player.warp(c.at)
 	r.player.coat.from_dict(c.get("coat", {}))
 	r.player.carrying = StringName(str(c.get("carrying", "")))
