@@ -42,6 +42,28 @@ func test_a_lamp_put_out_is_dark() -> void:
 		await end(p)
 
 
+## With one side left to read the captain gives up, and coming back to the game
+## doesn't change his mind.
+func test_the_captain_stays_given_up() -> void:
+	for day in 3:
+		var p := await begin("everyones_colours", day, "")
+		p.crowd.immune_until = INF
+		p.runner.enter(p.runner.stage_index("rest"))
+		var shut: String = p.runner.flags.shut
+		eq(p.runner.zones.size(), 1, "day %d: one side is shut" % day)
+		for side: String in ["red", "blue", "green"]:
+			if side != shut:
+				p.runner._done_with(p.runner.thing("read_" + side))
+		eq(p.runner.stage().id, "rest", "one to go")
+		eq(p.runner.zones.size(), 0, "day %d: he gives up" % day)
+		var c: Dictionary = Save.data.checkpoint.duplicate(true)
+		await end(p)
+		p = await begin("everyones_colours", day, "", {"resume": c})
+		eq(p.runner.stage().id, "rest", "taken up again")
+		eq(p.runner.zones.size(), 0, "day %d: and he still has" % day)
+		await end(p)
+
+
 ## Late costs nothing: the same people still take the same letters.
 func test_late_dispatches_are_still_delivered() -> void:
 	for late: bool in [false, true]:

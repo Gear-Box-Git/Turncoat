@@ -259,10 +259,10 @@ static func _everyones_colours(k: LayoutKit, day: int) -> Dictionary:
 	k.marker("mordant_end", Vector3(-8, 0, 21.4), 0.0)
 	# where Oda has hung the big cloth: another side of the square each day
 	var line: Array = CLOTH_AT[day]
-	for s: float in [-4.6, 4.6]:
+	for s: float in [-5.3, 5.3]:
 		var foot: Vector3 = line[0] + Vector3.RIGHT.rotated(Vector3.UP, line[1]) * s
 		k.prop("pole", foot.x, foot.z, 0.0, 0.0, {"h": 2.6, "solid": true})
-	k.line(line[0] + Vector3(0, 2.42, 0) + Vector3.LEFT.rotated(Vector3.UP, line[1]) * 4.6, line[0] + Vector3(0, 2.42, 0) + Vector3.RIGHT.rotated(Vector3.UP, line[1]) * 4.6, [])
+	k.line(line[0] + Vector3(0, 2.42, 0) + Vector3.LEFT.rotated(Vector3.UP, line[1]) * 5.3, line[0] + Vector3(0, 2.42, 0) + Vector3.RIGHT.rotated(Vector3.UP, line[1]) * 5.3, [])
 	k.marker("big_cloth", line[0], line[1])
 	_painters(k)
 	return k.d

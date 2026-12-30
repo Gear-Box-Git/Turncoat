@@ -22,6 +22,7 @@ var expanded := 0
 var _veils := {} ## cell -> Array[Cloth]
 var _passes := {} ## Cloth uid -> Array of [near node, far node]
 var _pairs := {} ## mixed dye -> Array of pairs
+var _cloth_key := 0
 
 
 func _init(p_city: City) -> void:
@@ -32,8 +33,19 @@ func _init(p_city: City) -> void:
 	cloth_changed()
 
 
+## Sheets come and go, and get wet or dry, while a job runs.
+func _look_at_cloth() -> void:
+	if _cloth_key != _key():
+		cloth_changed()
+
+
+func _key() -> int:
+	return city.cloths().map(func(c: Cloth) -> int: return c.uid * 2 + int(c.wet)).hash()
+
+
 ## A sheet was cut, or hung.
 func cloth_changed() -> void:
+	_cloth_key = _key()
 	_veils.clear()
 	_pairs.clear()
 	_passes.clear()
@@ -54,6 +66,7 @@ func cloth_changed() -> void:
 
 func to_point(from: Vector3, to: Vector3, opt := {}) -> Dictionary:
 	nav.refresh()
+	_look_at_cloth()
 	var a := _start(from)
 	var b := nav.nearest(to, opt.get("dy", 1.2), int(opt.get("reach", 3)))
 	var beam := _beam_under(to) if b < 0 else []
@@ -75,6 +88,7 @@ func to_point(from: Vector3, to: Vector3, opt := {}) -> Dictionary:
 ## The quickest way to wear a colour, starting from what the coat holds now.
 func to_dye(from: Vector3, dye: int, coat: CoatState = null, opt := {}) -> Dictionary:
 	nav.refresh()
+	_look_at_cloth()
 	var a := _start(from)
 	if a < 0:
 		return {"ok": false, "why": "no floor at %s" % from}

@@ -29,7 +29,7 @@ const DOBBS := [
 ]
 const FRONT := {"id": "front", "guard": "captain", "boxes": [[Vector3(3.6, 1.6, 19.6), Vector3(6.4, 3.4, 6.0)]], "pass": [{"party": "walkers"}, {"blend": true}],
 	"warn": "Nobody stands on the Chancellor's step today!", "patience": 4.5}
-const PRINT := [{"dye": Dye.RED}, {"use": "patch_red"}, {"dye": Dye.PURPLE}, {"use": "patch_purple"}, {"dye": Dye.BLUE}, {"use": "patch_blue"}, {"dye": Dye.GREEN}, {"use": "patch_green"}, {"dye": Dye.YELLOW}, {"use": "patch_yellow"}, {"dye": Dye.ORANGE}, {"use": "patch_orange"}]
+const PRINT := [{"dye": Dye.RED}, {"use": "patch_red"}, {"dye": Dye.YELLOW}, {"use": "patch_yellow"}, {"dye": Dye.ORANGE}, {"use": "patch_orange"}, {"dye": Dye.BLUE}, {"use": "patch_blue"}, {"dye": Dye.GREEN}, {"use": "patch_green"}, {"dye": Dye.PURPLE}, {"use": "patch_purple"}]
 const CLIMB := [{"to": "painters_foot", "days": [0], "skip": "up_there"}, {"until": "dobbs_away", "limit": 40.0, "days": [0], "skip": "up_there"}, {"to": Vector3(-17.4, 9.6, 8.0), "days": [1], "skip": "up_there"}, {"until": "dobbs_away", "limit": 40.0, "days": [1], "skip": "up_there"}]
 const TIE := [{"use": "tie_west"}, {"until": "dobbs_away", "limit": 40.0, "days": [2]}, {"use": "tie_east"}]
 const SWAPS := {"yellow": Dye.BLUE, "red": Dye.GREEN, "blue": Dye.ORANGE, "green": Dye.YELLOW} ## what a quarter puts on once it has heard its letter
@@ -111,7 +111,7 @@ static func data() -> Dictionary:
 					["Ilo", "There's one coat that is let in everywhere. The judges wear it."]]},
 			{"id": "print", "type": "gather", "of": ["patch_red", "patch_orange", "patch_yellow", "patch_green", "patch_blue", "patch_purple"], "title": "The big cloth", "text": "Press a coat of each colour on Oda's cloth in the square, in any order.", "hint": "The big cloth",
 				"say": [["Oda", "One more thing, now they're coming. My big cloth: six squares, one of everything."], ["Ilo", "I've only got the one coat."], ["Oda", "You've got the only coat."]],
-				"nudges": [["Ilo", "Each square has a scrap pinned to it. That's what it wants to be."], ["Ilo", "Three hang on lines. The other three I make on the way back, while I still drip."], ["Ilo", "If I go home for each one I'll be here till supper. One coat could do two squares."]]},
+				"nudges": [["Ilo", "Each square has a scrap pinned to it. That's what it wants to be."], ["Ilo", "Three of them hang on lines about town. The other three nobody hangs out. I make them."], ["Ilo", "What I've pressed is still dripping. So it's as good as washing."]]},
 			{"id": "first", "type": "take", "main": true, "thing": "read_yellow", "or": "read_balcony", "title": "The first letter", "text": "Read the yellow letter under Mordant's balcony, or from it", "hint": "The step",
 				"say": [["Ilo", "Four letters in my bag, and every one of them is shaking. No, that's me."]],
 				"nudges": [["Ilo", "One step, one captain, one balcony. And more people walking in every minute."], ["Ilo", "In step with them I'm nobody. From the roof I'm quick. And judges use the stairs."], {"mix": Dye.PURPLE}]},
@@ -185,7 +185,7 @@ static func _friends() -> Array:
 ## quarter by its own step, and the curious in front of the dome.
 static func setup(r: MissionRunner) -> void:
 	var at := r.city.marker("big_cloth")
-	var cloth := BigCloth.make(at.origin, at.basis.get_euler().y)
+	var cloth := BigCloth.make(r.city, at.origin, at.basis.get_euler().y)
 	r.city.add_child(cloth)
 	r.flags_node["cloth"] = cloth
 	r.crowd.mass.keep_clear = STEPS.map(func(step: String) -> Array: return [r.place(step), 2.2]) \
@@ -245,7 +245,14 @@ static func entered(r: MissionRunner, id: String) -> void:
 		"rest":
 			r.crowd.raise_hunt(r.cast.person("captain"), r.player.coat.dye)
 			_heard(r, "yellow")
-			_shut(r, r.flags.get("shut", SHUT[Game.day_index]))
+			for side: String in SWAPS: # what was read before stays read, also after loading
+				if r.got.has("read_" + side):
+					r.crowd.mass.recolour(QUARTERS[side], SWAPS[side])
+			var shut: String = r.flags.get("shut", SHUT[Game.day_index])
+			if _unread(r) == [shut]:
+				_heard_all(r) # he gave up already
+			else:
+				_shut(r, shut)
 			r.speak([["Mordant", "Stop that coat! Any coat! That one!"]])
 		"rag":
 			_heard_all(r)
@@ -288,7 +295,11 @@ static func _hang(r: MissionRunner, half: int) -> void:
 	(r.flags_node["cloth"] as BigCloth).hang(Vector3(-14.4, 18.3, 17.7), Vector3(-1.6, 18.3, 17.7), half)
 
 
-## All four letters: the captain has no side left to shut.
+static func _unread(r: MissionRunner) -> Array:
+	return ["red", "blue", "green"].filter(func(q: String) -> bool: return not r.got.has("read_" + q))
+
+
+## The captain has given up: no side is shut.
 static func _heard_all(r: MissionRunner) -> void:
 	r.zones.clear()
 	_captain_turns(r, [["mordant_end", 60.0]])
@@ -333,6 +344,8 @@ static func _say_whats_left(r: MissionRunner) -> void:
 static func used(r: MissionRunner, id: String) -> void:
 	if id.begins_with("patch_"):
 		(r.flags_node["cloth"] as BigCloth).colour(PATCHES[id.trim_prefix("patch_")])
+		if PATCHES.keys().all(func(w: String) -> bool: return not r.got.has("patch_" + w) or id == "patch_" + w):
+			r.speak([["Oda", "Lovely. Mind it now, it'll drip till supper."]])
 	elif id.begins_with("tie_"):
 		_hang(r, int(id == "tie_east"))
 		if r.got.has("tie_west") or r.got.has("tie_east"): # both ends: the whole square changes its mind
@@ -344,10 +357,9 @@ static func used(r: MissionRunner, id: String) -> void:
 		return
 	var side := id.trim_prefix("read_")
 	_heard(r, side)
-	var left := ["red", "blue", "green"].filter(func(q: String) -> bool: return q != side and not r.got.has("read_" + q))
-	if left.size() == 1 and left[0] == r.flags.get("shut", ""):
-		r.zones.clear()
-		_captain_turns(r, [["mordant_end", 60.0]])
+	var left := _unread(r).filter(func(q: String) -> bool: return q != side)
+	if left == [r.flags.get("shut", "")]:
+		_heard_all(r)
 		r.speak([["Captain Stitch", "Oh, go on, then. My mum's from the harbour, you know."]])
 	elif side == r.flags.get("shut", "") and not left.is_empty():
 		_shut(r, left[0])
