@@ -87,7 +87,7 @@ def oda():
     hm = H.join([hm, H.bun(f, back, 0.037)])
     o.fold(1.5)
     return f, o, dict(scarf=True, hair_color=(0.62, 0.60, 0.57), iris=[0.06, 0.08, 0.085], hair_mesh=hm, budget=STORY, size=2048,
-                      skin=_skin((0.50, 0.305, 0.215), 1.0, age=1.0, brow=(0.45, 0.43, 0.40), brow_full=0.6))
+                      skin=_skin((0.50, 0.305, 0.215), 1.0, life=1.0, age=1.0, brow=(0.45, 0.43, 0.40), brow_full=0.6))
 
 
 def mordant():
@@ -135,7 +135,7 @@ def mordant():
     hm = H.shells(f, line, lambda a, e: 0.006 + 0.007 * smoothstep(-0.4, 0.7, e), (0, 0.25, 1.0), 3, 0.0015, 11)
     o.fold(1.5)
     return f, o, dict(hair_color=(0.21, 0.205, 0.20), iris=[0.075, 0.10, 0.12], hair_mesh=hm, budget=STORY, size=2048,
-                      skin=_skin((0.52, 0.335, 0.255), 0.7, age=0.55, beard=0.35, beard_color=(0.20, 0.19, 0.19), brow=(0.10, 0.095, 0.09), brow_full=1.3))
+                      skin=_skin((0.52, 0.335, 0.255), 0.7, life=1.0, age=0.55, beard=0.35, beard_color=(0.20, 0.19, 0.19), brow=(0.10, 0.095, 0.09), brow_full=1.3))
 
 
 def warden():
@@ -197,7 +197,7 @@ def judge():
     del ang
     o.fold(1.5)
     return f, o, dict(hair_color=(0.27, 0.26, 0.25), iris=[0.035, 0.017, 0.008], hair_mesh=hm, budget=STORY, size=2048, dye=6,
-                      skin=_skin((0.255, 0.135, 0.085), 0.8, age=0.65, brow=(0.08, 0.075, 0.07), brow_full=0.8))
+                      skin=_skin((0.255, 0.135, 0.085), 0.8, life=1.0, age=0.65, brow=(0.08, 0.075, 0.07), brow_full=0.8))
 
 
 STRAW, FELT, KNIT = (0.52, 0.38, 0.17), (0.075, 0.062, 0.052), (0.10, 0.095, 0.11)
