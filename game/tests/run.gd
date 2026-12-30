@@ -4,7 +4,19 @@ extends SceneTree
 ## Finds tests/unit and tests/sim `test_*.gd`; each is a Node with test_* methods.
 ## A method may be async. Failures are recorded through check()/eq() on TestCase.
 
+## Counts GDScript errors: a test that stops half way must not pass.
+class ScriptErrors extends Logger:
+	var seen: Array[String] = []
+
+	func _log_error(_f: String, file: String, line: int, code: String, why: String, _n: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type == Logger.ERROR_TYPE_SCRIPT:
+			seen.append("script error: %s (%s:%d)" % [why if why != "" else code, file, line])
+
+var _errors := ScriptErrors.new()
+
+
 func _initialize() -> void:
+	OS.add_logger(_errors)
 	_main.call_deferred()
 
 
@@ -48,7 +60,9 @@ func _main() -> void:
 			var t: TestCase = script.new()
 			root.add_child(t)
 			var t0 := Time.get_ticks_msec()
+			_errors.seen.clear()
 			await t.call(n)
+			t.failures.append_array(_errors.seen.duplicate())
 			var ms := Time.get_ticks_msec() - t0
 			if t.failures.is_empty() and t.checks > 0:
 				passed += 1
