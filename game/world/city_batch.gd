@@ -6,6 +6,8 @@ const SHADE_CHUNK := 48.0
 const CONTACT := 0.32 ## metres a contact shadow fades over
 const SHADE_TRIS := 900 ## heavier pieces keep their own shadow, with its levels of detail
 
+const PANES := [16, 22] ## layers of a window: glass outside, its glow inside
+
 var chunk := 24.0
 
 class Rows:
@@ -116,6 +118,15 @@ func build(parent: Node3D) -> void:
 		if shade and mesh.get_surface_count() * mesh.surface_get_array_index_len(0) <= SHADE_TRIS * 3:
 			shade = false
 			_shade(shades, Vector2i((Vector2(c) * chunk / SHADE_CHUNK).floor()), mesh, buf)
+		if n == &"drum":
+			shade = false
+			var hollow := MeshInstance3D.new()
+			hollow.name = "shade_drum"
+			hollow.mesh = _unglazed(mesh)
+			hollow.transform = mm.get_instance_transform(0)
+			hollow.material_override = _shade_mat(false)
+			hollow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			parent.add_child(hollow)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shade else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		parent.add_child(mi)
@@ -162,6 +173,25 @@ static func _bare(mesh: Mesh) -> ArrayMesh:
 			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		_bares[mesh] = m
 	return _bares[mesh]
+
+
+## What casts for the drum: all of it but the panes, so the sun falls through its windows.
+static func _unglazed(mesh: Mesh) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	for k in mesh.get_surface_count():
+		var from := mesh.surface_get_arrays(k)
+		var layer: PackedVector2Array = from[Mesh.ARRAY_TEX_UV2]
+		var index: PackedInt32Array = from[Mesh.ARRAY_INDEX]
+		var keep := PackedInt32Array()
+		for i in range(0, index.size(), 3):
+			if roundi(layer[index[i]].x) not in PANES:
+				keep.append_array(index.slice(i, i + 3))
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = from[Mesh.ARRAY_VERTEX]
+		a[Mesh.ARRAY_INDEX] = keep
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
 
 
 static func _shade_mat(leaves: bool) -> StandardMaterial3D:
