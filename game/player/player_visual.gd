@@ -5,7 +5,7 @@ extends Node3D
 
 const SCRIPT := "res://player/character_visual.gd"
 const MODEL := "res://assets/characters/ilo.glb"
-const SOAK_TIME := 0.9
+const SOAK_TIME := 1.8 ## the front races up the tails, then creeps to the collar
 const SAG := 0.09
 const BLEND := {&"jump_start": 0.06, &"vault": 0.06, &"roll": 0.05, &"land": 0.05, &"wallrun_up": 0.06,
 	&"mantle": 0.08, &"slide": 0.1, &"swing": 0.12, &"awning_bounce": 0.05, &"cut": 0.08}
@@ -121,7 +121,7 @@ func _rate(i: Dictionary) -> float:
 
 func _paint() -> void:
 	if _real:
-		body.call(&"set_dye", _from, _to, _soak)
+		body.call(&"set_dye", _from, _to, 1.0 - pow(1.0 - _soak, 1.7))
 		body.call(&"set_wet", _p.coat.wet_fraction())
 	else:
 		(body as StandIn).set_color(Dye.color(_from).lerp(Dye.color(_to), _soak), _p.coat.wet_fraction())

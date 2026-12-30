@@ -191,3 +191,44 @@ func test_small_enough_for_git() -> void:
 		if not f.ends_with(".import"):
 			total += FileAccess.get_file_as_bytes("res://assets/characters/" + f).size()
 	check(total > 0 and total < 60_000_000, "%d bytes" % total)
+
+
+func test_falling_cloth_knows_its_side() -> void:
+	# drape.gdshaderinc reads the bearing round the hips from COLOR.a.
+	for who in CAST:
+		var v := _made(who)
+		var hips := v.skeleton.get_bone_global_rest(v.skeleton.find_bone("Hips")).origin
+		for m in v._meshes:
+			if m.name == &"LOD2":
+				continue
+			var fall := 0
+			for i in m.mesh.get_surface_count():
+				var a := m.mesh.surface_get_arrays(i)
+				var pts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				var cols: PackedColorArray = a[Mesh.ARRAY_COLOR]
+				for k in pts.size():
+					if cols[k].a > 0.95:
+						continue
+					fall += 1
+					var turn := (cols[k].a / 0.9 - 0.5) * TAU
+					var off := pts[k] - hips
+					if absf(angle_difference(turn, atan2(off.x, -off.z))) > 0.03:
+						check(false, "%s %s cloth point %d faces the wrong way" % [who, m.name, k])
+						break
+			if v.info.chains:
+				check(fall > 100, "%s %s has %d points of falling cloth" % [who, m.name, fall])
+		v.free()
+
+
+func test_legs_reach_the_cloth_shader() -> void:
+	for cheap: bool in [false, true]:
+		var v := _made("ilo", cheap)
+		v.play(&"sprint", 0.0)
+		for i in 4:
+			await get_tree().process_frame
+		var m := v._meshes[0]
+		var hip: Variant = m.get_instance_shader_parameter(&"leg_hip_l")
+		var knee: Variant = m.get_instance_shader_parameter(&"leg_knee_l")
+		check(hip is Vector3 and knee is Vector3, "the shader is told where the legs are")
+		if hip is Vector3 and knee is Vector3:
+			near((hip as Vector3).distance_to(knee), 0.42, 0.08, "a thigh long")

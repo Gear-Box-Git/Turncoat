@@ -150,6 +150,7 @@ def build(name):
             m.uv[:] = d
             m.c[:, 2] = 0
     lods.append(("LOD2", join(far)))
+    lods = [(n, bearings(fig, m)) for n, m in lods]
     stats = glb.write(f"{base}.glb", name, lods, MATS, rig.NAMES, rig.PARENT, fig.J)
     info = {"height": fig.height, "hips": round(float(fig.J[0][1]), 4), "eye": [round(float(x), 4) for x in fig.eye],
             "hair": [round(float(x), 4) for x in look["hair_color"]], "iris": look.get("iris", [0.10, 0.05, 0.02]),
@@ -159,7 +160,24 @@ def build(name):
 
 
 def _cloth(m, tris):
-    return decimate(m, tris)
+    """Falling cloth bends most, so it keeps a fixed share of the triangles."""
+    fall = m.c[m.t, 3].max(1) < 0.5
+    if not fall.any() or tris < 1000:
+        return decimate(m, tris)
+    n = int(tris * 0.30)
+    return join([decimate(m.keep(~fall), tris - n), decimate(m.keep(fall), n)])
+
+
+def bearings(fig, m):
+    """What drape.gdshaderinc needs of falling cloth: alpha is its bearing round
+    the hips (0.45 front, 0..0.9 a full turn; 1 elsewhere), blue how free it is."""
+    k = (m.c[:, 3] < 0.5)
+    hip = fig.j("Hips")
+    a = np.arctan2(m.v[k, 0], -(m.v[k, 2] - hip[2]))
+    m.c[~k, 3] = 1
+    m.c[k, 3] = (a / (2 * np.pi) + 0.5) * 0.9
+    m.c[k, 2] = T.smoothstep(fig.waist_y + 0.005, fig.waist_y - 0.05, m.v[k, 1])
+    return m
 
 
 def write_info(name, info):
