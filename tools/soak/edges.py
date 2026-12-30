@@ -23,7 +23,7 @@ GAME = Path(__file__).resolve().parents[2] / "game"
 GODOT = str(Path(sys.argv[1]).expanduser()) if len(sys.argv) > 1 else sys.exit(__doc__)
 TMP = Path(tempfile.mkdtemp(prefix="turncoat_edges_"))
 ## where, up to which frame, how many tries
-QUITS = [("title", 90, 14), ("hub", 25, 6), ("play", 40, 14), ("yard", 30, 5), ("results", 30, 5), ("pause", 5, 3)]
+QUITS = [("title", 90, 14), ("hub", 25, 6), ("play", 40, 14), ("yard", 30, 5), ("results", 30, 5), ("pause", 5, 3), ("busy", 3, 4)]
 bad = []
 
 

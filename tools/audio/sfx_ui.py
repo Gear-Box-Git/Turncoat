@@ -117,8 +117,8 @@ def danger(r):
 def heart_drip(r):
     """Dye running low: a drop falls and the pulse answers. Lub-dub made from water."""
     y = _mk(.9)
-    put(y, drop(r, 820, 1.5), 0, .9)
-    put(y, bubble(r, 190, .12, -.35), .02, .8)
+    put(y, drop(r, 820, 1.5), 0, 2.2)
+    put(y, bubble(r, 190, .12, -.35), .02, 1.6)
     put(y, thump(r, 62, .16, .05), .03, 1.1)
     put(y, thump(r, 54, .18, .03), .25, .8)
     return y
@@ -166,7 +166,7 @@ def record(r):
 
 
 _LEVEL = dict(move=-27, confirm=-21, back=-23, error=-22, toggle=-26, slider=-29, pause=-22, page=-25, stamp=-15, mark_on=-22,
-              mark_off=-24, zoom_in=-29, zoom_out=-30, callout=-23, danger=-20, heart_drip=-20, drying=-24, dried=-22, expired=-19,
+              mark_off=-24, zoom_in=-29, zoom_out=-30, callout=-23, danger=-14, heart_drip=-15, drying=-24, dried=-22, expired=-19,
               dye_tick=-27, record=-19)
 SOUNDS = {}
 for _n, _l in _LEVEL.items():

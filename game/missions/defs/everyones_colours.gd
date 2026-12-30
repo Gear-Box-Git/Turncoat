@@ -67,7 +67,7 @@ static func data() -> Dictionary:
 		"routes": [
 			{"id": "crowd", "name": "Through the crowd", "plain": true, "hint": "People are walking to the step already. Walk with them", "gate": [{"party": "walkers"}, {"used": "read_yellow"}],
 				"bot": {"first": [{"to": Vector3(22.4, 6.4, 38.0), "by": "roof", "skip": "party:walkers"}, {"until": "party:walkers", "limit": 120.0}, {"to": Vector3(26.0, 0, 38.2)}, {"follow": "walkers", "limit": 90.0}, {"use": "*", "pace": "walk"}]}},
-			{"id": "roofs", "name": "Over the roofs", "plain": true, "hint": "From the south roof it's one drop and a short run", "gate": [{"at": Vector3(-8.0, 9.6, 35.0), "r": 6.0, "dy": 2.0}, {"used": "read_yellow"}],
+			{"id": "roofs", "name": "Over the roofs", "plain": true, "hint": "From the south roof it's one drop and a short run", "gate": [{"at": Vector3(-8.0, 9.6, 35.0), "r": 6.0, "dy": 2.0, "weight": 30.0}, {"used": "read_yellow"}],
 				"bot": {"first": [{"to": Vector3(-6.0, 9.6, 35.0), "by": "roof"}, {"until": "captain_away", "limit": 60.0}, {"use": "read_yellow"}]}},
 			{"id": "stair", "name": "By the dome stair", "plain": false, "hint": "In purple, up the stair and out onto the balcony", "gate": [{"used": "read_balcony"}],
 				"bot": {"first": [{"dye": Dye.PURPLE, "left": 60.0}, {"use": "read_balcony"}]}},

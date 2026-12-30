@@ -81,4 +81,4 @@ func narrate(speaker: String, text: String) -> void:
 
 
 static func _db(kind: String) -> float:
-	return {"talk": 0.0, "whisper": 5.0, "shout": 1.0}.get(kind, 0.0)
+	return {"talk": 0.0, "whisper": 5.0, "shout": -7.0}.get(kind, 0.0)

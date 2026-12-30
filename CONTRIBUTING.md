@@ -35,7 +35,7 @@ python3 tools/soak/soak.py ~/godot/godot --hours 2
 python3 tools/soak/edges.py ~/godot/godot
 ```
 
-`soak.py` plays random jobs, days and modes for two hours of game time in one process, about 40 minutes on the clock, and fails on a crash, a script error or steady growth. `edges.py` quits at every stage of loading, kills the game while it saves, runs two copies at once, pulls the window about and strains the sound mixer. Run the soak alone: other work on the computer shows up in its frame times.
+`soak.py` plays random jobs, days and modes for two hours of game time in one process, about 40 minutes on the clock, and fails on a crash, a script error or steady growth. `edges.py` quits at every stage of loading, kills the game while it saves, runs two copies at once, pulls the window about and strains the sound mixer. With `--picture --minutes 20` the soak draws the city as well, which needs a display or `xvfb-run`. Run the soak alone: other work on the computer shows up in its frame times.
 
 ## Art, sound and text
 
@@ -55,9 +55,9 @@ GODOT_BIN=~/godot/godot python3 tools/release/build.py
 python3 tools/release/smoke.py dist
 ```
 
-`build.py` makes all three downloads in `dist/`. `smoke.py` unpacks the one for your computer into an empty folder with an empty home, goes through the first-run pages by keyboard, starts it again, checks that settings and the save last, opens every packed file and lets a bot play the first job to its end. Add `--picture` to check drawing too.
+`build.py` makes all three downloads in `dist/`. `smoke.py` unpacks the one for your computer into an empty folder with an empty home, goes through the first-run pages by keyboard, starts it again, checks that settings and the save last, opens every packed file and lets a bot play the first job to its end. Add `--picture` to check drawing, and `--window` to check closing the game while the title is still building its city; both need a display.
 
-CI does the same on Windows, Linux and both kinds of Mac for every push to `main` and every pull request that touches release files. Pull requests that touch `game/audio`, `game/autoload` or `game/ui` get the Linux part. The builds are kept for a week on the [Release workflow](https://github.com/gear-box-git/turncoat/actions/workflows/release.yml) page.
+CI does the same on Windows, Linux and both kinds of Mac for every push to `main` and every pull request that touches release files. Pull requests that touch `game/audio`, `game/autoload` or `game/ui` get the Linux part. Closing the game while the title builds its city is tried in a real window on Windows and Linux only. The virtual graphics cards in GitHub's Macs, Intel and Apple silicon alike, cannot draw the game, so drawing and closing it there have to be tried by hand on a real Mac. The builds are kept for a week on the [Release workflow](https://github.com/gear-box-git/turncoat/actions/workflows/release.yml) page.
 
 ## Release
 
