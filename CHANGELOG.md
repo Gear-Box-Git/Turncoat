@@ -14,7 +14,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Ten jobs, each with three washing days and several ways in.
 - The laundry hub, menus, HUD, settings and three save slots with backups.
 - Original score, sound and voices.
-- A clean run over the roofs plucks a rising tune in the music's key, and a stumble stops it.
+- A clean run over the roofs plucks a rising tune in the music's key, and a stumble stops it. The notes soften the longer you run, and a setting turns them off.
 - Sellers call, brooms sweep, washing is shaken out, bees hum, a galley cooks, and a warden's helmet clanks and rolls. The full square hushes for each letter and answers louder every time.
 - Music and street noise make room for lines, whispers and warnings that matter.
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
