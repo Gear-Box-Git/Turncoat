@@ -156,8 +156,19 @@ func _again() -> void:
 	_want(not _save().recovered_from_backup and not _save().lost, "the save was damaged")
 
 
+## The title builds its city on a thread and waits for it when it goes. Nothing
+## here may load meanwhile: headless Godot breaks when two threads make
+## textures, meshes or materials at once.
+func _leave_title() -> void:
+	if get_tree().current_scene != null:
+		get_tree().current_scene.queue_free()
+	await _frames(3)
+
+
 ## Everything in the pack opens.
 func _files() -> void:
+	await _title()
+	await _leave_title()
 	var todo: Array[String] = ["res://"]
 	var n := 0
 	while not todo.is_empty():
@@ -176,11 +187,10 @@ func _files() -> void:
 
 
 func _play(more := {}) -> Node:
+	await _leave_title()
 	var def: Dictionary = load("res://missions/mission_def.gd").all()[0]
 	var p: Node = load("res://missions/play.gd").new()
 	p.cfg = {"job": def.id, "day": 0, "quiet": true, "bot": true, "route": def.routes[0].id}.merged(more)
-	if get_tree().current_scene != null:
-		get_tree().current_scene.queue_free()
 	get_tree().root.add_child(p)
 	while not p.ready_to_play:
 		await get_tree().process_frame
