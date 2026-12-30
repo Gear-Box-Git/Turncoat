@@ -55,7 +55,7 @@ About three quarters of the free townsfolk are kept within 45 m of the player, a
 
 ## Clothes
 
-`NpcLook.cloth(dye, who)` fades or deepens the dye from person to person. `FADED` and `DEEP` hold how far each dye may go before some eye, with or without the colour filters, takes it for another; `test_crowd_cloth` checks it. `CharacterVisual.vary` gives a third of them the dye's sign woven all over.
+`NpcLook.cloth(dye, who)` fades or deepens the dye from person to person. `FADED` and `DEEP` hold how far each dye may go before some eye, with or without the colour filters, takes it for another; `test_crowd_cloth` checks it. `CharacterVisual.vary` gives a third of them the dye's sign woven all over. `NpcLook.HABITS` says how many in each quarter wear shawls, which cut of coat, shirt sleeves or a dyed apron: white aprons in the market, shawls in the courts, sleeves up in the gardens. Shirt sleeves never go with a shawl or a white apron, or too little dye would show.
 
 ## A full square
 

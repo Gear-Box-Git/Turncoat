@@ -4,6 +4,7 @@ extends RefCounted
 ## into one surface. Vertex layout is described in shaders/city.gdshader.
 
 const CHUNK := 48.0
+const PLAIN_SHADE := 42.0 ## metres to a chunk's middle, from where its shadow leaves out mouldings and window openings
 enum { PLASTER, BRICK, STONE, COBBLE, CLAY, SLATE, PLANK, PAINT, LINEN, ROPE, BRASS, IRON, SOIL, SCREED, FLAGS, WICKER,
 	GLASS, LIQUID, PANE, FRIEZE, TILEFAR, PLAIN, LAMP }
 
@@ -14,12 +15,14 @@ class Part:
 	var uv2 := PackedVector2Array()
 	var c := PackedColorArray()
 	var i := PackedInt32Array()
+	var cast := PackedVector3Array() ## triangles of the simpler shadow
 
 var parts := {} ## Vector3i(x, z, shadow) -> Part
 var part: Part
 var tint := Color.WHITE
 var layer := 0
 var seed_v := 0.0
+var fine := false ## what is drawn next is too small to be missed in a shadow from far off
 
 
 ## Everything drawn next goes to the chunk holding p.
@@ -48,6 +51,13 @@ func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, ua: Vector2, ub: Vecto
 	part.c.append_array(PackedColorArray([tint, tint, tint, tint]))
 	# Godot front faces wind clockwise
 	part.i.append_array(PackedInt32Array([k, k + 2, k + 1, k, k + 3, k + 2]))
+	if not fine:
+		cast(a, b, c, d)
+
+
+## Throws a shadow from far off and is never seen.
+func cast(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	part.cast.append_array(PackedVector3Array([a, c, b, a, d, c]))
 
 
 func tri(a: Vector3, b: Vector3, c: Vector3, ua: Vector2, ub: Vector2, uc: Vector2) -> void:
@@ -60,6 +70,8 @@ func tri(a: Vector3, b: Vector3, c: Vector3, ua: Vector2, ub: Vector2, uc: Vecto
 	part.uv2.append_array(PackedVector2Array([l, l, l]))
 	part.c.append_array(PackedColorArray([tint, tint, tint]))
 	part.i.append_array(PackedInt32Array([k, k + 2, k + 1]))
+	if not fine:
+		part.cast.append_array(PackedVector3Array([a, c, b]))
 
 
 ## Quad with u along a-b and v along a-d.
@@ -132,5 +144,25 @@ func build(parent: Node3D) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "shell_%d_%d_%d" % [k.x, k.y, k.z]
 		mi.mesh = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if k.z else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
+		if k.z == 0:
+			continue
+		_shade(mi, m, mi.get_aabb()).visibility_range_end = PLAIN_SHADE
+		var b := []
+		b.resize(Mesh.ARRAY_MAX)
+		b[Mesh.ARRAY_VERTEX] = p.cast
+		var plain := ArrayMesh.new()
+		plain.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+		plain.surface_set_material(0, CityBatch._shade_mat(false))
+		_shade(mi, plain, mi.get_aabb()).visibility_range_begin = PLAIN_SHADE
+
+
+## Both shadows get the same bounds, so they swap at the same moment.
+static func _shade(of: MeshInstance3D, m: Mesh, box: AABB) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.custom_aabb = box
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	of.add_child(mi)
+	return mi

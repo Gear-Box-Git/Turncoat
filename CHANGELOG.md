@@ -13,11 +13,16 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Townspeople wear long and short coats, coat-dresses over plain skirts, and waistcoats with shirt sleeves.
 - Thrown water is clear and breaks into drops. Letting go of a line or rolling out of a drop at the right moment shows in how Ilo moves.
 - Sounds for the new jobs: lamps put out, a flag run up, a crane that rattles before it moves off, letters fluttering over the roofs, rain heard from a dry doorway and a crowd that shuffles aside.
+- Ivy hangs from some eaves, and weeds have taken root where roof tiles broke.
 
 ### Changed
 - The first two jobs have fewer wardens on their first day.
 - The practice yard says which key to press and points to the nearest place to try each move.
 - The first time you are caught, turn a new colour or could use the flask, one line says what to do. Signs never double up, and never point to cloth that would give you away.
+- Windows in narrow, shaded streets are dark by day instead of pale grey. Lit rooms still glow at night.
+
+### Fixed
+- Stone no longer shows through the lowest row of tiles on pitched roofs.
 
 ## [0.2.0-alpha.1] - 2026-12-30
 
@@ -60,7 +65,7 @@ The game is not signed with a paid certificate, so Windows and macOS warn you th
 - A benchmark, `Turncoat --measure`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
 - Low and Medium quality ask much less of the graphics card and look nearly the same, with patches of shade under people and shadowed streets below the roofs.
 - The bottle with the letter in "High Wind" can be seen.
-- Streets lie in real shade between bright roofs: darker the narrower they are, with a little warmth on the walls that face the sunny side. Paving is dark grey stone, the haze keeps its distance, and the sky is paler.
+- Streets lie in real shade between bright roofs: darker the narrower they are, with a little warmth on the walls that face the sunny side. Soot gathers under ledges and eaves. Paving is dark grey stone, the haze keeps its distance, and the sky is paler.
 - The Purple Room looks out on sky and far roofs, and the white cloths on climbs show at night.
 - Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.
 - Dye patterns that read in sun, shade and rain with any kind of colour blindness; "Bold patterns" makes them stronger on cloth and roofs.

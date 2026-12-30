@@ -5,9 +5,11 @@ extends RefCounted
 
 const FILE := "user://benchmark.txt"
 
+static var first_s := 0.0 ## how long the start page showed shaders; Boot fills it in
 static var _latest := {}
 
 var load_s := 0.0
+var steps := {} ## what the loading went on: name -> seconds
 var stutters := 0 ## pipelines a frame had to wait for
 var made := 0 ## all pipelines made during the run
 var _names: Array[String] = []
@@ -16,7 +18,7 @@ var _gpu := PackedFloat32Array()
 var _cpu := PackedFloat32Array()
 
 
-## Empty before the first run. Keys: fps_avg, fps_low, worst_ms, gpu_ms, load_s, stutters, made,
+## Empty before the first run. Keys: fps_avg, fps_low, worst_ms, gpu_ms, load_s, first_s, steps, stutters, made,
 ## gpu, driver, cpu, system, width, height, quality, scale, parts [{name, fps_avg, fps_low, worst_ms}],
 ## suggest_quality, suggest_scale, suggest_text, version, saved_to (a bare file name).
 static func latest() -> Dictionary:
@@ -68,7 +70,7 @@ func finish(vp: Viewport) -> void:
 	var driver := OS.get_video_adapter_driver_info()
 	var size := (vp as Window).size if vp is Window else Vector2i(vp.get_visible_rect().size)
 	var d := sum(all)
-	d.merge({"parts": parts, "gpu_ms": busy(_gpu), "load_s": load_s, "stutters": stutters, "made": made,
+	d.merge({"parts": parts, "gpu_ms": busy(_gpu), "load_s": load_s, "first_s": first_s, "steps": steps, "stutters": stutters, "made": made,
 		"gpu": RenderingServer.get_video_adapter_name(), "driver": " ".join(driver) if not driver.is_empty() else RenderingServer.get_video_adapter_api_version(),
 		"cpu": OS.get_processor_name(), "system": OS.get_name(), "width": size.x, "height": size.y,
 		"quality": int(Settings.get_v("quality")), "scale": float(Settings.get_v("render_scale")),
@@ -101,12 +103,21 @@ func text() -> String:
 	var out := PackedStringArray(["Turncoat %s benchmark" % d.version, "",
 		"Graphics   %s" % d.gpu, "Driver     %s" % d.driver, "Processor  %s" % d.cpu, "System     %s" % d.system,
 		"Picture    %d x %d, sharpness %d%%, quality %s" % [d.width, d.height, roundi(d.scale * 100.0), Quality.NAMES[d.quality]],
-		"Loading    %.1f s" % d.load_s, "", "%-20s %8s %8s %10s" % ["", "average", "1% low", "worst"]])
+		"Start      %.1f s to prepare shaders; long only on the first start" % d.first_s,
+		"Loading    %.1f s%s" % [d.load_s, _split(d.steps)], "", "%-20s %8s %8s %10s" % ["", "average", "1% low", "worst"]])
 	for p: Dictionary in d.parts + [d.merged({"name": "All"})]:
 		out.append("%-20s %8.1f %8.1f %7.1f ms" % [p.name, p.fps_avg, p.fps_low, p.worst_ms])
 	out.append_array(["", "Graphics card busy for %.1f ms in a heavy frame" % d.gpu_ms if d.gpu_ms > 0.0 else "The driver does not say how long the graphics card was busy",
 		"Shaders made on the way: %d; a frame waited for %d of them" % [d.made, d.stutters], "", d.suggest_text, ""])
 	return "\n".join(out)
+
+
+## ": city 2.1, people 0.4"
+static func _split(s: Dictionary) -> String:
+	var out := PackedStringArray()
+	for k: String in s:
+		out.append("%s %.1f" % [k, s[k]])
+	return "" if out.is_empty() else ": " + ", ".join(out)
 
 
 func _save(t: String) -> bool:

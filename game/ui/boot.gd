@@ -39,6 +39,7 @@ func build() -> void:
 		bar.turning(Dye.RED, Dye.PURPLE, f * 0.7)
 		if Time.get_ticks_msec() - began > PATIENCE:
 			note.modulate.a = 1.0)
+	BenchReport.first_s = (Time.get_ticks_msec() - began) / 1000.0
 	if not is_inside_tree():
 		return
 	if DisplayServer.get_name() != "headless":

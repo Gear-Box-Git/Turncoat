@@ -63,12 +63,17 @@ vec4 sill_at(vec2 p, float seed) {
 	return vec4(0.0);
 }
 
-void window_surf(inout Surf o, vec2 q, vec3 eye, vec3 n, float seed, vec3 at, float away) {
+// Returns how much the pane mirrors on its own: little, for what it mirrors is drawn here, and the
+// engine would show open sky even deep in a lane.
+float window_surf(inout Surf o, vec2 q, vec3 eye, vec3 n, float seed, vec3 at, float away) {
 	vec3 right = normalize(vec3(n.z, 0.0, -n.x));
 	vec3 d = vec3(dot(eye, right), eye.y, max(-dot(eye, n), 0.08));
 	vec3 p = vec3((q.x - 0.5) * PANE_SIZE.x, q.y * PANE_SIZE.y, 0.0);
 	vec2 slope = d.xy / d.z;
 	float day = (1.0 - night) * (1.0 - night) * (1.0 - 0.35 * rain);
+	// a room gets its daylight from the street, and the glass has only the street to mirror
+	float shut = smoothstep(0.10, 0.6, shut_in(at, n));
+	day *= mix(0.85, 0.16, shut);
 	// at night a third of the rooms are lit, by lamps of different strength and warmth
 	float who = fract(seed * 31.7);
 	float lit = step(0.64, who) * night * (0.35 + 1.1 * fract(seed * 53.1));
@@ -146,4 +151,5 @@ void window_surf(inout Surf o, vec2 q, vec3 eye, vec3 n, float seed, vec3 at, fl
 	o.emit = mix(seen, back, mirror);
 	o.col = veil.rgb * veil.a * 0.22;
 	o.rough = 0.06 + 0.12 * (wave + 0.5);
+	return mix(0.22, 0.04, shut);
 }

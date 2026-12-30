@@ -170,6 +170,8 @@ func draw(dt: float) -> void:
 			_take_in(l)
 			if l.row_in_people < 0:
 				continue
+		if not l.fitted:
+			_fit(l, l.bake)
 		if not l.dressed:
 			_dress(l)
 		l.advance(dt)
@@ -210,15 +212,21 @@ func _take_in(l: NpcLook) -> void:
 	var bake: PoseBake = (_batches[l.model] as Batch).bake
 	l.row_in_people = _free[-1]
 	_free.remove_at(_free.size() - 1)
-	var p := bake.person(l.number)
+	_fit(l, bake)
+	l.dressed = false
+	l.use(bake)
+
+
+func _fit(l: NpcLook, bake: PoseBake) -> void:
+	l.fitted = true
+	var p := bake.person(l.number, l.wear())
 	_sizes[l.row_in_people] = p.scale
 	var k := 0
 	for n: StringName in [&"look_skin", &"look_hair", &"look_cloth"]:
 		var v: Vector4 = p[n] if p[n] is Vector4 else Vector4(1, 1, 1, 255.0 if k == 0 else 0.0)
 		_people.set_pixel(k, l.row_in_people, Color(v.x, v.y, v.z, v.w))
 		k += 1
-	l.dressed = false
-	l.use(bake)
+	_dirty = true
 
 
 func _dress(l: NpcLook) -> void:
