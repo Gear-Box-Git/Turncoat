@@ -14,10 +14,11 @@ class Person:
 	var id := 0
 	var pos := Vector3.ZERO
 	var knows := -1
-	var age := 0.0 ## time since heard
+	var age := 0.0 ## how old the news is, not how long this person has had it
 	var pending := -1
 	var pending_left := 0.0
 	var pending_from := 0
+	var pending_age := 0.0
 
 var people: Dictionary = {}
 
@@ -42,14 +43,16 @@ func knows(id: int) -> int:
 	return people[id].knows if people.has(id) else -1
 
 
-func tell(id: int, dye: int, from_id := 0) -> void:
+## `news_age` travels with the story, so a rumour nobody refreshes dies out
+## instead of going round for ever.
+func tell(id: int, dye: int, from_id := 0, news_age := 0.0) -> void:
 	if not people.has(id):
 		return
 	var p: Person = people[id]
 	p.pending = -1
 	var fresh := p.knows != dye
 	p.knows = dye
-	p.age = 0.0
+	p.age = news_age
 	if fresh:
 		heard.emit(id, from_id, dye)
 
@@ -78,6 +81,7 @@ func count_knowing(dye: int) -> int:
 func tick(dt: float) -> void:
 	var due: Array[Person] = []
 	var speakers: Array[Person] = []
+	var only := -1 ## the one description going round, or -2 when there are several
 	for id: int in people:
 		var p: Person = people[id]
 		if p.knows >= 0:
@@ -86,12 +90,16 @@ func tick(dt: float) -> void:
 				p.knows = -1
 			else:
 				speakers.append(p)
+				only = p.knows if only == -1 or only == p.knows else -2
 	for id: int in people:
 		var p: Person = people[id]
 		if p.pending >= 0:
+			p.pending_age += dt
 			p.pending_left -= dt
 			if p.pending_left <= 0.0:
 				due.append(p)
+			continue
+		if p.knows >= 0 and p.knows == only:
 			continue
 		for s in speakers:
 			## only news younger than what this person has
@@ -99,9 +107,11 @@ func tick(dt: float) -> void:
 					and s.pos.distance_squared_to(p.pos) <= HEAR_RADIUS * HEAR_RADIUS:
 				p.pending = s.knows
 				p.pending_from = s.id
+				p.pending_age = s.age
 				p.pending_left = PASS_DELAY
 				break
 	for p in due:
 		var d := p.pending
 		p.pending = -1
-		tell(p.id, d, p.pending_from)
+		if p.knows < 0 or p.pending_age < p.age:
+			tell(p.id, d, p.pending_from, p.pending_age)
