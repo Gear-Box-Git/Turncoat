@@ -39,10 +39,10 @@ func _ready() -> void:
 	RenderingServer.render_loop_enabled = false # drawn only for the picture; needs --fixed-fps
 	Settings.values.quality = int(OS.get_environment("QUALITY")) if OS.has_environment("QUALITY") else 3
 	Settings.call(&"_apply_display")
+	get_window().disable_3d = true
 	if a[0] == "laundry":
 		await _laundry()
 	else:
-		get_window().disable_3d = true
 		spec = SHOTS[a[0]]
 		await _city()
 	await _take(a[1])
