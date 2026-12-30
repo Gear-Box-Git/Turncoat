@@ -68,4 +68,8 @@ func test_stopping_and_stumbling_break_the_chain() -> void:
 	p.chain.links = 5
 	p.go(&"ground", {"busy": &"stumble", "time": 0.4})
 	eq(p.chain.links, 0, "links after a stumble")
+	p.chain.links = 5
+	p.chain.level = 0.8
+	p.warp(p.global_transform)
+	check(p.chain.links == 0 and p.top_speed() == MoveTune.SPRINT, "nothing left of the chain somewhere else")
 	b.queue_free()

@@ -63,6 +63,12 @@ func snap(why: StringName) -> void:
 		changed.emit(0, why)
 
 
+## Put somewhere else: nothing of the run before is left, not even its speed.
+func reset() -> void:
+	snap(&"stop")
+	level = 0.0
+
+
 func tick(p: Player, dt: float) -> void:
 	_since += dt
 	var idle := p.state in [&"ground", &"balance", &"hang", &"bow", &"cut"] and p.speed() < SLOW
