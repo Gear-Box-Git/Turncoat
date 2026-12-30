@@ -68,6 +68,8 @@ class Page extends UiScreen:
 		list.add_child(UiKit.button("Carry on", back))
 		if Game.mode != Game.Mode.PRACTICE:
 			list.add_child(UiKit.button("Go back to the last safe point", _ask_restart))
+		if Game.mode == Game.Mode.TIME_TRIAL:
+			list.add_child(UiKit.button("Start the job again", _again))
 		list.add_child(UiKit.button("Settings", func() -> void: open_child(SettingsScreen.new())))
 		list.add_child(UiKit.button("Leave the yard" if Game.mode == Game.Mode.PRACTICE else "Give up the job", _ask_leave))
 		var info := _about_job()
@@ -77,7 +79,7 @@ class Page extends UiScreen:
 
 	func _about_job() -> Control:
 		var job := JobBook.find(Game.job_id)
-		if job.is_empty():
+		if job.is_empty() or Game.mode == Game.Mode.PRACTICE:
 			return null
 		var c := UiKit.panel()
 		c.size_flags_vertical = SIZE_SHRINK_CENTER
@@ -106,6 +108,13 @@ class Page extends UiScreen:
 		open_child(UiDialog.make("Go home?" if practice else "Give up the job?",
 			"" if practice else "You go back to the laundry. What you have learned stays with you.",
 			[["Go home", func() -> void: _leave(&"give_up")], ["Stay here", Callable()]]), false)
+
+	## Against the clock a bad start is best thrown away at once.
+	func _again() -> void:
+		leaving = true
+		closed.emit()
+		Save.data.checkpoint = {}
+		Loading.go(Laundry.PLAY, JobBook.find(Game.job_id).get("title", ""))
 
 	func _leave(id: StringName) -> void:
 		leaving = true
