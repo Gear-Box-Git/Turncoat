@@ -13,6 +13,10 @@ var pool: SoundPool
 var raised := 0 ## buckets, for tests
 var looks := 0 ## first looks of wardens, for tests
 var _in := 0.0
+var _next := 0 ## person at whom the look now going on has arrived; what follows is what it found
+var _most := 0.0
+var _who: Variant
+var _found_pitch := 1.0
 var _clock := 0.0
 var _level := 0.0
 var _pitch := 1.0
@@ -24,6 +28,9 @@ var _arms: Dictionary = {} ## wardens with a bucket up
 func clear() -> void:
 	_watched.clear()
 	_arms.clear()
+	_next = 0
+	_most = 0.0
+	_who = null
 	_level = 0.0
 
 
@@ -36,7 +43,7 @@ func advance(dt: float, crowd: Variant, alarm: int) -> void:
 			if is_instance_valid(n):
 				_bucket(n)
 		_in -= dt
-		if _in <= 0.0:
+		if _next > 0 or _in <= 0.0:
 			_in = LOOK_EVERY
 			_eyes(crowd.get("people"), alarm)
 	pool.loop("stare", "stare_loop", _level, _at if _level > 0.0 else null, _pitch, &"Sfx", 0.35)
@@ -54,9 +61,9 @@ func _bucket(w: Node3D) -> void:
 
 
 func _eyes(people: Array, alarm: int) -> void:
-	var most := 0.0
-	var who: Node3D
-	for n: Variant in people:
+	var end := mini(_next + CrowdCues.AT_ONCE, people.size())
+	for i in range(_next, end):
+		var n: Variant = people[i]
 		if not is_instance_valid(n):
 			continue
 		var v: Variant = n.get("attention")
@@ -69,10 +76,19 @@ func _eyes(people: Array, alarm: int) -> void:
 				pool.at("warden_look", n.global_position + Vector3.UP * 1.6, 5.0, 1.0, &"Sfx", -1, "look")
 			_watched[n] = _clock
 		var much: float = v + (0.05 if boss else 0.0) # of two alike the warden is the one to know about
-		if much > most:
-			most = much
-			who = n
-			_pitch = 1.0 + 0.5 * clampf(v, 0.0, 1.0)
+		if much > _most:
+			_most = much
+			_who = n
+			_found_pitch = 1.0 + 0.5 * clampf(v, 0.0, 1.0)
+	_next = end
+	if end < people.size():
+		return
+	var most := _most
+	var who: Node3D = _who if is_instance_valid(_who) else null
+	_next = 0
+	_most = 0.0
+	_who = null
+	_pitch = _found_pitch
 	for n: Variant in _watched.keys():
 		if not is_instance_valid(n):
 			_watched.erase(n)
