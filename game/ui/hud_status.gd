@@ -5,7 +5,6 @@ extends VBoxContainer
 
 const TURN_TIME := 1.1
 const FULL := 0.985
-const LOW := 0.15
 
 enum Show { COAT, WET, LEFT }
 
@@ -86,6 +85,13 @@ static func read(c: CoatState) -> Array:
 	return [Show.LEFT, "Dye left", c.fraction()]
 
 
+## Blinks while the ear is being warned: about to set, or nearly gone.
+static func ending(c: CoatState) -> bool:
+	if c == null or c.dye == Dye.NONE:
+		return false
+	return c.wet_left <= CoatCues.DRYING if c.is_wet() else c.fraction() < CoatCues.LOW
+
+
 static func wanted_words(s: Suspicion) -> String:
 	if s != null and s.level == Suspicion.Level.WASHED:
 		return "Washed: any coat"
@@ -131,7 +137,7 @@ func _update_coat(dt: float) -> void:
 	_name.text = r[1]
 	_bar.fill = r[2]
 	_bar.wet = 1.0 if r[0] == Show.WET else 0.0
-	var low: bool = r[0] == Show.LEFT and r[2] < LOW
+	var low := ending(c)
 	_coat.modulate = Color.WHITE
 	_name.modulate = Color.WHITE.lerp(UiKit.YELLOW, 0.5 + 0.5 * sin(_time * 7.0)) if low else Color.WHITE
 	_bar.set_dye(c.dye if c != null else Dye.NONE)
