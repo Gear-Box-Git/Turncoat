@@ -11,6 +11,7 @@ const VAT_AT := [Vector3(-3.75, 0, 0.0), Vector3(-2.5, 0, 0.75), Vector3(-1.05, 
 const MIXES := [Dye.GREEN, Dye.ORANGE, Dye.PURPLE]
 const MAP_AT := Vector3(-0.75, 2.12, BACK + 0.06)
 const MAP_SIZE := Vector2(3.5, 2.1)
+const KEEPSAKES := {"found_gull_nest": -0.26, "found_bee_roof": -0.08} ## key in Save.data.heard -> place along the shelf; 0.09 and 0.26 are free
 const DAYS_AT := Vector3(-3.45, 2.15, BACK + 0.06)
 
 var spots := {}
@@ -157,6 +158,7 @@ func refresh() -> void:
 		if not known:
 			c.scale = Vector3(0.9, 0.55, 1.0)
 	_tools()
+	_keepsakes()
 	var job := JobBook.find(Game.job_id)
 	if job.is_empty():
 		return
@@ -201,3 +203,49 @@ func _tools() -> void:
 		RoomKit.add(_live, RoomKit.rod(0.012, 0.12), iron, Vector3(3.8, y + 0.21, z), Vector3(0, 0, 60))
 	if "wax" in Save.data.tools:
 		RoomKit.add(_live, RoomKit.lathe([[0.0, 0.0], [0.1, 0.0], [0.1, 0.07], [0.106, 0.07], [0.106, 0.1], [0.0, 0.1]]), RoomKit.plain(Color("d8b45a"), 0.35, 0.8), Vector3(4.08, y, z))
+
+
+## Brought home from the city's secrets, without a word: a key in `heard` and a
+## place on the little shelf in the corner, which holds four.
+func _keepsakes() -> void:
+	var have: Array = KEEPSAKES.keys().filter(func(k: String) -> bool: return Save.data.heard.has(k))
+	if have.is_empty():
+		return
+	var shelf := Vector3(4.76, 1.5, BACK + 0.13)
+	RoomKit.add(_live, RoomKit.block(Vector3(0.72, 0.04, 0.24)), RoomKit.mat(RoomKit.Tile.PLANK, Color(0.8, 0.62, 0.45), 1.0), shelf)
+	for k: String in have:
+		var n := Node3D.new()
+		n.name = k
+		n.scale = Vector3.ONE * 1.3
+		n.position = shelf + Vector3(KEEPSAKES[k], 0.02, 0.02)
+		_live.add_child(n)
+		match k:
+			"found_gull_nest": _egg(n)
+			"found_bee_roof": _honey(n)
+
+
+## A speckled shell in a twist of straw.
+func _egg(n: Node3D) -> void:
+	for i in 5:
+		var twist := TorusMesh.new()
+		twist.inner_radius = 0.036 + 0.004 * (i % 3)
+		twist.outer_radius = twist.inner_radius + 0.02
+		RoomKit.add(n, twist, RoomKit.plain(Color("c9a75c").lerp(Color("e0c47e"), i * 0.25), 0.95), Vector3(0, 0.024 + i * 0.007, 0), Vector3(i * 5 - 9, i * 67, 7 - i * 4))
+	var tilt := Node3D.new()
+	tilt.position.y = 0.07
+	tilt.rotation_degrees = Vector3(12, 0, -14)
+	n.add_child(tilt)
+	RoomKit.add(tilt, RoomKit.ball(0.04), RoomKit.plain(Color("b9cbb8"), 0.55), Vector3.ZERO).scale.y = 1.32
+	for i in 16:
+		var a := i * 2.4
+		var up := 0.85 - i * 0.075
+		var out := sqrt(1.0 - up * up)
+		RoomKit.add(tilt, RoomKit.ball(0.0035 + 0.0015 * (i % 3)), RoomKit.plain(Color("5b4632"), 0.8), Vector3(cos(a) * out * 0.039, up * 0.0515, sin(a) * out * 0.039))
+
+
+## A small jar with a cloth tied over it.
+func _honey(n: Node3D) -> void:
+	RoomKit.add(n, RoomKit.lathe([[0.0, 0.0], [0.048, 0.0], [0.056, 0.012], [0.056, 0.078], [0.042, 0.094], [0.042, 0.104], [0.0, 0.104]]), RoomKit.plain(Color("d98a12"), 0.12), Vector3.ZERO)
+	var linen := RoomKit.plain(Color("f3ead8"), 0.95)
+	RoomKit.add(n, RoomKit.lathe([[0.066, 0.082], [0.047, 0.1], [0.046, 0.108], [0.03, 0.116], [0.0, 0.118]]), linen, Vector3.ZERO)
+	RoomKit.add(n, RoomKit.lathe([[0.047, 0.096], [0.051, 0.1], [0.047, 0.104]]), RoomKit.plain(Dye.color(Dye.GREEN), 0.9), Vector3.ZERO)

@@ -79,7 +79,7 @@ static func _overhead(k: LayoutKit) -> void:
 	k.climb("y13", W, 25.8, "ladder", 0.8)
 	k.climb("y15", W, 26.5, "trellis", 1.6, {"green": "vine_a"})
 	k.climb("y16", W, 32.2, "trellis", 1.6, {"green": "ivy_a"})
-	k.climb("y19", E, 63.0, "ladder", 0.8, {"base": 6.4 + 0.1})
+	k.climb("y19", E, 61.2, "ladder", 0.8, {"base": 6.9}) # from the tiles of y20
 	k.climb("y21", E, 78.5, "trellis", 1.8, {"green": "ivy_a"})
 	k.climb("y23", W, 74, "ladder", 0.8)
 	k.climb("y25", N, 21.5, "trellis", 1.6, {"green": "vine_a"})
@@ -90,6 +90,12 @@ static func _overhead(k: LayoutKit) -> void:
 	k.climb("y30", N, 76.5, "ladder", 0.8)
 	# beams across the wide streets
 	k.beam("y4", "y13", 23.0)
+	# a second way on for every roof
+	k.climb("y5", N, 5.8, "trellis", 1.6, {"green": "vine_a"})
+	k.beam("y15", "y14", 21.0, {"y": 6.75})
+	k.climb("y14", E, 21.0, "ladder", 0.8, {"base": 6.4})
+	k.beam("y23", "y26", 43.4, {"y": 6.75})
+	k.climb("y26", N, 43.4, "ladder", 0.8, {"base": 6.4})
 	k.beam("y8", "y16", 35.0, {"y": 7.3})
 	k.beam("y23", "y29", 71.5)
 	k.beam("y7", "y20", 34.0, {"y": 6.75})
@@ -97,7 +103,7 @@ static func _overhead(k: LayoutKit) -> void:
 	k.beam("y30", "y31", 74.0, {"y": 6.8})
 	# timbers over the street: steps, perches, somewhere to land
 	for e: Array in [["y2", E, 7.0, 6.5], ["y2", E, 12.0, 3.4], ["y10", W, 11.0, 3.5], ["y13", W, 20.0, 5.0], ["y7", O, 30.0, 3.5], ["y20", E, 60.5, 3.5],
-			["y27", W, 56.0, 6.5], ["y27", W, 62.0, 3.5], ["y23", E, 68.0, 3.6], ["y32", W, 88.0, 3.5], ["y26", E, 83.0, 6.5], ["y5", E, 45.0, 3.5]]:
+			["y27", W, 56.0, 6.5], ["y27", W, 62.0, 3.5], ["y23", E, 68.0, 3.6], ["y26", E, 83.0, 6.5], ["y5", E, 45.0, 3.5]]:
 		k.stub(e[0], e[1], e[2], e[3])
 
 
