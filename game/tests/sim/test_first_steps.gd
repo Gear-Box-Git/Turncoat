@@ -137,3 +137,18 @@ func test_only_cloth_of_the_quarter_is_pointed_out() -> void:
 	check(not _signs.has("Wet yellow: run through it"), "yellow hangs just as near and would stand out")
 	Events.callout.disconnect(_sign)
 	await end(p)
+
+
+func test_the_colour_they_hunt_is_not_pointed_out() -> void:
+	Save.data.jobs["first_wash"] = {"best": {}, "unseen": false, "routes": [], "done": true}
+	Save.data.heard.append(FirstSteps.KEY)
+	var p := await begin("high_wind", 0, "")
+	_signs.clear()
+	p.coach._told.clear()
+	Save.data.heard = [FirstSteps.KEY]
+	Game.suspicion.raise(Dye.BLUE)
+	Events.callout.connect(_sign)
+	await seconds(0.6)
+	check(not _signs.has("Wet blue: run through it"), "a blue coat is the one they are after")
+	Events.callout.disconnect(_sign)
+	await end(p)
