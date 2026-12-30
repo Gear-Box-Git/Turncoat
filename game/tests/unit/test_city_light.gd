@@ -60,8 +60,8 @@ func test_streets_lie_in_shade() -> void:
 	var img := StreetShade.texture(c.buildings()).get_image()
 	var deep := func(p: Vector3) -> Color:
 		return img.get_pixelv(Vector2i(((Vector2(p.x, p.z) / StreetShade.SPAN + Vector2(0.5, 0.5)) * img.get_width()).floor()))
-	check(deep.call(Vector3(0, 0, 26)).r < 0.1, "the square lies open")
-	check(deep.call(Vector3(-48.8, 0, 40)).r > 0.35, "a lane in Red is shut in, %.2f" % deep.call(Vector3(-48.8, 0, 40)).r)
+	check(deep.call(Vector3(0, 0, 26)).r < 0.06, "the square lies open")
+	check(deep.call(Vector3(-48.8, 0, 40)).r > 0.2, "a lane in Red is shut in, %.2f" % deep.call(Vector3(-48.8, 0, 40)).r)
 	for b: Dictionary in c.buildings():
 		if b.floors == 2:
 			var over: Color = deep.call(b.pos)

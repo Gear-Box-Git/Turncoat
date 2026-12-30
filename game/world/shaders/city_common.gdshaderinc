@@ -229,7 +229,7 @@ Surf special_surf(int l, vec2 uv, vec2 raw, vec3 tint, float seed, int pat, vec3
 void street_light(inout Surf o, vec3 p, vec3 n) {
 	vec4 s = texture(t_shade, (p.xz + n.xz * 1.3) / 256.0 + 0.5);
 	float shut = dot(s, clamp(1.0 - abs(vec4(0.0, 1.0, 2.0, 3.0) - max(p.y / 3.2, 0.0)), 0.0, 1.0)) * street;
-	o.ao *= mix(1.0, 0.14, smoothstep(0.04, 0.5, shut));
+	o.ao *= mix(1.0, 0.14, smoothstep(0.12, 0.6, shut));
 	float back = max(0.0, 0.15 - dot(n.xz, normalize(sun_way.xz + 0.0001)));
 	o.emit += o.col * bounce * back * smoothstep(0.5, 7.5, p.y) * smoothstep(0.08, 0.4, shut);
 }
