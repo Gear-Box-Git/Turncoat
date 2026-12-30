@@ -79,7 +79,7 @@ static func data() -> Dictionary:
 			{"id": "proof", "on": "wren", "text": "Show Wren the paper", "stage": "proof",
 				"lines": [["Pilot Wren", "That's our paper. Harbour paper. I've a drawer full."], ["Ilo", "Somebody has two hundred reams, and writes to your neighbours on it."],
 					["Pilot Wren", "Signed as us? ...Then what have they been getting in OUR name?"], ["Ilo", "Fish jokes, mostly. Not good ones."]]},
-			{"id": "chalk", "at": LOFT + Vector3(0.45, 0.85, 0), "look": "", "text": "Chalk the pilots' mark on the crate", "stage": "fate", "reach": 0.9, "seconds": 0.5,
+			{"id": "chalk", "at": LOFT + Vector3(0.45, 0.85, 0), "look": "", "text": "Chalk the pilots' mark on the crate", "sound": "scrape", "stage": "fate", "reach": 0.9, "seconds": 0.5,
 				"lines": [["Ilo", "One little anchor. Return to sender, and the sender is on the quay with folded arms."]]},
 			{"id": "home", "on": "oda", "text": "Give Oda the manifest", "from": "home"},
 		],

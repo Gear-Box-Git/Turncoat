@@ -133,7 +133,7 @@ static func _loose(which: String, day: int, at: Vector3) -> Dictionary:
 
 
 static func _rope(which: String, at: String, lines: Array) -> Dictionary:
-	return {"id": "rope_" + which, "at": at, "stand": at, "look": "", "reach": 1.3, "text": "Make the rope fast", "stage": "ropes", "seconds": 2.0, "lines": lines}
+	return {"id": "rope_" + which, "at": at, "stand": at, "look": "", "reach": 1.3, "text": "Make the rope fast", "sound": "rope_creak", "stage": "ropes", "seconds": 2.0, "lines": lines}
 
 
 static func _letters(day: int, where: String) -> Dictionary:
