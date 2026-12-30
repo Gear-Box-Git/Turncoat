@@ -112,8 +112,8 @@ func test_placed_sounds_arrive_on_their_own_bus() -> void:
 	add_child(cam)
 	cam.current = true
 	for bus: StringName in SoundPool.ECHO:
-		var inside := await _loudest(bus, true)
-		var outside := await _loudest(bus, false)
+		var inside := await _level(bus, true)
+		var outside := await _level(bus, false)
 		check(outside > 0.01, "%s: heard with no area" % bus)
 		near(linear_to_db(maxf(inside, 0.0001)), linear_to_db(maxf(outside, 0.0001)), 1.0, "%s: as loud inside the echo area" % bus)
 	cam.free()
@@ -127,8 +127,8 @@ func _wait(ms: int) -> void:
 		await get_tree().process_frame
 
 
-## The loudest a steady placed sound gets on its bus once the physics has seen the area.
-func _loudest(bus: StringName, area: bool) -> float:
+## How loud a placed 440 Hz tone is on its bus once the physics has seen the area.
+func _level(bus: StringName, area: bool) -> float:
 	var i := AudioServer.get_bus_index(bus)
 	var tap := AudioEffectCapture.new()
 	AudioServer.add_bus_effect(i, tap, 0)
@@ -152,12 +152,21 @@ func _loudest(bus: StringName, area: bool) -> float:
 	await _wait(350)
 	tap.clear_buffer()
 	await _wait(250)
-	var most := 0.0
-	for v in tap.get_buffer(tap.get_frames_available()):
-		most = maxf(most, absf(v.x))
+	var most := _tone_in(tap.get_buffer(tap.get_frames_available()))
 	p.free()
 	for k in AudioServer.get_bus_effect_count(i):
 		if AudioServer.get_bus_effect(i, k) == tap:
 			AudioServer.remove_bus_effect(i, k)
 			break
 	return most
+
+
+## Only the 440 Hz in it: whatever else is still playing on the bus must not count.
+func _tone_in(heard: PackedVector2Array) -> float:
+	var sum := Vector2.ZERO
+	var whole := 0.0
+	for k in heard.size():
+		var w := 1.0 - cos(TAU * k / heard.size())
+		sum += Vector2.from_angle(TAU * 440.0 * k / AudioServer.get_mix_rate()) * heard[k].x * w
+		whole += w
+	return 2.0 * sum.length() / maxf(whole, 1.0)
