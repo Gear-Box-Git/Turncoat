@@ -13,6 +13,7 @@ const WARNING := 1.2 ## seconds of staring before any shout
 const LINGER := 1.5 ## seconds unseen before the staring starts to fade
 const BLEND_RANGE := 0.35
 const BUSY_REACH := 3.0 ## m; for those who mind their own affairs
+const STILL_REACH := 10.0 ## m; for townsfolk, when the coat keeps still up on a roof
 const BUSY_MIND := 0.6 ## and they make this much of it, where others make 1
 const EXTRA_WITNESS := 2.5 ## m; a change right under their noses even they remark on
 const DARK_REACH := 0.45 ## of their sight, for somebody in the dark between two lanterns
@@ -93,6 +94,8 @@ func can_see(n: Npc, target: Vector3, through_near_cloth := false) -> int:
 		reach *= BLEND_RANGE
 	if n.busy:
 		reach = minf(reach, BUSY_REACH)
+	elif crowd.player_high and not n is Warden and crowd.player_vel.length_squared() < 0.25:
+		reach = minf(reach, STILL_REACH)
 	if d > reach:
 		return 0
 	if d > NEAR_SENSE or n.busy:

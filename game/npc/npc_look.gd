@@ -8,14 +8,9 @@ const FOLK: Array[String] = ["folk_a", "folk_b", "folk_c", "folk_d", "folk_e", "
 const STORY: Array[String] = ["oda", "mordant", "judge"] ## met face to face: the full figure
 const BLEND := 0.25
 const BODY_AFTER := 0.35 ## seconds from the eyes to the body when someone turns
-## The words other code uses, and the clips that show them. One is picked, and
-## changed now and then, so that a talking circle isn't all doing the same.
-const CLIPS := {
-	&"idle": [&"idle", &"idle", &"idle_look"], &"talk": [&"talk_a", &"talk_b"], &"browse": [&"browse", &"haggle"],
-	&"call": [&"call_wares", &"haggle"], &"fold": [&"fold_wash", &"sweep"], &"look_about": [&"look_about", &"idle_look"],
-	&"look_up": [&"look_up", &"stare"], &"point": [&"point_after", &"point_shout"], &"shout": [&"point_shout"], &"throw": [&"throw_water"],
-	&"stumble": [&"land"], &"struggle": [&"buried"], &"climb": [&"climb_up"],
-}
+## Words come from CharacterVisual.clips_for, and these on top. One clip is picked,
+## and changed now and then, so that a talking circle isn't all doing the same.
+const CLIPS := {&"look_about": [&"look_about", &"idle_look"], &"look_up": [&"look_up", &"stare"]}
 ## Clips that look where the hands are, or up and down the street.
 const OWN_EYES: Array[StringName] = [&"browse", &"call", &"fold", &"sweep", &"sit", &"shade_eyes", &"look_about"]
 const HELMET_BACK := 0.45
@@ -202,7 +197,7 @@ func advance(dt: float) -> void:
 	var l: float = bake.length[clip]
 	if clip_t < l:
 		return
-	if CLIPS.has(doing) and (CLIPS[doing] as Array).size() > 1 and (not bake.loops[clip] or _rng.randf() < 0.4):
+	if _ways().size() > 1 and (not bake.loops[clip] or _rng.randf() < 0.4):
 		_pick(true)
 	elif bake.loops[clip]:
 		clip_t = fmod(clip_t, l)
@@ -243,11 +238,15 @@ func give_up_actor() -> CharacterVisual:
 	return v
 
 
+func _ways() -> Array:
+	return CLIPS[doing] if CLIPS.has(doing) else CharacterVisual.clips_for(doing)
+
+
 func _pick(fade: bool) -> void:
 	var from := row() if clip != &"" else -1.0
 	var gait := clip in CharacterVisual.GAITS or clip == &"carry_walk" or clip == &"warden_run"
 	var phase := clip_t / float(bake.length[clip]) if clip != &"" else 0.0
-	var can: Array = (CLIPS.get(doing, [doing]) as Array).filter(func(c: StringName) -> bool: return bake.has(c))
+	var can: Array = _ways().filter(func(c: StringName) -> bool: return bake.has(c))
 	var next: StringName = can[_rng.randi() % can.size()] if not can.is_empty() else &"idle"
 	var on := next in CharacterVisual.GAITS or next == &"carry_walk" or next == &"warden_run"
 	clip = next

@@ -127,6 +127,22 @@ func test_a_hunt_no_warden_can_finish_blows_over() -> void:
 		await get_tree().process_frame
 
 
+## Lying low on a roof works against townsfolk; moving about up there, or a
+## warden's eye, does not let it.
+func test_keeping_still_on_a_roof_hides_from_townsfolk() -> void:
+	var r: CrowdRig = await _rig()
+	var folk := r.folk(Vector3(16, 0, 0), Vector3.ZERO)
+	var warden := r.warden(Vector3(16, 0, 1), Vector3.ZERO, true)
+	r.player.position = Vector3(2, 4, 0)
+	r.step()
+	r.crowd.player_high = true
+	r.crowd.player_vel = Vector3.ZERO
+	eq(r.crowd.sight.can_see(folk, r.player.position) > 0, false, "a still coat, fourteen metres off")
+	check(r.crowd.sight.can_see(warden, r.player.position) > 0, "a warden sees it")
+	r.crowd.player_vel = Vector3(3, 0, 0)
+	check(r.crowd.sight.can_see(folk, r.player.position) > 0, "and anyone sees it move")
+
+
 func test_seen_change_keeps_hunt() -> void:
 	var r: CrowdRig = await _rig(80.0)
 	var seen: Array[int] = []

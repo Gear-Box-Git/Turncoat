@@ -32,7 +32,7 @@ crowd.spawner.populate(80, 8)   # total that matters to a hunt, of which wardens
 - Graph: `nodes [{id, pos, roof?}]`, `edges [{a, b, width?}]`, `climbs [{a: street, b: roof}]`. `a`/`b` are ids or indices. `islands()` must be 1. Edges should run clear of stalls; width is the free width. Put the two ends of a climb within about 2 m of each other on plan: people go straight up, then over.
 - Spots: `{kind, pos, yaw, quarter?, count?}` with kind `stall|group|sweep|sit`, or `{kind: "patrol", points: [...]}` for a warden's round. Yaw 0 looks to -Z. Keep each circle at `count` 4 so three always stay.
 - Flows: `{from, to, quarter?, weight?}`, walked both ways.
-- Looks: a person's code sets `look.play(word)`; `NpcLook.CLIPS` turns the word into a clip. A node called `*helmet*` in the warden model rolls off when buried.
+- Looks: a person's code sets `look.play(word)`; `NpcLook` turns the word into a clip (`CharacterVisual.clips_for`, and a few of its own). A node called `*helmet*` in the warden model rolls off when buried.
 - Optional: `exits[quarter] = Vector3`, `add_sealed_room(id, centre, size)`.
 
 ## Drawing
@@ -76,6 +76,7 @@ In a chase the nearest is LEAD, others FLANK to the street ends ahead; with the 
 |---|---|---|
 | Sight: folk / green quarter / warden | 18 / 26 / 26 m; x0.35 when the player blends | `npc.gd`, `crowd_spawner.gd`, `warden.gd`, `crowd_sight.gd` |
 | Half angle: folk / green / warden / warden hunting | 65 / 75 / 65 / 80 degrees; 2 m all round | same |
+| Still on a roof | townsfolk see a coat that isn't moving up there from 10 m; wardens as ever | `crowd_sight.gd` |
 | Dark | between lanterns at night sight shrinks to 45%; from light 0.5 up (all day, rain, dusk) nothing is lost. Read from `City.light_at` 4 times a second | `crowd_sight.gd` |
 | Busy people | see 3 m in front, weigh 0.6; near the player all but 7% of the townsfolk's number are | `crowd_sight.gd`, `crowd_refill.gd` |
 | Kept near the player | 76% of the free ones within 45 m, nobody comes in nearer than 14 m | `crowd_refill.gd` |
