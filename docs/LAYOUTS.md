@@ -77,6 +77,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 - Buildings do not overlap; streets form one network and miss every closed building.
 - Every roof in Yellow and Red has two ways on besides dropping to the street: a jump, a beam, a line or something to climb. From a flat roof, a house one floor up looks within reach; where a jump ends under its gable, add a `beam` at the lower rim and a ladder with `base` at the beam's height, both at the same `at`. A raised ladder starts over a beam or a roof, never past its edge. `test_city_run` plays all of this.
+- What stands on a flat roof lies in the line from its ladder or beam to the next roof: something to vault, about 3.5 m on something to slide under (1.16 m clear), then 2 m to the edge. Leave room to walk round. `test_roof_runs.gd` plays those lines, so add yours there.
 - Every quarter has 3 ways up from the ground, 2 perches, 3 swing lines, and three quarters of its roofs reachable without a line.
 - Line ends touch a building, pole, spar or beam. Markers have a floor and room to stand.
 - A bot running the real player takes every climb, swing and flat-roof jump, and walks each interior.
