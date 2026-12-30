@@ -42,8 +42,8 @@ def judge(out):
     print(f"{'':14}{'first':>10}{'half way':>10}{'last':>10}{'per hour':>10}{'allowed':>10}")
     for k, most in ALLOWED.items():
         ## a round of menus has far cheaper frames than one of play
-        some = [r for r in half if r["what"] in ("job", "trial", "again")] if k.startswith("frame") else half
-        g = slope(some, k)
+        some = [r for r in half if r["what"] in ("job", "trial", "again", "return")] if k.startswith("frame") else half
+        g = slope(some, k) if some else 0.0
         print(f"{k:14}{float(rows[0][k]):10.2f}{float(half[0][k]):10.2f}{float(rows[-1][k]):10.2f}{g:10.2f}{most:10.2f}")
         if len(half) >= 10 and g > most:
             bad.append(f"{k} grows by {g:.2f} an hour")
@@ -70,7 +70,7 @@ def main():
         (out / f).unlink(missing_ok=True)
     env = dict(os.environ, XDG_DATA_HOME=str(out / "home"), HOME=str(out / "home"), APPDATA=str(out / "home"))
     cmd = [str(Path(a.godot).expanduser()), "--headless", "--fixed-fps", "60", "--path", str(GAME), "-s", "res://tests/soak/soak.gd", "--",
-           f"--seconds={a.hours * 3600:.0f}", f"--seed={a.seed}", f"--out={out / 'soak'}", f"--only={a.only}", f"--job={a.job}"]
+           f"--seconds={a.hours * 3600:.0f}", f"--seed={a.seed}", f"--out={out / 'soak'}", f"--only={a.only}", f"--always={a.job}"]
     if a.minutes:
         cmd.append(f"--wall={a.minutes * 60:.0f}")
     if a.picture:
@@ -86,6 +86,7 @@ def main():
     if (out / "soak.json").exists():
         j = json.loads((out / "soak.json").read_text())
         print("rounds:", ", ".join(f"{k} {v}" for k, v in sorted(j["counts"].items())))
+        print("jobs:", ", ".join(f"{k} {v:.0f} s" for k, v in sorted(j["jobs"].items())))
         bad += j["problems"] + [f"{n} x {e}" for e, n in j["errors"].items() if not e.startswith("warning: ")]
     elif code == 0:
         bad.append("it did not get to the end")
