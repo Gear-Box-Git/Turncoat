@@ -1,0 +1,85 @@
+# City layouts
+
+A layout is a plain dictionary returned by `static func data() -> Dictionary` in `game/world/layouts/<name>.gd`. `City` reads `square`, `yellow`, `red`, `blue` and `green` and builds everything from them. `LayoutKit` (`layout_kit.gd`) has helpers that fill the dictionary; use those rather than writing entries by hand.
+
+Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z), `1` east, `2` north, `3` west; `yaw` is in degrees unless noted, 0 faces south. Dyes are `Dye` values.
+
+## Day
+
+`City.build(day)`, every key optional:
+
+| Key | Meaning |
+| --- | --- |
+| `index` | 0..2, the washing day; picks `days` and `variants` |
+| `wash` | dyes that are wet today, `[Dye.RED]` |
+| `weather` | `clear`, `overcast`, `rain`, `dusk`, `night` |
+| `wind` | 0..1 |
+| `only` | layout names to load, for tests and small scenes |
+| `backdrop` | `false` leaves out the houses beyond the walls |
+| `profile` | prints build times |
+| `job` | mission id: adds that job's furniture from `layouts/jobs.gd` |
+
+## Layout keys
+
+| Key | Entry | Helper |
+| --- | --- | --- |
+| `quarter` | `Quarter` value: colour and pattern of roofs, bands, cloth | `LayoutKit.new(quarter)` |
+| `buildings` | see below | `house(id, x0, z0, x1, z1, floors, roof, opt)` |
+| `beams` | `{a, b, links?}` walkable timber; `links` = two building ids | `beam(a, b, at)`, `stub(id, side, at, y)` |
+| `spars` | `{a, b}` timber out of reach, looks only | made by `swing` |
+| `lines` | `{a, b, cloths, swing?}` | `cross`, `roof_line`, `line`, `swing` |
+| `banners` | `{top, bottom, normal, w, dye, days?}` | `banner(id, side, at, w, dye, days)` |
+| `awnings` | `{pos, side, w, depth, striped, dye}` | `awning(id, side, at, w)` |
+| `climbs` | `{kind trellis/net/ladder, pos, side, size, building, green}`; `green` is ivy or vine | `climb(id, side, at, kind, w)` |
+| `stalls` | `{kind a/b/c, pos, yaw, dye, awning}` | `stall(kind, x, z, yaw)` |
+| `props` | `{kind, pos, yaw, dye?, scale?, n?, h?, solid?}`; `kind` is any kit piece name, or `pole pier hedge glasshouse ship rowboat crane mast pergola fountain` which also build their own colliders | `prop`, `on_roof` |
+| `grounds` | `{rect, layer}` paving patch, `grass`, `water`, ... | `ground(x0, z0, x1, z1, layer)` |
+| `walls` | `{a, b, h}` free garden wall, top walkable | `wall` |
+| `interiors` | `{kind market_house/jail, building}` or `{kind dome, pos}`; the building needs `hollow` | |
+| `streets` | `{points [Vector2], width}` centre lines | `street(points, width)` |
+| `spots` | `{kind, pos, yaw (radians), quarter, ...}` for people: `stall`, `group` (`count`), `sit`, `sweep`; `patrol` has `points` | `spot`, `patrol` |
+| `flows` | `{from, to, quarter, weight}` foot traffic | `flow` |
+| `markers` | `id -> {pos, yaw (radians)}` | `marker` |
+| `perches` | positions to look from; also markers | `perch(id, building)` |
+| `variants` | weather name or day index -> `{key: [extra entries]}`, added to the lists above. Supported, not used yet | |
+
+`jobs.gd` holds what the missions add (ladders that are always there, and one layout per job). It may also use:
+
+| Key | Entry |
+| --- | --- |
+| `boxes` | `{at (centre), size, layer, tint, surface, basis?}` solid blocks |
+| `ramps` | `{a, b, w}` planks |
+| `paths` | `[[Vector3, ...]]` ways the planner's grid cannot see, walked both ways |
+| `tweaks` | `{building id: {key: value}}` changes to a building of another layout |
+
+### Buildings
+
+`{id, pos, size (Vector2 x,z), floors, roof, quarter, dye}` with `roof` `flat`, `gable_x` or `gable_z` (the ridge's direction). Pitch is 1 in 2. Ids are unique over the whole city. Options:
+
+`rot` (keep 0: queries and links assume it), `base` metres raised, `parapet` height (0.55), `tint` wall colour, `paint` woodwork colour, `win` style `a`/`b`/`c`, `shutters`, `wear` 0..1 plaster gone, `glaze` 0..1 dyed tiles, `chimneys`, `deck` flat roof paving (`slate`, `screed`), `carpet` pattern painted on the deck, `no_band` no patterned band, `plain`, `hollow` number of floors that make one empty room, `inner` its wall colour, `open`, `doors` `[{side, at (from the wall's middle), kind a/b, open}]`. `open: true` leaves a real doorway.
+
+### Lines and cloth
+
+`cloths` is `[{dye, t, w, h, days?}]`: `t` along the line, `w` and `h` in metres. A sheet is wet if `days` holds today's index, or, without `days`, if its dye is in `day.wash`.
+
+- `cross(a, b, at, how, cloths)`: between facing walls. `mid` under the eaves, `low` at 3.3 m for a lane, `high` on poles.
+- `roof_line(id, axis, at, cloths)`: across a flat roof, to run through.
+- `swing(a, b, at, w)`: to swing across a street from `a`, the higher roof. The line runs *along* the street, 2.8 m above the edge and up to 3.4 m out, on two spars. Start on a flat roof or an eave, not a gable end.
+
+## Rules the tests hold you to
+
+`game/tests/unit/test_city*.gd`. Run `godot --headless --fixed-fps 60 --path game -s res://tests/run.gd -- test_city`.
+
+- Buildings do not overlap; streets form one network and miss every closed building.
+- Every quarter has 3 ways up from the ground, 2 perches, 3 swing lines, and three quarters of its roofs reachable without a line.
+- Line ends touch a building, pole, spar or beam. Markers have a floor and room to stand.
+- A bot running the real player takes every climb, swing and flat-roof jump, and walks each interior.
+- Budget: under 1500 draw calls and 2.5 M primitives from any perch.
+
+## What the builder gives back
+
+`streets` (`StreetGraph`, bent round obstacles, with roof nodes, beams and climbs), `roof_links` `[{a, b, kind walk/climb/jump/beam, gap, rise}]`, `marker(id)`, `has_marker(id)`, `markers()`, `cloths()`, `spots()`, `flows()`, `perches()`, `buildings()`, `occupied(point, grow)`, `is_wet(entry)`, `weather.change(look, seconds, wind)`, `fx.splash(at, velocity, dye)`, `fx.drip(...)`, `City.render_stats()`, `build_ms`.
+
+## Looks
+
+`tools/city/textures.py` and `foliage.py` paint the textures, `build_kit.py` builds the pieces with Blender's Python module. Run `godot --headless --path game --import` afterwards. All pieces share the layers in `shaders/city_common.gdshaderinc`; near windows, tiles and ridges swap to flat twins beyond 44 m.

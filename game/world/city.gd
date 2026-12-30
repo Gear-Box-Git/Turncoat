@@ -1,0 +1,375 @@
+class_name City
+extends Node3D
+## Builds Selvedge from the layout files for one washing day.
+##   var city := City.build({"index": 1, "wash": [Dye.RED], "weather": "clear"})
+## See docs/LAYOUTS.md for the layout and day dictionaries.
+
+const LAYOUTS := ["square", "yellow", "red", "blue", "green"]
+
+var day := {}
+var streets: StreetGraph
+var roof_links: Array[Dictionary] = [] ## every roof-to-roof move: {a, b, kind, gap, rise}
+var weather: Weather
+var fx: DyeFx
+var layouts: Array[Dictionary] = []
+var layout_markers := {}
+var shell := CityShell.new()
+var build_ms := 0
+
+var _grid := {} ## 4 m cells -> building dictionaries, for occupied()
+var _cloths: Array[Cloth] = []
+var _swap_mats: Array[Callable] = []
+
+
+## day: {index 0..2, wash [dyes wet today], weather clear|overcast|rain|dusk|night, wind 0..1, only [layout names]}
+static func build(p_day: Dictionary) -> City:
+	var c := City.new()
+	c.name = "City"
+	c.day = {"index": 0, "wash": [Dye.YELLOW], "weather": "clear", "wind": 0.35}.merged(p_day, true)
+	c._build()
+	return c
+
+
+func _build() -> void:
+	var t0 := Time.get_ticks_msec()
+	for n: String in day.get("only", LAYOUTS):
+		var s := load("res://world/layouts/%s.gd" % n) as GDScript
+		layouts.append(s.call(&"data"))
+	if not day.has("only"):
+		layouts.append_array((load("res://world/layouts/jobs.gd") as GDScript).call(&"extra", layouts, day))
+	for l in layouts:
+		var tweaks: Dictionary = l.get("tweaks", {})
+		for id: String in tweaks:
+			_building(id).merge(tweaks[id], true)
+	for l in layouts:
+		var v: Dictionary = l.variants.get(day.weather, l.variants.get(day.index, {}))
+		for k: String in v:
+			(l[k] as Array).append_array(v[k])
+		for b: Dictionary in l.buildings:
+			_enter_grid(b)
+		layout_markers.merge(l.markers, true)
+	var mark := func(what: String) -> void:
+		if day.get("profile", false):
+			print("  %s %d" % [what, Time.get_ticks_msec() - t0])
+	mark.call("layouts")
+	var batch := CityBatch.new()
+	var solids := CitySolids.new(self)
+	var maker := CityBuilding.new()
+	maker.shell = shell
+	maker.batch = batch
+	maker.solids = solids
+	maker.blocked = occupied
+	var props := CityProps.new(batch, solids)
+	for l in layouts:
+		for b: Dictionary in l.buildings:
+			maker.make(b)
+		for p: Dictionary in l.props:
+			props.put(p)
+		for s: Dictionary in l.stalls:
+			props.stall(s)
+		for e: Dictionary in l.interiors:
+			if e.kind == "dome":
+				CityDome.build(e.pos, batch, solids, layout_markers)
+				_dome_lights(e.pos)
+			else:
+				CityInteriors.build(e, _building(e.building), self, props)
+	_blocks(solids)
+	mark.call("buildings")
+	CityGround.build(layouts, self, shell, solids)
+	var far := CityBatch.new()
+	if day.get("backdrop", true):
+		maker.detail = false
+		maker.blocked = func(_p: Vector3) -> bool: return false
+		far.chunk = 96.0
+		maker.batch = far
+		CityBackdrop.build(maker)
+	mark.call("backdrop")
+	_traversal(batch)
+	_lanterns(batch)
+	mark.call("traversal")
+	shell.build(self)
+	mark.call("shell")
+	batch.build(self)
+	far.build(self)
+	mark.call("batch")
+	solids.finish()
+	_occluder()
+	mark.call("solids")
+	streets = CityGraph.streets(layouts, solids)
+	roof_links = CityGraph.roofs(streets, layouts)
+	mark.call("graph")
+	fx = DyeFx.new()
+	add_child(fx)
+	weather = Weather.new()
+	weather.setup(day)
+	add_child(weather)
+	build_ms = Time.get_ticks_msec() - t0
+
+
+func _ready() -> void:
+	Game.city = self
+	# Sheets are hung by the lines themselves, which need the tree.
+	for l in layouts:
+		for e: Dictionary in l.lines:
+			_hang(e)
+	for f in _swap_mats:
+		f.call()
+	Events.coat_changed.connect(_on_coat_changed)
+
+
+func _exit_tree() -> void:
+	if Game.city == self:
+		Game.city = null
+	if Events.coat_changed.is_connected(_on_coat_changed):
+		Events.coat_changed.disconnect(_on_coat_changed)
+
+
+func _on_coat_changed(_from: int, to: int, _mixed: bool, pos: Vector3) -> void:
+	var v: Vector3 = Game.player.get(&"velocity") if Game.player != null and Game.player.get(&"velocity") != null else Vector3.ZERO
+	if to != Dye.NONE:
+		fx.splash(pos + Vector3.UP, v, to)
+
+
+# --- public queries
+
+func marker(id: String) -> Transform3D:
+	var m: Dictionary = layout_markers.get(id, {})
+	if m.is_empty():
+		push_warning("City: no marker '%s'" % id)
+		return Transform3D(Basis(), Vector3(0, 0.1, 26))
+	return Transform3D(Basis(Vector3.UP, m.yaw), m.pos + Vector3.UP * 0.05)
+
+
+func has_marker(id: String) -> bool:
+	return layout_markers.has(id)
+
+
+func markers() -> Array:
+	return layout_markers.keys()
+
+
+## Cloths still hanging.
+func cloths() -> Array[Cloth]:
+	var out: Array[Cloth] = []
+	for c in _cloths:
+		if is_instance_valid(c) and not c.gone:
+			out.append(c)
+	return out
+
+
+func spots() -> Array:
+	return _gather("spots")
+
+
+func flows() -> Array:
+	return _gather("flows")
+
+
+func perches() -> Array:
+	return _gather("perches")
+
+
+func buildings() -> Array:
+	return _gather("buildings")
+
+
+## True when p is inside a building (or within `grow` of its walls) and below its eaves.
+func occupied(p: Vector3, grow := 0.0) -> bool:
+	for b: Dictionary in _grid.get(Vector2i(floori(p.x / 4.0), floori(p.z / 4.0)), []):
+		if p.y < b.floors * CityBuilding.FH and absf(p.x - b.pos.x) < b.size.x * 0.5 + grow and absf(p.z - b.pos.z) < b.size.y * 0.5 + grow:
+			return true
+	return false
+
+
+## Draw calls, primitives and objects of the last frame, for the current view.
+static func render_stats() -> Dictionary:
+	return {"draws": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		"prims": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		"objects": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)}
+
+
+# --- pieces of the build
+
+func _gather(key: String) -> Array:
+	var out := []
+	for l in layouts:
+		out.append_array(l[key])
+	return out
+
+
+func _building(id: String) -> Dictionary:
+	for l in layouts:
+		for b: Dictionary in l.buildings:
+			if b.id == id:
+				return b
+	push_error("City: no building '%s'" % id)
+	return layouts[0].buildings[0]
+
+
+func _enter_grid(b: Dictionary) -> void:
+	var r := CityGraph.rect_of(b).grow(1.0)
+	for x in range(floori(r.position.x / 4.0), floori(r.end.x / 4.0) + 1):
+		for z in range(floori(r.position.y / 4.0), floori(r.end.y / 4.0) + 1):
+			var k := Vector2i(x, z)
+			if not _grid.has(k):
+				_grid[k] = []
+			_grid[k].append(b)
+
+
+func is_wet(e: Dictionary) -> bool:
+	if e.has("days") and not (e.days as Array).is_empty():
+		return int(day.index) in e.days
+	return int(e.dye) in day.wash
+
+
+## Plain solid blocks and planks that a job adds.
+func _blocks(solids: CitySolids) -> void:
+	for l in layouts:
+		for e: Dictionary in l.get("boxes", []):
+			var h: Vector3 = e.size * 0.5
+			shell.aim(e.at)
+			shell.ink(e.layer, e.tint, 0.2)
+			var at := Transform3D(e.get("basis", Basis()), e.at)
+			shell.box(at, -h, h, true)
+			solids.box(at, e.size, e.surface)
+		for e: Dictionary in l.get("ramps", []):
+			var way: Vector3 = e.b - e.a
+			var side := way.cross(Vector3.UP).normalized()
+			var bs := Basis(side, side.cross(-way.normalized()) * -1.0, -way.normalized()).orthonormalized()
+			if bs.y.y < 0.0:
+				bs = Basis(-bs.x, -bs.y, bs.z)
+			var size := Vector3(e.w, 0.14, way.length())
+			var xf := Transform3D(bs, (e.a + e.b) * 0.5 - bs.y * 0.07)
+			shell.aim(e.a)
+			shell.ink(CityShell.PLANK, Color(0.66, 0.55, 0.44), 0.2)
+			shell.box(xf, -size * 0.5, size * 0.5, true)
+			solids.box(xf, size, &"wood")
+
+
+func _traversal(batch: CityBatch) -> void:
+	for l in layouts:
+		for e: Dictionary in l.beams:
+			var m := Beam.make(e.a, e.b)
+			add_child(m)
+			var axis: Vector3 = (e.b - e.a).normalized()
+			var x := axis.cross(Vector3.UP).normalized()
+			batch.put(&"beam", Transform3D(Basis(x, x.cross(axis), -axis).scaled_local(Vector3(1, 1, e.a.distance_to(e.b))), (e.a + e.b) * 0.5), Color(1, 1, 1, randf()))
+			_swap_mats.append(_hide_look.bind(m))
+		for e: Dictionary in l.spars: # out of reach, so only a look
+			var axis: Vector3 = (e.b - e.a).normalized()
+			var x := axis.cross(Vector3.UP).normalized()
+			batch.put(&"beam", Transform3D(Basis(x, x.cross(axis), -axis).scaled_local(Vector3(0.45, 0.5, e.a.distance_to(e.b))), (e.a + e.b) * 0.5), Color(1, 1, 1, randf()))
+		for e: Dictionary in l.climbs:
+			var n := LayoutKit.normal(e.side)
+			var c := ClimbSurface.make(e.kind, e.size, e.pos, n)
+			add_child(c)
+			_swap_mats.append(_hide_look.bind(c))
+			_climb_look(e, batch)
+		for e: Dictionary in l.banners:
+			var b := Banner.make_banner(e.top, e.bottom, e.normal, e.w, e.dye, is_wet(e))
+			_cloths.append(b)
+			add_child(b)
+		for e: Dictionary in l.awnings:
+			_awning(e.pos, e.side * 90.0, e.w, e.depth, e, batch)
+		for s: Dictionary in l.stalls:
+			if s.awning:
+				var bs := CityProps.turned(s.yaw)
+				_awning(s.pos + bs * Vector3(0, 2.78, -0.7), s.yaw, 2.9, 2.0, {"striped": true, "dye": s.dye}, null)
+
+
+func _awning(at: Vector3, yaw: float, w: float, depth: float, e: Dictionary, batch: CityBatch) -> void:
+	var a := Awning.make_awning(w, depth, e.dye, e.striped, false)
+	a.transform = Transform3D(CityProps.turned(yaw), at)
+	_cloths.append(a)
+	add_child(a)
+	if batch != null:
+		batch.put(&"awning_frame", a.transform * Transform3D(Basis.from_scale(Vector3(w, a.sink / 0.36, depth)), Vector3(0, -0.04, 0)), Color(1, 1, 1, randf()))
+
+
+func _hide_look(n: Node3D) -> void:
+	var m := n.get_node_or_null(^"Mesh") as Node3D
+	if m != null:
+		m.queue_free()
+
+
+func _climb_look(e: Dictionary, batch: CityBatch) -> void:
+	var piece: StringName = {"trellis": &"trellis", "net": &"net", "ladder": &"ladder"}[e.kind]
+	var unit: Vector2 = {"trellis": Vector2(2, 3), "net": Vector2(3, 3), "ladder": Vector2(0.55, 3.2)}[e.kind]
+	var n := maxi(1, roundi(e.size.y / unit.y))
+	var bs := CityProps.turned(e.side * 90.0)
+	var sc := Vector3(e.size.x / unit.x if e.kind != "ladder" else 1.0, e.size.y / (n * unit.y), 1)
+	var paint := CityPalette.custom(Color("5a7a5e") if e.kind == "trellis" else Color.WHITE, randf())
+	for i in n:
+		batch.put(piece, Transform3D(bs * Basis.from_scale(sc), e.pos + bs * Vector3(0, i * e.size.y / n, -0.12)), paint)
+	if e.green != "":
+		for i in n:
+			var s := 0.85 + 0.25 * randf()
+			batch.put(StringName(e.green), Transform3D(bs * Basis.from_scale(Vector3(s, sc.y, 1.0)), e.pos + bs * Vector3(randf_range(-0.2, 0.2), i * e.size.y / n, 0.02)), Color(1, 1, 1, randf()))
+
+
+func _hang(e: Dictionary) -> void:
+	var line := SwingLine.make(e.a, e.b)
+	add_child(line)
+	var rope := line.get_child(0) as MeshInstance3D
+	if rope != null and rope.material_override is StandardMaterial3D:
+		var m := rope.material_override as StandardMaterial3D
+		m.albedo_color = Color(0.56, 0.45, 0.29)
+		m.roughness = 0.95
+		rope.visibility_range_end = 65.0
+		rope.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c: Dictionary in e.cloths:
+		var s := Cloth.make(c.dye, is_wet(c), Vector2(c.w, c.h))
+		_cloths.append(s)
+		line.hang(s, c.t)
+
+
+func _lanterns(batch: CityBatch) -> void:
+	for l in layouts:
+		for p: Dictionary in l.props:
+			if p.kind == "lamp_post" or p.kind == "lantern":
+				var at: Vector3 = p.pos + (Vector3(0, 3.1, 0) if p.kind == "lamp_post" else CityProps.turned(p.get("yaw", 0.0)) * Vector3(0, -0.1, 0.55))
+				var o := OmniLight3D.new()
+				o.position = at
+				o.omni_range = 9.0
+				o.light_color = Color(1.0, 0.68, 0.36)
+				o.light_energy = 0.0
+				o.visible = false
+				o.distance_fade_enabled = true
+				o.distance_fade_begin = 38.0
+				o.distance_fade_length = 14.0
+				o.add_to_group(&"city_lantern")
+				add_child(o)
+
+
+func _dome_lights(at: Vector3) -> void:
+	for p: Vector3 in [Vector3(4.2, 12.6, 4.2), Vector3(-4.2, 12.6, 4.2), Vector3(4.2, 12.6, -4.2), Vector3(-3.6, 12.6, -3.0), Vector3(0, 6.5, 0)]:
+		var l := OmniLight3D.new()
+		l.position = at + p
+		l.omni_range = 9.5
+		l.light_color = Color(1.0, 0.85, 0.66)
+		l.light_energy = 1.5
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 34.0
+		l.distance_fade_length = 8.0
+		add_child(l)
+
+
+## One occluder per building block, a little inside the walls.
+func _occluder() -> void:
+	var v := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for l in layouts:
+		for b: Dictionary in l.buildings:
+			if int(b.get("hollow", 0)) > 0 or b.get("open", false):
+				continue
+			var h := Vector3(b.size.x * 0.5 - 0.3, CityBuilding.height(b), b.size.y * 0.5 - 0.3)
+			var k := v.size()
+			for i in 8:
+				v.append(b.pos + Vector3(h.x if i & 1 else -h.x, h.y - 0.3 if i & 2 else 0.0, h.z if i & 4 else -h.z))
+			for f: int in [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3]:
+				idx.append(k + f)
+	var a := ArrayOccluder3D.new()
+	a.set_arrays(v, idx)
+	var o := OccluderInstance3D.new()
+	o.occluder = a
+	add_child(o)

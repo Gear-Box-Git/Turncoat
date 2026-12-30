@@ -5,12 +5,21 @@ on:
   pull_request:
 jobs:
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       GODOT: 4.7.2-stable
     steps:
-      - uses: actions/checkout@v4
+      # The repository uses SHA-256 objects, which actions/checkout@v4 cannot fetch.
+      - name: Check out
+        run: |
+          git clone -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
+          git fetch -q --depth 1 origin "$GITHUB_REF"
+          git checkout -q FETCH_HEAD
       - uses: actions/cache@v4
         with:
           path: ~/godot
@@ -24,6 +33,6 @@ jobs:
           fi
           echo "$HOME/godot" >> "$GITHUB_PATH"
       - name: Import
-        run: godot --headless --path game --import
+        run: godot --headless --path game --import || godot --headless --path game --import
       - name: Test
-        run: godot --headless --path game -s res://tests/run.gd
+        run: godot --headless --fixed-fps 60 --path game -s res://tests/run.gd -- --shard=${{ matrix.shard }}/8

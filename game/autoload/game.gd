@@ -8,6 +8,7 @@ var mode: int = Mode.STORY
 var job_id := "" ## MissionDef id
 var day_index := 0 ## 0..2
 var start_dye: int = Dye.YELLOW
+var flask_dye: int = Dye.YELLOW ## what the flask is filled with on setting out
 var player: Node3D ## Player
 var city: Node3D ## City
 var mission: Node ## MissionRunner

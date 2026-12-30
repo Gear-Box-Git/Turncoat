@@ -1,0 +1,122 @@
+class_name Coach
+extends Node
+## Says the right thing at the right moment and then keeps quiet: prompts for
+## what is in reach, and each lesson once or twice, not again.
+
+const EVERY := 0.12
+const TIMES := 2 ## how often a lesson is shown over the whole game
+
+var runner: MissionRunner
+var player: Player
+var city: City
+var mark: Node3D ## stands where the stage wants you
+var _t := 0.0
+var _shown := []
+var _told := {}
+var _mark_for := -1
+
+
+func setup(r: MissionRunner, p: Player, c: City) -> void:
+	runner = r
+	player = p
+	city = c
+	mark = Node3D.new()
+	mark.name = "Mark"
+	add_child(mark)
+	if r != null:
+		r.stage_begun.connect(func(_i: int) -> void: _mark_for = -1)
+
+
+func _physics_process(dt: float) -> void:
+	_t -= dt
+	if _t > 0.0 or player == null:
+		return
+	_t = EVERY
+	_prompts()
+	_goal()
+	_lessons()
+
+
+## Only what works right now.
+func _prompts() -> void:
+	var out := []
+	var use := player.interact_target()
+	if use.kind == "interact":
+		var n: Node3D = use.node
+		out.append(["interact", n.data.get("text", "Use") if n is MissionThing else "Use"])
+	elif use.kind == "cut" and player.state == &"ground" and player.speed() < 2.0:
+		out.append(["interact", "Cut the line"])
+	match player.state:
+		&"swing":
+			out.append(["jump", "Let fly"])
+		&"hang":
+			out.append(["jump", "Climb up"])
+			out.append(["let_go", "Drop"])
+		&"climb":
+			out.append(["let_go", "Drop"])
+		&"banner":
+			out.append(["jump", "Leap off"])
+	if runner != null and out.size() < 2:
+		for z in runner.zones:
+			if z.inside and not z.bowed and z.d.pass.any(func(e: Dictionary) -> bool: return e.get("bow", false)):
+				out.append(["let_go", "Bow"])
+	if out != _shown:
+		_shown = out
+		Events.prompt.emit(out)
+
+
+func _goal() -> void:
+	if runner == null or runner.finished:
+		return
+	mark.global_position = runner.target() + Vector3.UP * 0.4
+	if _mark_for != runner.index:
+		_mark_for = runner.index
+		Events.callout.emit(mark, "", "gold", 0.0)
+	var d := mark.global_position.distance_to(player.global_position)
+	var words := str(runner.stage().get("hint", ""))
+	if words == "":
+		return
+	## from far away or up high the target is pointed out, up close it is not needed
+	if d < 26.0 or player.looking_closer:
+		Events.callout.emit(mark, words, "gold", 0.6)
+
+
+func tell(id: String, node: Node3D, text: String, kind := "info", seconds := 3.5) -> void:
+	if _told.has(id):
+		return
+	var key := "lesson:" + id
+	var n := 0
+	for h: String in Save.data.heard:
+		if h.begins_with(key):
+			n += 1
+	_told[id] = true
+	if n >= TIMES:
+		return
+	Save.data.heard.append("%s:%d" % [key, n])
+	Events.callout.emit(node, text, kind, seconds)
+
+
+func _lessons() -> void:
+	var c := player.coat
+	for s: Cloth in player.near(&"cloth"):
+		if s.wet and s.kind == "sheet" and s.size.x > 1.2 and s.centre().distance_to(player.global_position) < 9.0:
+			tell("wet", s, "Wet %s: run through it" % Dye.label(s.dye), "gold")
+			if c.is_wet() and c.dye in Dye.PRIMARIES and s.dye != c.dye and s.dye in Dye.PRIMARIES:
+				tell("mix%d%d" % [c.dye, s.dye], s, "Now, still wet: %s" % Dye.label(Dye.mix(c.dye, s.dye)), "gold")
+			break
+	if player.state == &"ground":
+		for l: SwingLine in player.near(&"swing_line"):
+			if l.point(0.5).y - player.global_position.y > 2.2 and player.global_position.y > 5.0:
+				tell("line", player, "Sprint off the edge and hold jump to catch the line")
+				break
+	var s := Game.suspicion
+	if s.level == Suspicion.Level.WANTED and s.matches(c.dye):
+		tell("wanted", player, "They hunt the %s coat. Stop wearing it" % Dye.label(c.dye), "danger", 4.5)
+	if s.level == Suspicion.Level.NOTICED:
+		tell("notice", player, "People stare. Walk, or be the right colour")
+	if c.dye != Dye.NONE and not c.is_wet() and c.fraction() < 0.25:
+		tell("fade", player, "The dye is running out", "danger")
+	if Game.raining and c.dye != Dye.NONE and c.wax_left <= 0.0:
+		tell("rain", player, "Rain washes the dye out", "danger")
+	if player.is_blending() and player.carrying == &"":
+		tell("blend", player, "In company nobody looks twice")

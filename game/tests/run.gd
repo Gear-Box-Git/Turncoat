@@ -4,7 +4,19 @@ extends SceneTree
 ## Finds tests/unit and tests/sim `test_*.gd`; each is a Node with test_* methods.
 ## A method may be async. Failures are recorded through check()/eq() on TestCase.
 
+## Counts GDScript errors: a test that stops half way must not pass.
+class ScriptErrors extends Logger:
+	var seen: Array[String] = []
+
+	func _log_error(_f: String, file: String, line: int, code: String, why: String, _n: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type == Logger.ERROR_TYPE_SCRIPT:
+			seen.append("script error: %s (%s:%d)" % [why if why != "" else code, file, line])
+
+var _errors := ScriptErrors.new()
+
+
 func _initialize() -> void:
+	OS.add_logger(_errors)
 	_main.call_deferred()
 
 
@@ -44,10 +56,13 @@ func _main() -> void:
 			idx += 1
 			if idx % int(shard[1]) != int(shard[0]):
 				continue
+			_clean()
 			var t: TestCase = script.new()
 			root.add_child(t)
 			var t0 := Time.get_ticks_msec()
+			_errors.seen.clear()
 			await t.call(n)
+			t.failures.append_array(_errors.seen.duplicate())
 			var ms := Time.get_ticks_msec() - t0
 			if t.failures.is_empty() and t.checks > 0:
 				passed += 1
@@ -63,3 +78,14 @@ func _main() -> void:
 			await process_frame
 	print("\n", passed, " passed, ", failed, " failed")
 	quit(1 if failed > 0 or passed == 0 else 0)
+
+
+## Shared state from one test must not reach the next.
+func _clean() -> void:
+	var game := root.get_node("Game")
+	for k: String in ["player", "city", "mission"]:
+		game.set(k, null)
+	game.set("raining", false)
+	game.set("suspicion", Suspicion.new())
+	Engine.time_scale = 1.0
+	paused = false

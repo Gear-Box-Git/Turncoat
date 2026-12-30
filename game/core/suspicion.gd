@@ -95,6 +95,13 @@ func matches(dye: int) -> bool:
 	return level == Level.WASHED or (level == Level.WANTED and dye == wanted_dye)
 
 
+## The wanted coat ran dry while somebody watched: they now look for the bare
+## coat. The player did not choose it, so it isn't one of the counted changes.
+func witnessed_fade(new_dye: int) -> void:
+	if level == Level.WANTED:
+		raise(new_dye)
+
+
 ## The hunt went cold (nobody who knows the description has seen it for a while).
 func hunt_lost() -> void:
 	if level != Level.WANTED:

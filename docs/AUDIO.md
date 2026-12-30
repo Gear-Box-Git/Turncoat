@@ -1,0 +1,66 @@
+# Audio
+
+All sound is synthesised by the scripts in `tools/audio` (NumPy and SciPy, encoded with ffmpeg). No samples, no outside material.
+
+## Ilo's theme
+
+4/4, D minor with a raised fourth. A leap of a fifth (the jump), a sly half-step under it (the coat turning), the leap again a third higher, then higher, then a sidelong walk home.
+
+```
+Dm                            G/D                               F                             Am
+D4:.5 A4:1.5 G#4:.5 A4:.5 C5:1 | B4:.5 A4:.5 G4:1.5 F4:.5 E4:1 | F4:.5 C5:1.5 B4:.5 C5:.5 E5:1 | D5:.5 C5:.5 A4:3 |
+Dm            Bb                 Gm                C                A7                                        Dm
+D4:.5 A4:1 D5:1.5 C5:.5 Bb4:.5 | A4:.5 Bb4:.5 A4:.5 G4:.5 F4:1 G4:1 | G#4:.5 A4:1 F4:.5 E4:.5 C#4:.5 E4:1 | D4:3 r:1
+```
+
+`pitch:length in beats`, `r` is a rest. The finale and credits end on it in D major. Every quarter bends it to its own metre.
+
+| Track | Metre, tempo, key | Lead | Loop |
+|---|---|---|---|
+| yellow | 4/4, 112, D minor (raised 4th) | oud | 102.9 s |
+| red | 4/4, 88, G minor | low double reeds, frame drum | 98.2 s |
+| blue | 6/8, dotted quarter 66, A minor | concertina, bowed bass | 101.8 s |
+| green | 7/8 (3+2+2), eighth 208, G major / E minor | wooden flute, harp | 96.9 s |
+| rain_escape | 4/4, 138, D minor | all in turn | 97.4 s |
+| finale | 4/4, 104, D minor to D major | one stem per quarter | 92.3 s |
+| purple_room | 4/4, 56, D minor | viol, harp, glass | 102.9 s |
+| hub / title | 3/4, 80, F / 4/4, 66, D minor | harp, concertina / flute | 90 / 87.3 s |
+| credits | 4/4, 104 | everyone, once each, then together | 135 s, no loop |
+
+Quarter stems: `bed`, `rhythm`, `lead`, `speed` (sprint), `suspicion` (Noticed), `chase` (Wanted, Washed). Bed, rhythm and lead together sit near -16 LUFS. Tails and reverb are wrapped round the loop when rendered, so there is no seam.
+
+## Build
+
+```
+python3 tools/audio/build.py            all of it
+python3 tools/audio/build.py list       names
+python3 tools/audio/build.py red:lead   one stem; also sfx_feet, voices, ambience:rain ...
+python3 tools/audio/check.py [track]    loudness, true peak, octave balance, seam, beat grid, key
+python3 tools/audio/check.py files      clipping and total size of every file
+```
+
+Every build rewrites `game/audio/audio_manifest.gd`, the only list of files the runtime uses. `score.py` holds the notation and the players, `strings.py`, `lines.py` and `perc.py` the instruments, `foley.py` the effect parts.
+
+## Runtime (`Audio`)
+
+`game/audio/audio_director.gd` listens to `Events`; most systems need no direct call.
+
+| Call | Use |
+|---|---|
+| `music(track)` | a track above, `"city"` to follow the quarter, `""` for silence |
+| `stinger(name)` | complete, failure, caught, noticed, wanted, washed, hunt_lost, letter, objective, checkpoint, change, mix, quarter_* |
+| `play_ui(name)` | move, confirm, back, error, toggle, slider, page, pause, stamp, record, mark_on, mark_off, zoom_in, zoom_out |
+| `play(name, pos, db, pitch)` | any effect; with no position it is not placed |
+| `loop(id, name, level, pos)` | named loop, e.g. `dyes_loop`, `fountain_loop`; level 0 ends it |
+| `set_place(place)` | none, city, attic (laundry), dome (sealed rooms): ambience and echo |
+| `finale_join(quarter)`, `finale_reset()` | bring a quarter's instrument into the finale |
+
+- `quarter_entered` starts `"city"` if nothing else was asked for. A named track stays until the next `music()` call.
+- `mission_event`: `ui {sound}`, `sound {name, pos}`, `job_complete`, `job_failed`, `letter_taken`, `letter_delivered {quarter}`.
+- Layer changes wait for a bar line; chase and suspicion wait only for a beat. Tracks cross-fade from a bar line.
+- Buses: Master, Music, Sfx, Voice, Ambience, Reverb. Placed sounds reach Reverb through an area on physics layer 20.
+- `vol_sfx` also sets ambience.
+
+## Voices
+
+Speech is a wordless murmur; subtitles carry the words. Talk carries about 30 m, whispers 16 m, shouts 95 m, so a shout can be followed by ear as it spreads. `VoiceCast` picks the take whose syllable count is closest to the line. A person sounds like `ilo`, `oda`, `mordant`, `judge` or `warden` if a `voice` meta, `model` or `person_name` says so, or if in group `warden`; everybody else is given one of six neighbours and keeps it.

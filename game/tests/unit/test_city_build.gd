@@ -1,0 +1,128 @@
+extends TestCase
+## The whole city built once per test, headless, with its colliders.
+
+const SOLID := 1
+
+
+func _city(day := {}) -> City:
+	var c := City.build(day)
+	add_child(c)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	return c
+
+
+func test_builds_in_time_with_its_markers() -> void:
+	var c := await _city({"wash": [Dye.RED], "index": 1})
+	check(c.build_ms < 5000, "took %d ms" % c.build_ms)
+	eq(Game.city, c)
+	eq(c.streets.islands() >= 1, true)
+	for id: String in ["market_house", "purple_room", "purple_letter", "dome_door", "dome_balcony", "jail", "cell_0", "glasshouse", "home_yellow", "crow_nest"]:
+		check(c.has_marker(id), "marker " + id)
+	c.queue_free()
+
+
+func test_markers_have_floor_and_room() -> void:
+	var c := await _city()
+	var space := c.get_world_3d().direct_space_state
+	var body := CapsuleShape3D.new()
+	body.radius = 0.28
+	body.height = 1.6
+	for id: String in c.markers():
+		var p := c.marker(id).origin
+		var down := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.8, SOLID)
+		check(not space.intersect_ray(down).is_empty(), "%s floats at %s" % [id, p])
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = body
+		q.collision_mask = SOLID
+		q.transform = Transform3D(Basis(), p + Vector3.UP * 0.95)
+		var hits := space.intersect_shape(q, 4)
+		check(hits.is_empty(), "%s is inside something at %s" % [id, p])
+	c.queue_free()
+
+
+func test_roofs_are_solid_and_streets_clear() -> void:
+	var c := await _city()
+	var space := c.get_world_3d().direct_space_state
+	for b: Dictionary in c.buildings():
+		if b.get("open", false):
+			continue
+		var top := CityBuilding.ridge_height(b)
+		var hits := 0
+		for k: Vector2 in [Vector2(-0.3, -0.3), Vector2(0.3, 0.3), Vector2(-0.3, 0.3), Vector2(0.3, -0.3), Vector2(0.0, 0.2)]:
+			var at := Vector3(b.pos.x + k.x * b.size.x, top + 4.0, b.pos.z + k.y * b.size.y)
+			var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + Vector3.DOWN * 8.0, SOLID))
+			if not h.is_empty() and h.position.y > CityBuilding.height(b) - 0.6:
+				hits += 1
+		check(hits >= 4, "%s: roof catches %d of 5" % [b.id, hits])
+	var body := SphereShape3D.new()
+	body.radius = 0.3
+	for i in c.streets.node_count():
+		if c.streets.roof[i]:
+			continue
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = body
+		q.collision_mask = SOLID
+		q.transform = Transform3D(Basis(), c.streets.pos[i] + Vector3.UP * 0.9)
+		check(space.intersect_shape(q, 1).is_empty(), "street node blocked at %s" % c.streets.pos[i])
+	c.queue_free()
+
+
+func test_wash_days_wet_the_right_cloth() -> void:
+	var c := await _city({"wash": [Dye.RED], "index": 1, "backdrop": false})
+	var wet := 0
+	for s in c.cloths():
+		if s.wet and s.kind == "sheet":
+			wet += 1
+	check(wet > 10, "wet sheets %d" % wet)
+	check(c.is_wet({"dye": Dye.RED}) and not c.is_wet({"dye": Dye.BLUE}))
+	check(c.is_wet({"dye": Dye.BLUE, "days": [1]}) and not c.is_wet({"dye": Dye.RED, "days": [2]}), "a sheet's own days win")
+	c.queue_free()
+
+
+func test_swing_lines_match_the_movement_metrics() -> void:
+	var c := await _city({"backdrop": false})
+	for n in range(1, c.layouts.size()):
+		var swings: Array = c.layouts[n].lines.filter(func(e: Dictionary) -> bool: return e.has("swing"))
+		if n < City.LAYOUTS.size(): # the jobs' own additions come after the quarters
+			check(swings.size() >= 3, "%s: %d swing lines" % [City.LAYOUTS[n], swings.size()])
+		for e: Dictionary in swings:
+			var mid: Vector3 = (e.a + e.b) * 0.5
+			var from := c._building(e.swing[0])
+			var rise := mid.y - CityBuilding.rim(from)
+			var out := _off(CityGraph.rect_of(from), Vector2(mid.x, mid.z))
+			check(rise > 2.5 and rise < 3.1 and out > 1.5 and out < 3.6, "%s: %.2f up, %.2f out" % [e.swing, rise, out])
+	c.queue_free()
+
+
+func _off(r: Rect2, p: Vector2) -> float:
+	return Vector2(maxf(maxf(r.position.x - p.x, p.x - r.end.x), 0.0), maxf(maxf(r.position.y - p.y, p.y - r.end.y), 0.0)).length()
+
+
+func test_weather_changes() -> void:
+	var c := await _city({"backdrop": false, "only": ["square"]})
+	check(not c.weather.is_raining())
+	c.weather.change("rain", 0.1)
+	for i in 30:
+		c.weather._process(0.02)
+	check(c.weather.is_raining() and Game.raining, "rains")
+	c.queue_free()
+	Game.raining = false
+
+
+func test_cloth_visual_wakes_and_drops() -> void:
+	var c := await _city({"backdrop": false, "only": ["yellow"]})
+	var s: Cloth = c.cloths().filter(func(x: Cloth) -> bool: return x.kind == "sheet")[0]
+	var v: ClothVisual = s.visual
+	v.push(s.global_position + Vector3.DOWN, s.global_basis.z * 6.0)
+	for i in 10:
+		v._process(1.0 / 60.0)
+	check(absf(v._swing.x) > 0.05, "a push swings the sheet")
+	for i in 900:
+		v._process(1.0 / 60.0)
+	check(absf(v._swing.x) < 0.05, "and it settles, %f" % v._swing.x)
+	s.line.cut()
+	for i in 30:
+		v._process(1.0 / 60.0)
+	check(v._down, "a cut line lets it fall")
+	c.queue_free()

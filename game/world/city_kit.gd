@@ -1,0 +1,78 @@
+class_name CityKit
+extends RefCounted
+## Meshes of the modular kit by name, plus how each piece is drawn:
+## how far it is worth drawing, what stands in for it beyond that, and whether
+## it is big enough to earn a shadow.
+
+const DIR := "res://assets/city/kit/"
+const FILES := ["openings", "roof", "street", "market", "harbour", "garden", "landmark"]
+const NEAR := 44.0
+
+static var _mesh := {} ## StringName -> ArrayMesh
+static var _imported: Array[Material] = [] ## kept: freeing them one file at a time recompiles their shader
+
+
+static func mesh(n: StringName) -> Mesh:
+	if _mesh.is_empty():
+		_load_all()
+	if not _mesh.has(n):
+		push_error("CityKit: no piece '%s'" % n)
+		return null
+	return _mesh[n]
+
+
+static func names() -> Array:
+	if _mesh.is_empty():
+		_load_all()
+	return _mesh.keys()
+
+
+static func _load_all() -> void:
+	for f: String in FILES:
+		var ps := load(DIR + f + ".glb") as PackedScene
+		if ps == null:
+			push_error("CityKit: missing " + f)
+			continue
+		var root := ps.instantiate()
+		for c in root.find_children("*", "MeshInstance3D", true, false):
+			var m := (c as MeshInstance3D).mesh as ArrayMesh
+			for s in m.get_surface_count():
+				var mn := m.surface_get_name(s)
+				var old := m.surface_get_material(s)
+				if old != null and old.resource_name != "":
+					mn = old.resource_name
+				_imported.append(old)
+				var use := &"kit"
+				if mn.begins_with("foliage"):
+					use = &"foliage"
+				elif mn.begins_with("glass"):
+					use = &"glass"
+				elif String(c.name).begins_with("tiles_"):
+					use = &"tiles_far" if c.name == &"tiles_far" else &"tiles"
+				m.surface_set_material(s, CityMaterials.get_mat(use))
+			_mesh[StringName(c.name)] = m
+		root.free()
+
+
+## {end, far, shadow}: end 0 = always drawn; far = stand-in piece from `end` on.
+static func rule(n: StringName) -> Dictionary:
+	var s := String(n)
+	if s.begins_with("win_"):
+		if s.begins_with("win_far"):
+			return {"end": 0.0, "shadow": false}
+		return {"end": NEAR, "far": &"win_far_bare" if s.ends_with("bare") else &"win_far_shut", "shadow": false}
+	if s.begins_with("tiles_") and s != "tiles_far":
+		return {"end": NEAR, "far": &"tiles_far", "shadow": false}
+	match n:
+		&"tiles_far", &"ridge_far": return {"end": 0.0, "shadow": false}
+		&"ridge": return {"end": NEAR, "far": &"ridge_far", "shadow": false}
+		&"verge", &"gutter": return {"end": 60.0, "shadow": false}
+		&"drum", &"dome", &"dome_tower", &"ship", &"mast", &"crane", &"smokestack", &"tree_oak", &"cypress", &"tree_olive", &"glass_bay", &"glass_end":
+			return {"end": 0.0, "shadow": true}
+		&"chimney_0", &"chimney_1", &"chimney_2", &"pole": return {"end": 95.0, "shadow": true}
+		&"hedge", &"pergola", &"tree_lemon", &"ivy_a", &"ivy_b", &"vine_a", &"beam", &"downpipe": return {"end": 75.0, "shadow": n != &"downpipe"}
+		&"stall_a", &"stall_b", &"stall_c", &"stall_cloth", &"cart", &"well", &"fountain", &"vat", &"pier", &"stair", &"rowboat", &"trellis", &"net":
+			return {"end": 65.0, "shadow": true}
+		&"grass", &"lavender", &"fern", &"letter", &"shard_0", &"shard_1", &"shard_2", &"flower_box", &"fish_crate", &"rope_coil", &"sack", &"lantern":
+			return {"end": 42.0, "shadow": false}
+	return {"end": 55.0, "shadow": true}

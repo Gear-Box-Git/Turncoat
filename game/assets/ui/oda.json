@@ -1,0 +1,35 @@
+{
+	"entries": [
+		{"id": "welcome", "when": {}, "lines": [
+			["Oda", "There you are, Ilo. The coat is dry, the stove is on, and I have work for you."],
+			["Ilo", "What kind of work?"],
+			["Oda", "The kind nobody should notice. In this city people look at the coat, not at the face. Wear their colour and you are one of them."],
+			["Oda", "Wet washing dyes whatever runs through it. Look for the shine and the drips. Dry cloth does nothing."],
+			["Oda", "Take a job from the map, choose a washing day, dip your coat, and go."]]},
+		{"id": "mixing", "when": {"done_min": 1}, "lines": [
+			["Oda", "Ten seconds. That is how long a coat stays properly wet."],
+			["Oda", "Put a second colour on it in that time and the two run together. Red and blue, for one. You will not find that colour on any line."]]},
+		{"id": "flask", "when": {"tool": "flask"}, "lines": [
+			["Oda", "The little bottle on the shelf is yours now. One splash. Keep it for the moment you need it, not the moment you want it."]]},
+		{"id": "seen", "when": {"done_min": 2}, "lines": [
+			["Oda", "A warden who sees you change knows both coats. Behind a sheet, under an awning, round a chimney: that is where you change."],
+			["Ilo", "And if they see me three times?"],
+			["Oda", "Then no colour helps. They will come with buckets. Leave the quarter and let them dry off."]]},
+		{"id": "hook", "when": {"tool": "hook"}, "lines": [
+			["Oda", "That hook belonged to a rigger. It rides any line, and it does not care how heavy the washing is."]]},
+		{"id": "purple", "when": {"mix": "purple"}, "lines": [
+			["Oda", "So you made it. Nobody hangs that one out to dry. The people who wear it would rather you did not know how easy it is."]]},
+		{"id": "wax", "when": {"tool": "wax"}, "lines": [
+			["Oda", "Wax for the coat. In the rain you have a minute before it gives. Count."]]},
+		{"id": "letters", "when": {"done_min": 5}, "lines": [
+			["Oda", "Every letter you bring back goes to the one it was written to. You should see their faces."],
+			["Ilo", "Do they wear their colours?"],
+			["Oda", "Less every week."]]},
+		{"id": "last", "when": {"done_min": 9}, "lines": [
+			["Oda", "One more. When it is done, come and stand in the square with the rest of us. Any coat you like."]]},
+		{"id": "a1", "again": true, "when": {}, "lines": [["Oda", "Walk, and the dye lasts. Sprint, and it runs off you."]]},
+		{"id": "a2", "again": true, "when": {}, "lines": [["Oda", "If they shout, do not argue with them. Go up. Wardens hate roofs."]]},
+		{"id": "a3", "again": true, "when": {"done_min": 1}, "lines": [["Oda", "Orange may run and nobody asks. Messengers are always late."]]},
+		{"id": "a4", "again": true, "when": {"done_min": 2}, "lines": [["Oda", "Cut a line and the sheet is gone for the day. Be sure you do not need it on the way back."]]}
+	]
+}
