@@ -29,9 +29,15 @@ class Outfit:
             trim = _carry(trim[0], trim[1], m.v)
         T.tint(m, h, None if trim is None else 1 - np.minimum(trim, 0.1) / 0.1, 1.0 if dye else 0.0)
         if kw.get("fall"):
-            m.c[:, 3] = 0  # falling cloth: build_cast turns this into its bearing
+            m.c[:, 3] = 0.3 if kw.get("over") else 0  # falling cloth: build_cast turns this into its bearing
         self.pieces.append((m, dict(fabric=fabric, color=color, dye=dye, slot=slot, detail=detail) | kw))
         return m
+
+    def fold(self, gain):
+        """Model the sleeve and waist folds of everything worn so far (build_cast.crease)."""
+        for m, spec in self.pieces:
+            if spec["fabric"] in ("wool", "linen", "silk") and not spec.get("fall") and not spec.get("soft"):
+                spec["fold"] = gain
 
     # --- garments ---------------------------------------------------------
     def shirt(self, color, ease=0.005, dy=0.012, fabric="linen", front_only=True, down=-0.02, collar=True, inside=None, **kw):
@@ -95,7 +101,7 @@ class Outfit:
         f = self.fig
         for i, m in enumerate(T.coat_tails(f, f.waist_y + top_dy, hem_y, opening, vent, ease, flare, folds, depth, seed=self.seed)):
             t = m.v[:, 1] - hem_y if trim else None
-            m = with_rim(m, 0.006, lambda p: p[:, 1] < f.waist_y)
+            m = with_rim(m, 0.009, lambda p: p[:, 1] < f.waist_y)
             t = m.v[:, 1] - hem_y if trim else None
             self.add(m, fabric, color, dye, hem=hem, trim=t, fall=True, **kw)
 
@@ -103,7 +109,7 @@ class Outfit:
         f = self.fig
         m = T.skirt(f, f.waist_y + top_dy, hem_y, ease, flare, folds, depth, seed=self.seed)
         self.last_skirt = m
-        fin = with_rim(m, 0.006, lambda p: p[:, 1] < f.waist_y - 0.1)
+        fin = with_rim(m, 0.009, lambda p: p[:, 1] < f.waist_y - 0.1)
         self.skirt_at = len(self.pieces)
         return self.add(fin, fabric, color, dye, hem=hem, trim=(fin.v[:, 1] - hem_y) if trim else None, fall=True, **kw)
 
@@ -208,7 +214,7 @@ class Outfit:
         # The skirt stops just inside the apron, or its folds would show through.
         under, spec = self.pieces[self.skirt_at]
         self.pieces[self.skirt_at] = (clip(under, 0.045 - field(under.v)), spec)
-        self.add(T.weld(m), fabric, color, fall=True, dirt=1.0)
+        self.add(T.weld(m), fabric, color, fall=True, over=True, dirt=1.0)
         if bib is not None:
             y1 = f.neck_y - 0.17 * f.scale
             g = np.minimum.reduce([0.10 * f.scale - np.abs(bib.v[:, 0]), y1 - bib.v[:, 1], 0.02 - bib.v[:, 2]])

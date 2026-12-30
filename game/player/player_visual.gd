@@ -5,6 +5,7 @@ extends Node3D
 
 const SCRIPT := "res://player/character_visual.gd"
 const MODEL := "res://assets/characters/ilo.glb"
+const RAIN_WET := 0.3 ## darkens a coat in rain, well short of the shine of fresh dye
 const SOAK_TIME := 1.8 ## the front races up the tails, then creeps to the collar
 const SAG := 0.09
 const BLEND := {&"jump_start": 0.06, &"vault": 0.06, &"roll": 0.05, &"land": 0.05, &"wallrun_up": 0.06,
@@ -17,6 +18,7 @@ var _anim: StringName = &""
 var _from := Dye.NONE
 var _to := Dye.NONE
 var _soak := 1.0
+var _rain := 0.0
 var _at := Vector3.ZERO
 var _sag := 0.0
 var _holds: Holds
@@ -59,7 +61,10 @@ func _physics_process(dt: float) -> void:
 	position = _p.global_basis.inverse() * _p.visual_offset + Vector3.DOWN * _sag
 	if i.is_empty():
 		return
-	if _soak < 1.0 or _p.coat.is_wet() or _to != _p.coat.dye:
+	var rain := move_toward(_rain, RAIN_WET if Game.raining else 0.0, dt * 0.06)
+	var damp := rain != _rain
+	_rain = rain
+	if damp or _soak < 1.0 or _p.coat.is_wet() or _to != _p.coat.dye:
 		if _soak >= 1.0 and _to != _p.coat.dye:
 			_from = _p.coat.dye # set directly: the hub vats, a checkpoint
 			_to = _from
@@ -103,8 +108,8 @@ func _behind_clip(i: Dictionary) -> float:
 		y = from.y + up / 2.0 * (to.y - from.y) # the clip climbs 2 m
 		y -= 0.12 * smoothstep(0.25, 0.4, u) * smoothstep(0.62, 0.48, u) # and leans on its arms
 	else: # and vaults 1 m, passing low enough for one straight arm
-		y = lerpf(from.y, to.y, u) + (up - 0.32 * smoothstep(0.1, 0.3, u) * smoothstep(0.65, 0.42, u)) * float(i.vault_height)
-	return clampf(_p.global_position.y - y, 0.0, 0.9)
+		y = lerpf(from.y, to.y, u) + (up - 0.32 * smoothstep(0.1, 0.3, u) * smoothstep(0.68, 0.48, u)) * float(i.vault_height)
+	return clampf(_p.global_position.y - y, 0.0, 0.93)
 
 
 ## Feet keep pace with the ground, and timed moves end when the clip does.
@@ -122,7 +127,7 @@ func _rate(i: Dictionary) -> float:
 func _paint() -> void:
 	if _real:
 		body.call(&"set_dye", _from, _to, 1.0 - pow(1.0 - _soak, 1.7))
-		body.call(&"set_wet", _p.coat.wet_fraction())
+		body.call(&"set_wet", maxf(_p.coat.wet_fraction(), _rain))
 	else:
 		(body as StandIn).set_color(Dye.color(_from).lerp(Dye.color(_to), _soak), _p.coat.wet_fraction())
 
@@ -190,8 +195,8 @@ class Holds:
 			hand.reverse()
 		_v.hand_rate = (30.0 if i.state == &"vault" else 14.0) if float(i.duration) > 0.0 else 9.0
 		var state: StringName = i.state
-		_v.brace(0.42 if state == &"vault" and float(i.progress) < 0.42 and float(i.vault_height) > 0.6 else 0.0,
-			0.24 if state == &"vault" and float(i.progress) < 0.42 and float(i.vault_height) > 0.6 else 0.0)
+		var low := state == &"vault" and float(i.vault_height) > 0.6
+		_v.brace(0.42 if low and float(i.progress) < 0.38 else 0.0, 0.24 if low and float(i.progress) < 0.5 else 0.0)
 		var used := false
 		if hand[0] != null and hand[1] != null:
 			used = true
@@ -310,7 +315,7 @@ class Holds:
 			var edge: Vector3 = hand[k]
 			var chest := _v.joint_at("Spine1").y
 			var press := 1.0 if one else smoothstep(edge.y - 0.30, edge.y - 0.05, chest)
-			var flat := _v.hand_pose(k, edge + into * (0.13 if one else 0.075), into, -UP, 0.06, 0.024)
+			var flat := _v.hand_pose(k, edge + into * (_depth(edge, into) if one else 0.075), into, -UP, 0.06, 0.024)
 			var lip := _v.hand_pose(k, edge - into * 0.002 + UP * 0.010, UP - into * 0.10, into, 0.112, 0.014)
 			if (one and k == 1) or u > 0.72:
 				continue
@@ -330,8 +335,14 @@ class Holds:
 				if a.y < lip_y + 0.02 and deep > 0.0:
 					ankles[k] = _v.foot_pose(k, a, UP * 0.7 + into * 0.7, into * 0.7 - UP * 0.7)
 					ankles[k].origin = a - into * deep
-		_v.hand_ik(wrists[0], wrists[1], bend)
+		_v.hand_ik(wrists[0], wrists[1], bend, UP if one else Vector3.ZERO)
 		_v.foot_pin(ankles[0], ankles[1])
+
+	## How far past the lip a vaulting hand lands: the further, the longer it can push.
+	func _depth(edge: Vector3, into: Vector3) -> float:
+		var at := edge + into * 0.27 # the finger tips
+		var q := PhysicsRayQueryParameters3D.create(at + UP * 0.1, at - UP * 0.05, 1)
+		return 0.17 if _p.get_world_3d().direct_space_state.intersect_ray(q) else 0.13
 
 	## Fists round a washing line, turning with the swing of the body.
 	func _line(hand: Array) -> void:

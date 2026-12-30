@@ -20,6 +20,7 @@ const CHAINS: Array[String] = ["CoatFL", "CoatFR", "CoatSL", "CoatSR", "CoatBL",
 const AIRBORNE: Array[StringName] = [&"jump_start", &"fall", &"roll", &"vault", &"step_up", &"wallrun_up", &"hang", &"shimmy_l", &"shimmy_r",
 	&"mantle", &"climb_up", &"climb_down", &"slide", &"banner_slide", &"swing", &"awning_bounce", &"balance_walk", &"balance_idle", &"sit", &"crouch_perch"]
 const LEG_PARAMS: Array[StringName] = [&"leg_hip_l", &"leg_knee_l", &"leg_foot_l", &"leg_hip_r", &"leg_knee_r", &"leg_foot_r"]
+const LID_REST := 4.0 ## degrees the upper lid is lowered
 const SPRING_FAR := 14.0 ## springs and foot IK rest beyond this distance from the camera
 
 @export var character := "ilo"
@@ -96,6 +97,8 @@ func _ready() -> void:
 				_boost(settings.get_v(k)))
 	for b: String in ["LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"]:
 		_leg_bones.append(skeleton.find_bone(b))
+	for b: String in ["LeftLid", "RightLid"]: # at ease, not staring
+		skeleton.set_bone_pose_rotation(skeleton.find_bone(b), Quaternion(Vector3.RIGHT, deg_to_rad(-LID_REST)))
 	skeleton.skeleton_updated.connect(_tell_legs)
 	play(&"idle", 0.0)
 	player.seek(_phase_seed * player.current_animation_length, true)
@@ -224,10 +227,12 @@ func _physics_process(delta: float) -> void:
 ## Pin hands to the world; pass null to leave a hand to the clip. A Vector3 places
 ## the wrist alone. A Transform3D from hand_pose() also turns the hand, and `bend`
 ## then bends the three joints of every finger, in degrees from the open hand.
-func hand_ik(left: Variant, right: Variant, bend := Vector3(20, 25, 15)) -> void:
+## With `above` (a world direction) hands come down on their holds from that side.
+func hand_ik(left: Variant, right: Variant, bend := Vector3(20, 25, 15), above := Vector3.ZERO) -> void:
 	if cheap:
 		return
 	_grip.bend = bend
+	_grip.above = above
 	for i in 2:
 		var v: Variant = left if i == 0 else right
 		_hand_want[i] = 0.0 if v == null else 1.0

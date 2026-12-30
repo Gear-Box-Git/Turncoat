@@ -39,10 +39,20 @@ def swatch(color, fab="linen"):
     return T.tint(m, dye=0), dict(fabric="flat", color=color, dye=False)
 
 
+def crease(fig, m, gain):
+    """Raise the big folds of sleeves and waist in the mesh itself, so that they
+    show in the outline. What lies on the coat moves with it."""
+    n = m.normals()
+    h = fabric.limb_folds(fig, m.v, n, 1.0) + fabric.trunk_folds(fig, m.v, n, 1.0)
+    m.v += n * m.smooth_field(h * gain, 1)[:, None]
+
+
 def paint_cloth(fig, pieces, size, ao_of):
     meshes, specs = [], []
     for m, s in pieces:
         m = m.copy()
+        if s.get("fold"):
+            crease(fig, m, s["fold"])
         m.part[:] = 0
         meshes.append(m)
         specs.append(s)
@@ -170,13 +180,17 @@ def _cloth(m, tris):
 
 def bearings(fig, m):
     """What drape.gdshaderinc needs of falling cloth: alpha is its bearing round
-    the hips (0.45 front, 0..0.9 a full turn; 1 elsewhere), blue how free it is."""
-    k = (m.c[:, 3] < 0.5)
+    the hips (0.45 front, 0..0.9 a full turn; 1 elsewhere), blue how free it is, green its layer: 4 cm over the range, 0.5 the outside of the skirt."""
+    k = m.c[:, 3] < 0.5
+    over = m.c[k, 3] > 0.15  # an apron on top
     hip = fig.j("Hips")
     a = np.arctan2(m.v[k, 0], -(m.v[k, 2] - hip[2]))
+    n = m.normals()[k]
+    lining = n[:, 0] * np.sin(a) - n[:, 2] * np.cos(a) < -0.2
     m.c[~k, 3] = 1
     m.c[k, 3] = (a / (2 * np.pi) + 0.5) * 0.9
     m.c[k, 2] = T.smoothstep(fig.waist_y + 0.005, fig.waist_y - 0.05, m.v[k, 1])
+    m.c[k, 1] = 0.5 + np.where(over, np.where(lining, 0.007, 0.012), np.where(lining, -0.009, 0.0)) / 0.04
     return m
 
 

@@ -448,6 +448,8 @@ def chain_weights(A, T, split_front, vent):
     lo, hi = (k - 1) % 6, k % 6
     gap = (s[hi] - s[lo]) % (2 * np.pi)
     x = smoothstep(0, 1, ((a - s[lo]) % (2 * np.pi)) / gap)
+    if not split_front:  # a closed skirt: spread the pull between the legs as wide as it goes
+        x = ((a - s[lo]) % (2 * np.pi)) / gap
     if split_front:
         fr = (lo == 2) & (hi == 3)
         x = np.where(fr, (a > 0).astype(float), x)

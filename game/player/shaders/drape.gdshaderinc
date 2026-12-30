@@ -4,7 +4,8 @@
 //
 // COLOR.a says which way a point of the cloth faces round the hips, as a turn
 // from the front (0.45 is the front, 0..0.9 one turn); 1 is not falling cloth.
-// COLOR.b is how free it is, 0 under the belt.
+// COLOR.b is how free it is, 0 under the belt. COLOR.g is its layer: 0.5 is the
+// outside of the skirt, less the lining, more an apron; 4 cm over the range.
 
 instance uniform vec3 leg_hip_l : instance_index(7) = vec3(0.0);
 instance uniform vec3 leg_knee_l : instance_index(8) = vec3(0.0);
@@ -17,6 +18,7 @@ instance uniform vec3 leg_foot_r : instance_index(12) = vec3(0.0);
 const vec2 THIGH = vec2(0.116, 0.024);
 const vec2 KNEE = vec2(0.100, 0.010);
 const vec2 CALF = vec2(0.104, -0.018);
+const vec2 HANG = vec2(0.070, 0.0);
 const vec2 ANKLE = vec2(0.096, -0.010);
 
 // Push p out of the limb a-b, towards the side of it that the cloth hangs on.
@@ -39,22 +41,24 @@ void drape_over(inout vec3 p, inout vec3 n, vec3 a, vec3 b, vec2 ra, vec2 rb, ve
 	float along = dot(d, o);
 	float aside = length(d - along * o);
 	// Over the limb it follows the round, beside it it falls away like a tent.
-	float want = aside < r * 0.7071 ? sqrt(r * r - aside * aside) : r * 1.4142 - aside;
+	// The slope of the tent is gentle, so that neighbours part little.
+	float want = aside < r * 0.6 ? sqrt(r * r - aside * aside) : r * 1.25 - aside * 0.75;
 	float push = clamp(want - along, 0.0, 0.45) * free;
 	p += o * push;
 	vec3 round_n = d + o * push;
 	round_n = normalize(round_n - ax * dot(round_n, ax) + o * 0.02);
-	n = normalize(mix(n, inner > 0.0 ? -round_n : round_n, clamp(push * 14.0, 0.0, 0.75)));
+	n = normalize(mix(n, inner > 0.004 ? -round_n : round_n, clamp(push * 14.0, 0.0, 0.75)));
 }
 
 void drape(inout vec3 p, inout vec3 n, vec4 color) {
-	if (color.a > 0.95 || color.b < 0.004) {
+	if (color.a > 0.95) {
 		return;
 	}
 	float turn = (color.a / 0.9 - 0.5) * TAU;
 	vec3 o = vec3(sin(turn), 0.0, -cos(turn));
 	// The lining is a second layer just inside; keep it there.
-	float inner = dot(n, o) < 0.0 ? 0.006 : 0.0;
+	float inner = (0.5 - color.g) * 0.04;
+	float loose = color.b;
 	// The calf runs on into the boot, which kicks up under the tails.
 	vec3 boot_l = leg_foot_l + (leg_foot_l - leg_knee_l) * 0.4;
 	vec3 boot_r = leg_foot_r + (leg_foot_r - leg_knee_r) * 0.4;
@@ -66,13 +70,18 @@ void drape(inout vec3 p, inout vec3 n, vec4 color) {
 	vec3 up_r = normalize(leg_knee_r - leg_hip_r + vec3(0.0, -1e-4, 0.0));
 	float bend_l = 1.0 - dot(up_l, normalize(leg_foot_l - leg_knee_l + vec3(0.0, -1e-4, 0.0)));
 	float bend_r = 1.0 - dot(up_r, normalize(leg_foot_r - leg_knee_r + vec3(0.0, -1e-4, 0.0)));
-	float thigh_l = color.b * (1.0 - behind * smoothstep(0.2, 0.7, -up_l.z));
-	float thigh_r = color.b * (1.0 - behind * smoothstep(0.2, 0.7, -up_r.z));
-	float calf_l = color.b * (1.0 - ahead * smoothstep(0.05, 0.35, bend_l));
-	float calf_r = color.b * (1.0 - ahead * smoothstep(0.05, 0.35, bend_r));
+	float thigh_l = loose * (1.0 - behind * smoothstep(0.2, 0.7, -up_l.z));
+	float thigh_r = loose * (1.0 - behind * smoothstep(0.2, 0.7, -up_r.z));
+	float calf_l = loose * (1.0 - ahead * smoothstep(0.05, 0.35, bend_l));
+	float calf_r = loose * (1.0 - ahead * smoothstep(0.05, 0.35, bend_r));
+	// ... so in front it hangs as a curtain straight down from the knee.
+	vec3 fall_l = leg_knee_l + vec3(0.0, -0.5, -0.02);
+	vec3 fall_r = leg_knee_r + vec3(0.0, -0.5, -0.02);
 	for (int k = 0; k < 2; k++) {
 		drape_over(p, n, leg_knee_l, boot_l, CALF, ANKLE, o, calf_l, inner);
 		drape_over(p, n, leg_knee_r, boot_r, CALF, ANKLE, o, calf_r, inner);
+		drape_over(p, n, leg_knee_l, fall_l, KNEE, HANG, o, loose * ahead, inner);
+		drape_over(p, n, leg_knee_r, fall_r, KNEE, HANG, o, loose * ahead, inner);
 		drape_over(p, n, leg_hip_l, leg_knee_l, THIGH, KNEE, o, thigh_l, inner);
 		drape_over(p, n, leg_hip_r, leg_knee_r, THIGH, KNEE, o, thigh_r, inner);
 	}
