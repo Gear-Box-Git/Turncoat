@@ -83,9 +83,9 @@ static func go(path: String, t := "", l := "") -> void:
 	tree.paused = true # nothing goes on behind the cloth
 	await s._read_ahead(path)
 	## Play may build its city on this thread, and two at once share caches
-	while path == PLAY and Builder.busy() and s._age < GIVE_UP:
+	while _trip == trip and is_instance_valid(s) and path == PLAY and Builder.busy() and s._age < GIVE_UP:
 		await tree.process_frame
-	if _trip == trip:
+	if _trip == trip and is_instance_valid(s):
 		Game.goto_scene(path)
 
 

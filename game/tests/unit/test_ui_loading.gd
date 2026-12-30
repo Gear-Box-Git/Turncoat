@@ -249,3 +249,22 @@ func test_every_city_material_is_read_before_the_thread() -> void:
 	check(names.size() >= 13, "found the city's list of materials")
 	for n in names:
 		check(StringName(n.get_string(1)) in Loading.Builder.MATERIALS, n.get_string(1) + " belongs in Loading.Builder.MATERIALS")
+
+
+## Another scene may take over while a trip waits for the last city's builder.
+func test_the_cloth_may_go_while_a_trip_waits() -> void:
+	_gate = false
+	var b := Loading.Builder.begin(gated, {})
+	check(await _until(func() -> bool: return b.at_work()), "a builder at work")
+	Loading.go(Loading.PLAY, "Somewhere")
+	var l := Loading.instance
+	check(await _until(func() -> bool: return l._kept.size() >= 5), "read ahead")
+	for i in 5:
+		await get_tree().process_frame
+	l.queue_free()
+	for i in 5:
+		await get_tree().process_frame
+	_gate = true
+	check(await _until(func() -> bool: return not Loading.Builder.busy()), "builder done")
+	b.take().free()
+	check(not get_tree().current_scene is Play, "nobody is taken along")
