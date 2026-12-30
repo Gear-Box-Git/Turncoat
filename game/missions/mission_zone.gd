@@ -76,7 +76,9 @@ func tick(dt: float, r: MissionRunner) -> void:
 	if not warned:
 		warned = true
 		r.warned_by = d.id
-		Events.bark.emit(g, str(d.get("warn", "Not in that coat, you don't.")), "talk")
+		var words := str(d.get("warn", "Not in that coat, you don't."))
+		Events.bark.emit(g, words, "talk")
+		Events.callout.emit(g, words, "danger", 2.5) # seen with subtitles off, too
 	elif pressed > float(d.get("patience", 2.5)) * Game.tune("reaction") and r.crowd.now - shouted > 8.0:
 		shouted = r.crowd.now
 		r.crowd.raise_hunt(g, p.coat.dye)

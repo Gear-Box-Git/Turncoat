@@ -357,7 +357,34 @@ class FakeChain:
 
 
 class FakeRunner extends Node3D:
+	signal timed(kind: StringName)
 	var chain := FakeChain.new()
+
+
+func test_a_well_timed_move_has_its_own_sound() -> void:
+	var r: RunCues = await _run_cues()
+	var e: Ear = r.pool
+	var p := FakeRunner.new()
+	add_child(p)
+	r.follow(p)
+	p.chain.to(2, &"roll")
+	for i in 60:
+		r.advance(STEP, 6.0)
+	e.heard.clear()
+	p.timed.emit(&"swing") # all in one tick, as the player sends them
+	p.chain.to(3, &"timed")
+	r.jumped(&"swing")
+	eq(e.heard, ["run_timed"] as Array[String], "heard at once")
+	for i in 60:
+		r.advance(STEP, 6.0)
+	eq(e.heard, ["run_timed", "run_note"] as Array[String], "and the take-off keeps its note")
+	r.on = false
+	p.timed.emit(&"landing")
+	eq(e.heard.count("run_timed"), 2, "it teaches, so it stays with the notes off")
+	r.follow(null)
+	p.timed.emit(&"landing")
+	eq(e.heard.count("run_timed"), 2, "nobody to follow")
+	p.free()
 
 
 func test_the_players_own_chain_leads() -> void:
