@@ -16,7 +16,7 @@ const MAX_BRACKETS := 1000
 const DEFAULTS := {
 	"difficulty": 1, # 0 gentle, 1 standard, 2 sharp
 	"quality": 2, # 0 low .. 3 ultra
-	"fullscreen": false, "vsync": true, "render_scale": 1.0, "fov": 70.0, "brightness": 1.0,
+	"fullscreen": false, "vsync": true, "render_scale": 1.0, "hold_60": false, "fov": 70.0, "brightness": 1.0,
 	"vol_master": 0.9, "vol_music": 0.8, "vol_sfx": 0.9, "vol_voice": 1.0,
 	"subtitles": true, "text_scale": 1.0, "patterns_boost": false,
 	"colour_filter": 0, # 0 off, 1-3 adjust and 4-6 simulate: red-, green-, blue-blind
@@ -211,9 +211,4 @@ func _apply_display() -> void:
 	if want != have and (want == DisplayServer.WINDOW_MODE_FULLSCREEN or have == DisplayServer.WINDOW_MODE_FULLSCREEN):
 		DisplayServer.window_set_mode(want)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if get_v("vsync") else DisplayServer.VSYNC_DISABLED)
-	var q := int(get_v("quality"))
-	var vp := get_viewport()
-	vp.scaling_3d_scale = float(get_v("render_scale"))
-	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_2X, Viewport.MSAA_4X][q]
-	vp.mesh_lod_threshold = [4.0, 2.0, 1.0, 1.0][q]
-	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096, 8192][q], true)
+	Quality.apply(get_viewport(), int(get_v("quality")), float(get_v("render_scale")))

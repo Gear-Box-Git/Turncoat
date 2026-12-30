@@ -20,6 +20,8 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - People with expressions: eyes turn before heads, faces suit the moment, and there are gestures for calling, folding, pointing, gasping and catching.
 - Cut sheets that billow down and drape over whoever is below.
 - The Red Dome from inside: sun through its windows, a dark gallery, a lamp in the crown and an eye of sky over the Purple Room table.
+- A benchmark, `--benchmark`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
+- Low and Medium quality ask much less of the graphics card and look nearly the same.
 - Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.
 - Dye patterns that read in sun, shade and rain with any kind of colour blindness; "Bold patterns" makes them stronger on cloth and roofs.
 - Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.
@@ -27,7 +29,9 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - More ways up from low roofs in the harbour and gardens, climbs in pale rope and wood, gulls that take off as you pass, bees, butterflies, galley smoke, and something to find for whoever climbs high.
 - Market and courts: a noon clock tower, a tiled well, quarter gates, trade signs, a bell over the campanile, a court front and scales, a barred jail, a grand door and hall for the Red Dome, and three different washing days for each.
 - A striped white cloth is tied to every ladder, trellis and net: if it has one, you can climb it.
-- The Chancellor's portrait in the Purple Room is a proper old painting, and the square's pillars and painted ring are worn by weather and feet.
+- The Purple Room has a carpet, candles, and the four quarters' cloths on its wall. The Chancellor's portrait is a proper old painting, and the square's pillars and painted ring are worn by weather and feet.
+- Something to find at the top of the campanile and the noon tower, and a ladder up the noon tower.
+- Walls in the market and the courts tell small stories: chalk games, a coat on a peg, a mended crack, a doorway bricked up long ago, dye run down from a sill.
 - The title plays over the live city, and a short first-run page sets text size, brightness, quality and difficulty.
 - Pick the flask's dye at home; tool counts, keys and the wax timer sit under the coat meter.
 - The job map lists each way in, letters and rewards, and Oda has advice for every job.
