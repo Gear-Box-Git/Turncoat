@@ -2,7 +2,7 @@ extends Node
 ## Rides along with an exported game and tries it out. smoke.py starts it by
 ## putting an override.cfg beside a copy of the game, so the build that ships
 ## carries no test code. Writes what it found to --out as JSON.
-##   --phase=boot | again | files | job | picture   --out=<file>
+##   --phase=boot | again | files | job | picture | quit   --out=<file>
 
 const TITLE := "res://ui/title.tscn"
 const FIRST_RUN := "res://ui/first_run.tscn"
@@ -45,6 +45,7 @@ func _run() -> void:
 		"files": await _files()
 		"job": await _job()
 		"picture": await _picture()
+		"quit": await _quit()
 		_: problems.append("no such phase")
 	for e in _errors.seen:
 		problems.append("error: " + e)
@@ -81,7 +82,8 @@ func _title(limit := 60.0, new_computer := false) -> void:
 	_want(asked or not new_computer, "a new computer was not shown the first-run pages")
 	if not asked:
 		facts.title_ms = Time.get_ticks_msec()
-	await _frames(30)
+	if opt.phase != "quit": # the builder may be done by then
+		await _frames(30)
 
 
 ## Through the pages by keyboard, as a new player would: make the words one
@@ -222,6 +224,19 @@ func _picture() -> void:
 	await _shot("city")
 	p.queue_free()
 	await get_tree().process_frame
+
+
+## Leave the game while the title's builder thread is at work, which it only is
+## in a window. smoke.py reads how that went from the log.
+func _quit() -> void:
+	await _title(180.0)
+	facts.gpu = RenderingServer.get_video_adapter_name()
+	facts.driver = RenderingServer.get_current_rendering_driver_name()
+	var live: Node = get_tree().current_scene.live
+	var t0 := Time.get_ticks_msec()
+	while live != null and not live._at_work() and Time.get_ticks_msec() - t0 < 60000:
+		await get_tree().process_frame
+	_want(live != null and live._at_work(), "the title never built its city on a thread, so quitting then was not tried")
 
 
 func _shot(what: String) -> void:

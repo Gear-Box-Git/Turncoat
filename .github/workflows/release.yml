@@ -56,7 +56,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          linux='{"os":"ubuntu-24.04","args":"--picture"}'
+          linux='{"os":"ubuntu-24.04","args":"--picture --window"}'
           only=
           if [ -n "$PR" ]; then
             # Into a file first, so that a failed call stops the job.
@@ -68,7 +68,7 @@ jobs:
           if [ "$only" = linux ]; then
             echo "machines=[$linux]" >> "$GITHUB_OUTPUT"
           else
-            echo "machines=[$linux,{\"os\":\"windows-2025\"},{\"os\":\"macos-15\"},{\"os\":\"macos-15-intel\"}]" >> "$GITHUB_OUTPUT"
+            echo "machines=[$linux,{\"os\":\"windows-2025\",\"args\":\"--window\"},{\"os\":\"macos-15\",\"args\":\"--window\"},{\"os\":\"macos-15-intel\",\"args\":\"--window\"}]" >> "$GITHUB_OUTPUT"
           fi
           echo "only=$only" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
