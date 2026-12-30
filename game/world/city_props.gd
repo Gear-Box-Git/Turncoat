@@ -107,6 +107,7 @@ func stall(s: Dictionary) -> void:
 	var kind: String = s.kind
 	var bs := turned(s.yaw)
 	batch.put(StringName("stall_" + kind), Transform3D(bs, s.pos), paint(Dye.color(s.dye)))
+	batch.put(StringName("stall_far_" + kind), Transform3D(bs, s.pos), paint(Dye.color(s.dye)))
 	solids.box(Transform3D(bs, s.pos + Vector3(0, 0.46, 0)), Vector3(2.5, 0.92, 1.2), &"wood")
 	batch.ground(Transform3D(bs, s.pos), Vector2(1.25, 0.6))
 	if s.awning:
