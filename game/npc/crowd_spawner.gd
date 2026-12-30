@@ -4,7 +4,8 @@ extends RefCounted
 ## then strollers along the flows. Where they are wanted is up to CrowdRefill.
 
 const MIN_PEOPLE := 60
-const MAX_PEOPLE := 90
+const MAX_PEOPLE := 220
+const FULLER := 2.4 ## a day in the city has this many townsfolk for each one asked for
 const FAR_AWAY := 68.0
 const HIDDEN_NEAR := 30.0 ## nobody pops up closer than this
 const WANDER := 45.0
@@ -13,6 +14,7 @@ var crowd: Crowd
 var spots: Array[CrowdSpot] = []
 var flows: Array[Dictionary] = [] ## {from: Vector3, to: Vector3, quarter, weight}
 var target := 80
+var asked := 80 ## how many the job was balanced for; sight goes by this
 var recycling := true
 var _next_id := 1
 
@@ -22,6 +24,9 @@ func _init(owner_crowd: Crowd) -> void:
 
 
 func populate(count: int, warden_count: int) -> void:
+	asked = count
+	if crowd.quarter_override < 0 and recycling and count >= MIN_PEOPLE:
+		count = mini(roundi(count * FULLER), MAX_PEOPLE)
 	target = count
 	crowd.prepare()
 	for s in spots:
@@ -63,10 +68,25 @@ func _make_room(s: CrowdSpot) -> void:
 
 func add_folk(at: Vector3, quarter: int, model := "") -> Townsfolk:
 	var n := Townsfolk.new()
+	n.extra = _one_too_many()
 	n.settle_in(quarter)
 	var m := model if model != "" else NpcLook.FOLK[_next_id % NpcLook.FOLK.size()]
 	_enter(n, at, quarter, m)
 	return n
+
+
+## Those the job counts on and those who only fill the street, evenly mixed.
+func _one_too_many() -> bool:
+	if target <= asked:
+		return false
+	var all := 1
+	var counted := 0
+	for n in crowd.people:
+		if n is Townsfolk:
+			all += 1
+			counted += int(not n.extra)
+	var wardens := crowd.wardens.size()
+	return counted * (target - wardens) >= all * (asked - wardens)
 
 
 func add_warden(at: Vector3, home: CrowdSpot = null) -> Warden:
@@ -110,6 +130,8 @@ func free_spot(n: Npc) -> CrowdSpot:
 		var score := s.pos.distance_to(n.position) + n.rng.randf() * 40.0
 		if s.kind == &"group" and s.who.size() < 3:
 			score -= 60.0
+		if crowd.refill.on_show(s.pos):
+			score -= 25.0
 		if score < best_score and s.pos.distance_to(n.position) > 2.0:
 			best_score = score
 			best = s
@@ -186,5 +208,6 @@ func _enter(n: Npc, at: Vector3, quarter: int, model: String) -> void:
 	n._slot = crowd.people.size()
 	crowd.people.append(n)
 	crowd.by_id[n.id] = n
-	crowd.net.add(n.id, at)
+	if not n.extra:
+		crowd.net.add(n.id, at)
 	_next_id += 1
