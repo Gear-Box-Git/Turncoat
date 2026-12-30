@@ -47,7 +47,7 @@ func begin(count: int) -> void:
 	if not cast.is_empty() or count < LEAST or not crowd.refill.active() or crowd.quarter_override >= 0:
 		return
 	_find_racks()
-	for model: String in ["folk_b", "folk_c", "folk_a:child", "folk_c:child", "folk_d"]:
+	for model: String in ["folk_b", "folk_c", "folk_a:child", "folk_f:child", "folk_d"]:
 		var n := crowd.spawner.add_extra(crowd.graph.pos[0], model)
 		n.hold_script()
 		cast.append(n)
@@ -365,7 +365,7 @@ func _apple(dt: float) -> void:
 			buyer = null
 			_apple_in = APPLE_EVERY
 		else:
-			buyer.look.eating = buyer.gesture == &"whisper"
+			buyer.look.eating = buyer.gesture == &"eat"
 		return
 	_apple_in -= dt
 	if _apple_in > 0.0 or Game.suspicion.level != Suspicion.Level.CALM:
@@ -378,5 +378,5 @@ func _apple(dt: float) -> void:
 			if s.kind == &"stall" and s.room() and s.pos.distance_to(w.position) < APPLE_REACH:
 				var i := 0 if not s.who.has(0) else s.size - 1
 				buyer = w
-				w.goto(s.place(i)).face(s.looks_at(i)).perform(&"haggle", 3.0).perform(&"whisper", 7.0)
+				w.goto(s.place(i)).face(s.looks_at(i)).perform(&"haggle", 3.0).perform(&"eat", 7.0)
 				return

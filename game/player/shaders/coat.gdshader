@@ -40,12 +40,14 @@ void vertex() {
 	vec4 fall = COLOR;
 	float split = split_front;
 	bool worn = true;
+	float back = 0.0; // metres an underskirt is drawn further off where a coat covers it, or it comes through at a stride
 	int bits = int(look_skin.a + 0.5);
 	if (cuts && COLOR.a <= 0.95) {
 		// four ranges: worn by all, first cut, second, second and closed in front
 		int cut = int(COLOR.b * 4.0);
 		fall.b = clamp((COLOR.b * 4.0 - float(cut) - 0.05) / 0.9, 0.0, 1.0);
 		split = cut == 3 ? 0.0 : split_front;
+		back = cut >= 2 && abs(COLOR.g - 0.2) < 0.03 ? 0.07 * (1.0 - COLOR.r) : 0.0; // see tools/characters/tuck.py
 		worn = cut == 0 || (bits >> (7 + min(cut, 2)) & 1) == 1;
 	} else if (cuts && COLOR.g > 0.05 && (bits >> 10 & 1) == 1) {
 		sleeve = COLOR.g;
@@ -74,7 +76,18 @@ void vertex() {
 		VERTEX = vec3(0.0);
 	} else if (!far_model) {
 		drape(VERTEX, NORMAL, fall, split);
+		if (COLOR.a <= 0.95 && split_front > 0.5) {
+			// With both thighs raised, to slide or squat, the tails seen from behind lie over the seat, however tight.
+			float turn = (COLOR.a / 0.9 - 0.5) * TAU;
+			float low = min(-normalize(leg_knee_l - leg_hip_l + vec3(0.0, -1e-4, 0.0)).z, -normalize(leg_knee_r - leg_hip_r + vec3(0.0, -1e-4, 0.0)).z);
+			vec3 out_way = normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * vec3(sin(turn), 0.0, -cos(turn)));
+			back -= 0.11 * fall.b * smoothstep(0.45, 0.7, low) * smoothstep(0.1, 0.5, -cos(turn)) * smoothstep(0.1, 0.5, out_way.z);
+		}
 	}
+	vec4 seen = VIEW_MATRIX * MODEL_MATRIX * vec4(VERTEX, 1.0);
+	POSITION = PROJECTION_MATRIX * seen;
+	vec4 behind = PROJECTION_MATRIX * (seen - vec4(0.0, 0.0, back, 0.0));
+	POSITION.z = behind.z / behind.w * POSITION.w;
 }
 
 void fragment() {

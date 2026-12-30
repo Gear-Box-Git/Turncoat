@@ -13,10 +13,15 @@ const JOIN_RANGE := 70.0
 const LOSE_AFTER := 2.5 ## seconds without anyone seeing the coat
 const CATCH_RADIUS := 0.95
 const THROW_RANGE := 9.0
+const STOOP := 0.5 ## metres from the helmet where he squats for it
+const DON_TIME := 2.5
+const FETCH_MOST := 4.0 ## seconds he walks for it; then it is within reach, or near enough
 const HELD_UP := 0.75 ## speed lost in a crowd that has closed again
 
 var state: int = State.PATROL
 var role: int = Role.LEAD
+var _fetch := -1.0 ## seconds since he got out from under the sheet, bareheaded
+var _don := -1.0 ## seconds into putting the helmet on
 var home: CrowdSpot
 var home_pos := Vector3.ZERO
 var patrol_i := 0
@@ -88,7 +93,7 @@ func speed_now() -> float:
 			s = CHASE_SPEED
 		State.SEARCH, State.FOLLOW:
 			s = SEARCH_SPEED
-		State.RETURN:
+		State.RETURN, State.BURIED:
 			s = 1.7
 	if state != State.PATROL:
 		s *= Game.tune("warden_speed")
@@ -432,9 +437,11 @@ func _follow() -> void:
 
 ## A sheet came down on top.
 func bury(seconds: float) -> void:
-	if state == State.BURIED:
+	if state == State.BURIED and _fetch < 0.0:
 		buried_left = maxf(buried_left, seconds)
 		return
+	_fetch = -1.0
+	_don = -1.0
 	set_state(State.BURIED)
 	stop()
 	velocity = Vector3.ZERO
@@ -446,13 +453,53 @@ func bury(seconds: float) -> void:
 
 
 func _struggle(dt: float) -> void:
+	if _fetch >= 0.0:
+		_fetch_helmet(dt)
+		return
 	buried_left -= dt
 	look.tick(dt, position.y)
 	if buried_left > 0.0:
 		return
-	look.helmet_on()
 	look.lump(false)
 	look.tick(0.0, position.y)
-	stumble_left = 0.6
 	crowd.bark(self, &"w_unburied", "talk", -1)
+	_fetch = 0.0
+
+
+## Nobody hunts bareheaded: over to the helmet, down, and on with it.
+func _fetch_helmet(dt: float) -> void:
+	_fetch += dt
+	if _don >= 0.0:
+		_don += dt
+		if _don >= DON_TIME:
+			_dressed()
+		return
+	if _fetch < 0.6:
+		look.play(&"stumble")
+		return
+	var at := look.helmet_at()
+	if at == Vector3.INF:
+		_dressed()
+		return
+	var to := at - position
+	to.y = 0.0
+	if to.length() > STOOP + 0.08 and _fetch < FETCH_MOST and _clear_run(at):
+		_run_at(at, dt)
+		return
+	velocity = Vector3.ZERO
+	# the hand comes down a little to the right of straight ahead
+	var ahead := to.rotated(Vector3.UP, 0.25)
+	_turn(ahead, dt * 1.6)
+	rotation.y = yaw
+	if absf(angle_difference(yaw, atan2(-ahead.x, -ahead.z))) < 0.12 or to.length() < 0.15:
+		_don = 0.0
+		look.don()
+	else:
+		look.play(&"idle")
+
+
+func _dressed() -> void:
+	_fetch = -1.0
+	_don = -1.0
+	look.helmet_on()
 	set_state(State.RETURN)

@@ -28,7 +28,7 @@ def lantern():
     m.tube([(0, .15, .02), (0, .22, .25), (0, .2, .55)], .014, 6, IRON, DARK)
     m.tube([(0, -.12, .02), (0, .02, .2), (0, .18, .42)], .01, 5, IRON, DARK)
     with m.at(0, -.28, .55):
-        m.lathe([(0, .5), (.03, .48), (.05, .42), (.17, .34), (.18, .32)], 6, IRON, DARK, smooth=False)
+        m.lathe([(.18, .32), (.17, .34), (.05, .42), (.03, .48), (0, .5)], 6, IRON, DARK, smooth=False)
         m.lathe([(.1, 0), (.145, .32)], 6, LAMP, WHITE, smooth=False)
         m.lathe([(0, -.05), (.1, -.03), (.11, .01)], 6, IRON, DARK, smooth=False)
         for i in range(6):
@@ -41,7 +41,7 @@ def lamp_post():
     m = M(4)
     m.lathe([(.17, 0), (.17, .12), (.1, .2), (.085, .7), (.06, .8), (.045, 2.7), (.07, 2.75), (.05, 2.85)], 10, IRON, DARK)
     with m.at(0, 2.85, 0):
-        m.lathe([(0, .72), (.03, .66), (.06, .58), (.23, .47), (.24, .44)], 6, IRON, DARK, smooth=False)
+        m.lathe([(.24, .44), (.23, .47), (.06, .58), (.03, .66), (0, .72)], 6, IRON, DARK, smooth=False)
         m.lathe([(.12, .02), (.2, .44)], 6, LAMP, WHITE, smooth=False)
         m.lathe([(.05, -.02), (.13, .02)], 6, IRON, DARK, smooth=False)
         for i in range(6):
@@ -170,6 +170,7 @@ def crate(s=.8):
 
 
 def staves(m, prof, n, hoops, col=WARM):
+    m.lathe([(r - .008, y) for r, y in prof], n // 2, PLANK, tuple(c * .3 for c in col))  # or daylight shows between them
     for i in range(n):
         a0, a1 = 360 * i / n + .5, 360 * (i + 1) / n - .5
         g = m.r.uniform(.75, 1.12)
@@ -201,7 +202,7 @@ def vat(dye=True):
 
 def basket(full=None):
     m = M(22)
-    m.lathe([(0, 0), (.2, 0), (.27, .16), (.3, .28), (.32, .3), (.29, .31), (.24, .1)], 14, WICKER)
+    m.lathe([(0, 0), (.2, 0), (.27, .16), (.3, .28), (.32, .3), (.29, .31), (.24, .1), (0, .03)], 14, WICKER)
     m.tube([(.29 * np.cos(a), .29 + .24 * np.sin(a), 0) for a in np.linspace(0, np.pi, 9)], .014, 5, WICKER)
     if full == "cloth":
         for i in range(5):
@@ -374,6 +375,7 @@ def well():
             with m.at(0, 2.42, 0, rx=s * 38):
                 z0 = .03 + .16 * i
                 m.box(-1.15, 1.15, -.02 - .012 * i, .012 - .012 * i, min(s * z0, s * (z0 + .18)), max(s * z0, s * (z0 + .18)), PLANK, tuple(np.array(WARM) * m.r.uniform(.8, 1.1)))
+    m.box(-1.17, 1.17, 2.385, 2.45, -.055, .055, PLANK, WARM)
     return m
 
 

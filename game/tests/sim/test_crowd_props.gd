@@ -104,6 +104,9 @@ func test_helmet_keeps_to_a_slope() -> void:
 
 
 func test_helmet_goes_back_exactly() -> void:
+	var sk := Skeleton3D.new()
+	sk.add_bone("RightHand")
+	add_child(sk)
 	for cut_short: bool in [false, true]:
 		var h := _helmet()
 		var was := h.transform
@@ -115,14 +118,14 @@ func test_helmet_goes_back_exactly() -> void:
 		if cut_short:
 			roll.cancel()
 		else:
-			roll.give_back()
-			check(not roll.done(), "a hop, not a jump")
+			roll.pick_up(sk)
+			check(not roll.done(), "picked up, not back at once")
 			var t := 0.0
 			while not roll.done() and t < 2.0:
 				hook.position.x += DT ## the head is moving meanwhile
 				roll.step(DT, Callable())
 				t += DT
-			near(t, 0.45, 0.05, "seconds")
+			near(t, HelmetRoll.ON, 0.05, "seconds")
 		check(roll.done(), "done")
 		check(not h.top_level, "on the head again")
 		eq(h.transform, was, "where it was")
@@ -139,9 +142,20 @@ func test_the_real_helmet() -> void:
 		roll.step(DT, Callable())
 	check(roll.asleep, "at rest")
 	check(v.helmet.global_position.y < 0.2, "down on the ground")
-	roll.give_back(0.1)
-	for i in 10:
+	var skeleton := v.skeleton
+	v.play(&"don", 0.0)
+	roll.pick_up(skeleton)
+	var most := 0.0
+	var t := 0.0
+	while not roll.done() and t < 3.0:
+		t += DT
+		v.player.seek(t, true)
+		await get_tree().process_frame # the bones, then what hangs from them
 		roll.step(DT, Callable())
+		if t > HelmetRoll.GRAB and not roll.done():
+			var hand := v.skeleton.global_transform * v.skeleton.get_bone_global_pose(v.skeleton.find_bone("RightHand")).origin
+			most = maxf(most, hand.distance_to(v.helmet.global_position))
+	check(most < 0.3, "never out of the hand: %.2f m" % most)
 	eq(v.helmet.transform, was)
 
 

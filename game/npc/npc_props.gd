@@ -72,7 +72,7 @@ static func place(kind: StringName, sk: Skeleton3D, clip: StringName = &"", time
 		&"broom":
 			return _place_broom(l, r)
 		&"apple":
-			return Transform3D(Basis.IDENTITY, r + Vector3(0, 0.02, -0.02))
+			return Transform3D(Basis.IDENTITY, r)
 	if clip == &"throw_water":
 		return _place_throw(l, r, time)
 	return _hang(r)

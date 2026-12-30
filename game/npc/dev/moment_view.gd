@@ -59,12 +59,16 @@ func _ready() -> void:
 	await _shoot()
 	await _wait(1.8)
 	await _shoot()
-	await _wait(2.1)
-	await _shoot()
-	await _wait(1.0)
+	while w._don < 0.8 and w.state == Warden.State.BURIED:
+		await _wait(0.02)
+	for t: float in [0.0, 0.4, 0.3, 0.3]: # down to the helmet, up with it, on
+		await _wait(t)
+		_aim(w.position + Vector3(-1.9, 1.2, -2.0), w.position + Vector3(0, 0.8, 0))
+		await _shoot()
+	await _wait(1.2)
 	await _shoot()
 	var s := _shots[0].get_size()
-	var sheet := Image.create(s.x * 4, s.y * 2, false, Image.FORMAT_RGB8)
+	var sheet := Image.create(s.x * 4, s.y * 3, false, Image.FORMAT_RGB8)
 	for i in _shots.size():
 		sheet.blit_rect(_shots[i], Rect2i(Vector2i.ZERO, s), Vector2i(i % 4 * s.x, i / 4 * s.y))
 	sheet.save_png(a[0])
