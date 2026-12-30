@@ -28,6 +28,9 @@ var net := RumourNet.new()
 var hunt: Hunt
 var sight: CrowdSight
 var spawner: CrowdSpawner
+var refill: CrowdRefill
+var view: CrowdView
+var mass: CrowdMass
 var voice: CrowdVoice
 var people: Array[Npc] = []
 var wardens: Array[Warden] = []
@@ -43,6 +46,11 @@ var exits: Dictionary = {} ## quarter -> Vector3 where the player is thrown out
 var auto_drips := true ## false: something else calls add_drip
 var auto_throw_out := true ## false: the mission moves the player itself
 var immune_until := -1.0
+var part_for_player: bool: ## the gathered crowd opens for a runner and closes behind
+	get:
+		return mass.part_for_player
+	set(on):
+		mass.part_for_player = on
 var last_ms := 0.0 ## cost of the latest step()
 var cost_ms := 0.0 ## the same, smoothed
 
@@ -58,7 +66,7 @@ var player_sealed := false
 var in_group := false
 var conspic := 0.0
 
-var _frame := 0
+var ticks := 0 ## steps so far
 var _slow_in := 0.0
 var _rumour_in := 0.0
 var _sealed: Dictionary = {} ## id -> [Transform3D, half size]
@@ -75,6 +83,10 @@ func _init() -> void:
 	sight = CrowdSight.new(self)
 	spawner = CrowdSpawner.new(self)
 	voice = CrowdVoice.new(self)
+	refill = CrowdRefill.new(self)
+	view = CrowdView.new(self)
+	mass = CrowdMass.new(self)
+	add_child(mass)
 
 
 func _ready() -> void:
@@ -90,6 +102,16 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	Game.suspicion.level_changed.disconnect(_on_level_changed)
 	Game.suspicion.wanted_changed.disconnect(_on_wanted_changed)
+
+
+## Reads the player before the first step, for whoever fills the streets.
+func prepare() -> void:
+	_space = get_world_3d().direct_space_state
+	_read_player(0.0001)
+
+
+func space() -> PhysicsDirectSpaceState3D:
+	return _space
 
 
 ## `spots` as in CrowdSpot.from_dict; `flows` [{from, to, quarter?, weight?}].
@@ -115,7 +137,7 @@ func step(dt: float) -> void:
 	now += dt
 	if clock_running:
 		clock += dt
-	_frame += 1
+	ticks += 1
 	_space = get_world_3d().direct_space_state
 	_read_player(dt)
 	positions.resize(people.size())
@@ -127,7 +149,7 @@ func step(dt: float) -> void:
 	for i in people.size():
 		var n := people[i]
 		if n.lod == Npc.Lod.FAR:
-			if (_frame + i) % FAR_EVERY == 0:
+			if (ticks + i) % FAR_EVERY == 0:
 				n.tick(dt * FAR_EVERY)
 		else:
 			n.tick(dt)
@@ -139,6 +161,9 @@ func step(dt: float) -> void:
 		_rumour_in = 0.0
 	sight.tick(dt)
 	hunt.tick(dt)
+	view.tick()
+	refill.step(dt)
+	mass.step(dt)
 	for b: Bucket in _buckets.duplicate():
 		if b.step(dt):
 			_buckets.erase(b)
@@ -209,6 +234,19 @@ func height_above_street(p: Vector3) -> float:
 
 func add_drip(pos: Vector3, dye: int, time := -1.0) -> void:
 	hunt.add_drip(pos, dye, time if time >= 0.0 else now)
+
+
+## --- a gathering -----------------------------------------------------------
+
+## A full square: `count` bystanders within `radius` of `centre`, looking that
+## way, in the colours of `quarters`. Called again it moves and tops them up.
+func gather(centre: Vector3, radius: float, count: int, quarters: Array) -> void:
+	mass.gather(centre, radius, count, quarters)
+
+
+## Everybody who was gathered goes home, out of sight.
+func disperse() -> void:
+	mass.disperse()
 
 
 ## --- sealed rooms ----------------------------------------------------------
@@ -413,37 +451,9 @@ func _check_group() -> void:
 			bark(n, &"join")
 
 
-## Called by a person who wants to walk and isn't getting anywhere.
-func unstick(n: Npc) -> void:
-	if n.stuck_tries == 1:
-		n.lane = -n.lane
-		n.walk_to(n.destination(), n.on_roof)
-	elif n.stuck_tries >= 3 and not in_view(n.position):
-		var near := graph.nearest_on(n.position, n.on_roof)
-		var to := n.destination()
-		n.place(near.pos if int(near.edge) >= 0 else n.position)
-		n.stuck_tries = 0
-		if not n is Townsfolk:
-			n.walk_to(to, n.on_roof)
-	else:
-		var e: int = graph.nearest_on(n.position, n.on_roof).edge
-		if n is Townsfolk and n.scripted == null and n.stuck_tries > 2:
-			n.next_thing()
-		else:
-			n.walk_to(n.destination(), n.on_roof, e)
-
-
 ## Could the player notice something happening here?
 func in_view(p: Vector3) -> bool:
-	if player == null:
-		return false
-	var cam := get_viewport().get_camera_3d()
-	if cam and not cam.is_position_in_frustum(p + Vector3.UP):
-		return false
-	var from := cam.global_position if cam else player_pos + Vector3.UP * 1.6
-	if from.distance_to(p) > 110.0:
-		return false
-	return ray(from, p + Vector3.UP * 1.2, Npc.MASK_SOLID).is_empty()
+	return view.covers(p)
 
 
 func ray(from: Vector3, to: Vector3, mask: int, skip: Array[RID] = []) -> Dictionary:
@@ -453,6 +463,11 @@ func ray(from: Vector3, to: Vector3, mask: int, skip: Array[RID] = []) -> Dictio
 	_query.collide_with_areas = mask & 8 != 0
 	_query.exclude = skip
 	return _space.intersect_ray(_query)
+
+
+## Nothing solid at chest height between two points on the ground.
+func is_clear(from: Vector3, to: Vector3) -> bool:
+	return absf(from.y - to.y) > 1.5 or ray(from + Vector3.UP, to + Vector3.UP, Npc.MASK_SOLID).is_empty()
 
 
 func neighbour(n: Npc, radius: float) -> Npc:
@@ -465,18 +480,6 @@ func neighbour_of(p: Vector3, radius: float, but: Npc = null) -> Townsfolk:
 	for n in people:
 		if n is Townsfolk and n != but:
 			var d := n.position.distance_to(p)
-			if d < best_d:
-				best_d = d
-				best = n
-	return best
-
-
-func someone_to_ask(w: Warden, but: Dictionary) -> Townsfolk:
-	var best: Townsfolk = null
-	var best_d := 14.0
-	for n in people:
-		if n is Townsfolk and not but.has(n.id) and absf(n.position.y - w.position.y) < 1.5:
-			var d := n.position.distance_to(w.position)
 			if d < best_d:
 				best_d = d
 				best = n

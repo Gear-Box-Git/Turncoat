@@ -30,6 +30,8 @@ var sight_range := 18.0
 var sight_cos := 0.42 ## half angle 65 degrees
 var sees := false ## the player, at the last check
 var seen_at := -99.0
+var busy := false ## minds their own affairs: notices only what is close
+var shown_at := -99.0 ## when the player could last have seen this person
 var attention: float: ## 0..1, how hard this person is staring; the HUD draws it
 	get:
 		if not sees or crowd == null:
@@ -137,8 +139,26 @@ func walk_to(target: Vector3, roofs := false, avoid := -1) -> void:
 	path = graph.points(path_nodes, lane)
 	path.append(target)
 	path_nodes.append(-1)
+	if not roofs:
+		_round_corners(target)
 	leg = 0
 	_mark = Vector3.INF
+
+
+## Where a house stands into the lane, along the middle of the street instead;
+## and off the street at either end, by way of the street.
+func _round_corners(target: Vector3) -> void:
+	for i in range(1, path.size() - 1):
+		if not crowd.is_clear(path[i - 1], path[i]):
+			path[i - 1] = graph.pos[path_nodes[i - 1]]
+			path[i] = graph.pos[path_nodes[i]]
+	if not crowd.is_clear(path[0], position):
+		path.insert(0, graph.nearest_on(position).pos)
+		path_nodes.insert(0, -1)
+	var before := path[path.size() - 2] if path.size() > 1 else position
+	if not crowd.is_clear(before, target):
+		path.insert(path.size() - 1, graph.nearest_on(target).pos)
+		path_nodes.insert(path_nodes.size() - 1, -1)
 
 
 func stop() -> void:
@@ -174,7 +194,7 @@ func move(dt: float) -> void:
 		var flat := Vector3(to.x, 0.0, to.z)
 		var d := flat.length()
 		var reach := 0.25 if leg == path.size() - 1 else (1.8 if _blocked else 0.6)
-		if d < reach and absf(to.y) < 1.2:
+		if d < reach and absf(to.y) < 1.2 and (d < 0.2 or _may_turn()):
 			if path_nodes[leg] >= 0:
 				on_roof = graph.roof[path_nodes[leg]] == 1
 			leg += 1
@@ -212,6 +232,11 @@ func move(dt: float) -> void:
 		if absf(before - yaw) > 0.0005:
 			transform = Transform3D(Basis(Vector3.UP, yaw), p)
 	_animate(0.0)
+
+
+## Corners are cut only where the next point is in plain sight.
+func _may_turn() -> bool:
+	return on_roof or stuck_tries > 0 or leg + 1 >= path.size() or crowd.is_clear(position, path[leg + 1])
 
 
 func arrived() -> void:
@@ -282,7 +307,7 @@ func _sense(dt: float) -> void:
 		if position.distance_to(_mark) < 0.3:
 			stuck_for += _mark_t
 			stuck_tries += 1
-			crowd.unstick(self)
+			crowd.refill.unstick(self)
 		else:
 			stuck_tries = 0
 			stuck_for = 0.0
@@ -306,6 +331,7 @@ func _give_room(radius: float) -> void:
 			elif ahead.dot(d) > 0.0:
 				## everybody passes on the same side
 				_nudge += ahead.cross(Vector3.UP) * (1.0 - l / radius) * 0.9
+	_nudge += crowd.mass.push(p, ahead, radius)
 	if crowd.player:
 		var d := crowd.player_pos - p
 		if absf(d.y) < 1.5:
