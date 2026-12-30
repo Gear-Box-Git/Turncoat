@@ -29,6 +29,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Hanging cloth falls in deep, close folds, at rest and when somebody runs through it.
 
 ### Fixed
+- Running through wet cloth no longer makes the picture hitch for a moment as the dye splashes.
 - Stone no longer shows through the lowest row of tiles on pitched roofs.
 - Signs no longer lead you to cloth that would give you the very coat the wardens are after.
 
