@@ -8,6 +8,7 @@ extends RefCounted
 ## without its way simply has none. test_mission_defs.gd asks for the rest.
 
 const LOW := 3.0 ## metres below the goal that count as not up there yet
+const NEXT := 13.0 ## metres from which the next ladder up counts as the next one
 
 const FEET := {
 	Vector3i(36, 8, 41): [Vector3(27, 0, 35)], # before_noon look/0
@@ -36,7 +37,7 @@ const FEET := {
 	Vector3i(43, 14, -85): [Vector3(34, 0, -83)], # hidden_book tower
 	Vector3i(84, 10, -59): [Vector3(83, 0, -49)], # hidden_book tower
 	Vector3i(19, 10, -33): [Vector3(16, 0, -40)], # hidden_book tower
-	Vector3i(-63, 17, -89): [Vector3(-59, 0, -89)], # high_wind flag
+	Vector3i(-63, 17, -89): [Vector3(-64.3, 0, -85.4)], # high_wind flag
 	Vector3i(-45, 7, -9): [Vector3(-31, 0, -14), Vector3(-41.8, 6.4, -9)], # high_wind last letter
 	Vector3i(-36, 6, -36): [Vector3(-31, 0, -42)], # high_wind last letter
 	Vector3i(-20, 7, -46): [Vector3(-26, 0, -60), Vector3(-20, 6.4, -52)], # high_wind last letter
@@ -95,10 +96,10 @@ static func next(goal: Vector3, from: Vector3, climbing: bool) -> Vector3:
 	if way.is_empty() or from.y > goal.y - LOW:
 		return goal
 	var i := 0
-	for k in way.size():
-		if from.y > (way[k] as Vector3).y - 1.0:
+	for k in range(1, way.size()): # only from the roofs next to it: another roof as high is no nearer
+		if from.y > (way[k] as Vector3).y - 1.0 and Vector2(way[k].x - from.x, way[k].z - from.z).length() < NEXT:
 			i = k
 	var at: Vector3 = way[i]
-	if climbing or Vector2(at.x - from.x, at.z - from.z).length() < 1.8 and absf(at.y - from.y) < 1.8:
+	if climbing or Vector2(at.x - from.x, at.z - from.z).length() < 2.6 and absf(at.y - from.y) < 1.8:
 		return way[i + 1] if i + 1 < way.size() else goal
 	return at

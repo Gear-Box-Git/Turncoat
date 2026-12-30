@@ -13,6 +13,7 @@ extends Area3D
 ##   done    effects when used (see MissionRunner.effect)
 ##   from    stage index or id from which it can be used; `stage`: only then
 ##   needs   {dye?, carry?, blend?}: otherwise it cannot be used, and `refuse` is said
+##   fits    true: the button only shows while the coat is the one it needs
 ##   moment  true for an optional extra that is counted
 ##   again   true if it can be used more than once
 ##   stand   marker where a bot should stand
@@ -50,8 +51,8 @@ func _ready() -> void:
 		look.rotation.y = deg_to_rad(data.get("yaw", 0.0))
 
 
-func can_interact(_player: Node3D) -> bool:
-	return enabled and not done
+func can_interact(player: Node3D) -> bool:
+	return enabled and not done and (not data.get("fits", false) or (player as Player).coat.dye == int(data.needs.dye))
 
 
 func interact(_player: Node3D) -> void:

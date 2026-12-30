@@ -8,7 +8,9 @@ extends RefCounted
 
 const JOBS := preload("res://world/layouts/jobs.gd")
 const QUARTERS := {"yellow": Quarter.YELLOW, "red": Quarter.RED, "blue": Quarter.BLUE, "green": Quarter.GREEN}
+const CROWDED := 20.0 ## metres round the big cloth in which nobody minds a change of coat
 const CLOSES := 16.0 ## seconds in which no warden gets through the people
+const HEAD_START := 60.0 ## how long they run after Tamsin
 const LONGER := 9.0 ## and with a friend among them
 const PLACES := {"red": "court", "blue": "harbour", "green": "garden"}
 const SHUT := ["green", "red", "blue"] ## the side the captain shuts first, by day
@@ -25,6 +27,8 @@ const DOBBS := [
 	[Vector3(-17.0, 9.6, 10.6), [[Vector3(-30, 9.6, 0), 8.0], [Vector3(-15.6, 9.6, 13.2), 5.0]], [Vector3(-15.6, 11.2, 12.8), Vector3(3.4, 3.4, 3.0)], "Balcony's shut. The paint is thinking."],
 	[Vector3(0.4, 18.5, 14.9), [[Vector3(20, 18, -10), 8.0], ["tower_west", 5.0]], [Vector3(-8.0, 20.0, 17.2), Vector3(12.0, 3.4, 3.0)], "One at a time on the plank! And no times for you!"],
 ]
+const FRONT := {"id": "front", "guard": "captain", "boxes": [[Vector3(3.6, 1.6, 19.6), Vector3(6.4, 3.4, 6.0)]], "pass": [{"party": "walkers"}, {"blend": true}],
+	"warn": "Nobody stands on the Chancellor's step today!", "patience": 4.5}
 const PRINT := [{"dye": Dye.RED}, {"use": "patch_red"}, {"dye": Dye.PURPLE}, {"use": "patch_purple"}, {"dye": Dye.BLUE}, {"use": "patch_blue"}, {"dye": Dye.GREEN}, {"use": "patch_green"}, {"dye": Dye.YELLOW}, {"use": "patch_yellow"}, {"dye": Dye.ORANGE}, {"use": "patch_orange"}]
 const CLIMB := [{"to": "painters_foot", "days": [0], "skip": "up_there"}, {"until": "dobbs_away", "limit": 40.0, "days": [0], "skip": "up_there"}, {"to": Vector3(-17.4, 9.6, 8.0), "days": [1], "skip": "up_there"}, {"until": "dobbs_away", "limit": 40.0, "days": [1], "skip": "up_there"}]
 const TIE := [{"use": "tie_west"}, {"until": "dobbs_away", "limit": 40.0, "days": [2]}, {"use": "tie_east"}]
@@ -56,18 +60,15 @@ static func data() -> Dictionary:
 		"parties": [
 			{"id": "walkers", "name": "Local", "count": 4, "wears": Dye.YELLOW, "wait": 12.0, "path": [Vector3(25.8, 0, 34.4), Vector3(25.6, 0, 30.6), Vector3(18.0, 0, 26.0), Vector3(10.0, 0, 22.6), Vector3(4.4, 0, 21.0)]},
 		],
-		"zones": [
-			{"id": "front", "guard": "captain", "boxes": [[Vector3(3.6, 1.6, 19.6), Vector3(6.4, 3.4, 6.0)]], "pass": [{"party": "walkers"}, {"blend": true}],
-				"warn": "Nobody stands on the Chancellor's step today!", "patience": 4.5},
-		],
+		"zones": [], # each act brings its own, see entered()
 		"things": _patches() + [
-			{"id": "cloth", "at": "big_cloth", "look": "", "reach": 1.6, "text": "Take the big cloth down", "stage": "rag", "seconds": 1.4,
+			{"id": "cloth", "at": "big_cloth", "look": "", "reach": 1.6, "text": "Take the big cloth down", "stage": "rag", "seconds": 1.4, "sound": "dry_flap",
 				"lines": [["Ilo", "It's heavier than it looks. Six colours. That'll be it."], ["Oda", "Tamsin is up on a roof with a plan. Run, child!"]]},
 			{"id": "double", "on": "tamsin", "text": "Swap hats with Tamsin", "stage": "chase", "seconds": 1.0, "reach": 0.8,
 				"lines": [["Tamsin", "I've written a hundred lies about you. Let me run one."], ["Ilo", "They're fast."], ["Tamsin", "They stop for commas."]]},
-			{"id": "tie_west", "at": Vector3(-15.4, 19.3, 17.3), "look": "", "reach": 0.9, "text": "Tie the first end", "stage": "tie", "seconds": 1.6, "stand": "tower_west",
+			{"id": "tie_west", "at": Vector3(-15.4, 19.3, 17.3), "look": "", "reach": 0.9, "text": "Tie the first end", "stage": "tie", "seconds": 1.6, "sound": "rope_creak", "stand": "tower_west",
 				"lines": [["Ilo", "One end. Now all I need is the rest of the dome."]]},
-			{"id": "tie_east", "at": Vector3(-0.6, 19.3, 17.3), "look": "", "reach": 0.9, "text": "Tie the other end", "stage": "tie", "seconds": 1.6, "stand": "tower_east",
+			{"id": "tie_east", "at": Vector3(-0.6, 19.3, 17.3), "look": "", "reach": 0.9, "text": "Tie the other end", "stage": "tie", "seconds": 1.6, "sound": "rope_creak", "stand": "tower_east",
 				"lines": [["Ilo", "There. Now everybody's looking up."], ["Marguerite", "That's my yellow! Next to your blue, Joss!"], ["Joss", "And there's a bit in the middle that's both!"]]},
 			{"id": "read_yellow", "at": "step_yellow", "look": "", "reach": 1.0, "text": "Read Marguerite's letter", "from": "first", "seconds": 2.6, "stand": "step_yellow",
 				"lines": [["Ilo", "\"Dear Joss. I am sorry about the boat. I never wrote the other one. Your sister.\""], ["Joss", "That's my sister!"]]},
@@ -155,7 +156,7 @@ static func _patches() -> Array:
 		var word: String = PATCHES.find_key(BigCloth.ORDER[i])
 		for day in 3:
 			out.append({"id": "patch_" + word, "days": [day], "at": JOBS.CLOTH_AT[day][0] + BigCloth.spot(i).rotated(Vector3.UP, JOBS.CLOTH_AT[day][1]) + Vector3(0, 1.2, 0), "look": "", "reach": 0.5,
-				"text": "Press your coat on the %s square" % word, "stage": "print", "seconds": 0.7, "needs": {"dye": BigCloth.ORDER[i]}, "refuse": [["Ilo", "This one wants to be %s. I'm not, just now." % word]]})
+				"text": "Press your coat on the %s square" % word, "stage": "print", "seconds": 0.7, "sound": "slosh", "needs": {"dye": BigCloth.ORDER[i]}, "fits": true})
 	return out
 
 
@@ -237,6 +238,8 @@ static func entered(r: MissionRunner, id: String) -> void:
 	_dress_cloth(r, i)
 	match id:
 		"first":
+			r.zones.clear()
+			r.zones.append(MissionZone.new(FRONT.duplicate(true)))
 			Audio.finale_reset()
 			Audio.music("finale")
 		"rest":
@@ -252,7 +255,7 @@ static func entered(r: MissionRunner, id: String) -> void:
 		"climb", "tie":
 			r.zones.clear()
 			var d: Array = DOBBS[Game.day_index]
-			r.zones.append(MissionZone.new({"id": "paint", "guard": "dobbs", "boxes": [d[2]], "pass": [], "warn": d[3], "patience": 4.0}))
+			r.zones.append(MissionZone.new({"id": "paint", "guard": "dobbs", "boxes": [d[2]], "pass": [], "warn": d[3], "patience": 11.0}))
 		"end":
 			r.zones.clear()
 			r.crowd.hunt.give_up()
@@ -307,10 +310,22 @@ static func _looks_away(r: MissionRunner, id: String, at: Vector3) -> bool:
 
 ## Nobody interrupts a letter, not even a warden: whoever has begun may finish.
 static func tick(r: MissionRunner, _dt: float) -> void:
-	if r.stage().get("id", "") == "print" and r.player.global_position.distance_to(r.place("big_cloth")) < 9.0:
+	if r.stage().get("id", "") == "print" and r.player.global_position.distance_to(r.place("big_cloth")) < CROWDED:
+		_say_whats_left(r)
 		r.crowd.immune_until = maxf(r.crowd.immune_until, r.crowd.now + 0.3) # so many people round Oda's cloth that nobody sees in
 	if r._holding != null and r._holding.id.begins_with("read_"):
 		r.crowd.immune_until = maxf(r.crowd.immune_until, r.crowd.now + 0.3)
+
+
+## In front of the cloth in a coat it has already, or none: what is still white?
+static func _say_whats_left(r: MissionRunner) -> void:
+	var left := PATCHES.keys().filter(func(w: String) -> bool: return not r.got.has("patch_" + w))
+	var near: bool = r.player.global_position.distance_to(r.place("big_cloth")) < 5.0
+	if not near or left.any(func(w: String) -> bool: return PATCHES[w] == r.player.coat.dye):
+		return
+	if r.time - float(r.flags.get("told_left", -99.0)) > 12.0 and not r.talking():
+		r.flags["told_left"] = r.time
+		r.signs.say("Still white: %s" % ", ".join(left), "info", 4.0)
 
 
 ## A letter was read: its side opens. The captain shuts another, until there is
@@ -343,7 +358,7 @@ static func _off_she_goes(r: MissionRunner) -> void:
 	r.crowd.hunt.give_up()
 	Game.suspicion.reset()
 	r.crowd.net.forget_all()
-	r.crowd.immune_until = r.crowd.now + 14.0
+	r.crowd.immune_until = r.crowd.now + HEAD_START
 	var t := r.cast.person("tamsin")
 	if t.look != null and t.look.actor != null:
 		t.look.actor.call(&"set_dye", Dye.NONE, maxi(r.player.coat.dye, 0), 0.6)

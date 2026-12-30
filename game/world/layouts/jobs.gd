@@ -46,6 +46,7 @@ static func _always(k: LayoutKit) -> Dictionary:
 	k.climb("y12", N, 80.0, "ladder", 0.8)
 	k.climb("r12", N, -56.2, "ladder", 0.8)
 	k.climb("r17", W, 57.4, "ladder", 0.8)
+	k.climb("light", O, -64.3, "ladder", 0.8) # the other one is in the lane behind, where nobody looks
 	## a rope ladder up the mast on the middle pier
 	k.d.climbs.append({"kind": "net", "pos": Vector3(-64.8, 0, -46.78), "side": O, "size": Vector2(1.3, 9.7), "green": ""})
 	return k.d
@@ -248,7 +249,10 @@ static func _everyones_colours(k: LayoutKit, day: int) -> Dictionary:
 		_box(k, at[q] + Vector3(0, 0.2, 0), Vector3(1.6, 0.4, 1.6), CityShell.STONE, Color(0.9, 0.84, 0.74), &"stone")
 		k.marker("step_" + q, at[q] + Vector3(0, 0.4, 0), 0.0)
 	k.roof_line("r7", "x", 41.6, [[Dye.BLUE, DAILY]]) # behind the red: a judge's coat, out of sight
-	k.roof_line("r7", "x", 35.4, [[Dye.YELLOW, DAILY]])
+	# yellow by itself in a corner of that roof, clear of the way down
+	for x: float in [-7.6, -4.7]:
+		k.prop("pole", x, 35.6, 9.6, 0.0, {"h": 2.8, "solid": true})
+	k.line(Vector3(-7.6, 12.25, 35.6), Vector3(-4.7, 12.25, 35.6), [[Dye.YELLOW, DAILY]], {"h": 2.25, "w": 2.4})
 	k.roof_line("b14", "x", -32.4, [[Dye.YELLOW, [2]]]) # on the day the big cloth hangs on the garden side
 	k.roof_line("b14", "x", -36.6, [[Dye.BLUE, [2]]])
 	k.marker("read_balcony", Vector3(-8, 0, 8) + CityDome.at_facet(1, 9.3, 9.6), 0.0)
@@ -269,6 +273,7 @@ static func _everyones_colours(k: LayoutKit, day: int) -> Dictionary:
 ## to slide down by.
 static func _painters(k: LayoutKit) -> void:
 	var dome := Vector3(-8, 0, 8)
+	_box(k, Vector3(-17.45, 4.6, 8.0), Vector3(1.5, 9.2, 2.6), CityShell.PLANK, Color(0.62, 0.5, 0.38)) # boarded in, so that nobody gets behind the ladder
 	k.d.climbs.append({"kind": "ladder", "pos": Vector3(-18.4, 0, 8.0), "side": W, "size": Vector2(0.8, 10.35), "green": ""})
 	k.d.paths.append([dome + CityDome.at_facet(18.85, 9.2, 9.6), dome + CityDome.at_facet(19.5, 9.2, 9.6), Vector3(-15.6, 9.6, 13.2)])
 	var west := dome + CityDome.at_facet(21, 11.35, 0)

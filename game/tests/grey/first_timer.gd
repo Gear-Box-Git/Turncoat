@@ -197,7 +197,13 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 
 ## Left hanging with no plan: up if there is an up, and otherwise down.
 func _let_loose(i: PlayerIntent, p: Player, dt: float) -> void:
-	_loose = _loose + dt if _in_the_air(p) and _bot == null and (p.speed() < 0.5 or p.state == &"swing") else 0.0
+	if p.state == &"climb" and _bot == null: # took hold of a ladder on the way past: up, then
+		i.dir = -(p.pose_info.get("wall_normal", Vector3.ZERO) as Vector3)
+		i.run = true
+	_loose = _loose + dt if _in_the_air(p) and (_bot == null or p.state == &"climb" and _bot._step().get("via", "") != "climb") and (p.velocity.length() < 0.5 or p.state == &"swing") else 0.0
+	if _loose > 1.2 and _bot != null:
+		_bot = null
+		_goals = []
 	if _loose > 1.2:
 		i.dir = -(p.pose_info.get("wall_normal", Vector3.ZERO) as Vector3)
 		i.run = true
@@ -347,6 +353,8 @@ func _target() -> Vector3:
 	if first != "":
 		return r.thing(first).global_position
 	var at := r.target()
+	if r.on_the_way(): # the sign shows where the way up begins
+		return at
 	var best := at
 	for q in _stops:
 		if best == at or q.distance_to(r.player.global_position) < best.distance_to(r.player.global_position):
@@ -357,7 +365,7 @@ func _target() -> Vector3:
 func _watch_goal(dt: float) -> void:
 	if not r.stage().has("thing") or _missing(r.player) != "":
 		return
-	var at := r.target()
+	var at := r.goal()
 	if at.distance_to(_rest_at) > 0.4:
 		if _rest_at.is_finite() and _stops.is_empty() and _rest_t > 0.0:
 			_stops.append(_rest_at) # so it moves: remember where it stood
@@ -625,8 +633,14 @@ func _fetch_colour(p: Player) -> bool:
 		if w < best_w:
 			best_w = w
 			best = d
-	if best < 0 or int(tried_doors.get("colour %d" % best, 0)) > 5:
+	if best < 0:
+		_go_closer(p, p.global_position + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * 35.0)
+		return true
+	if int(tried_doors.get("colour %d" % best, 0)) > 8:
 		return false
+	if not planner.to_dye(p.global_position, best, p.coat).ok: # knows the cloth, not the way: look about for more
+		_go_closer(p, p.global_position + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * 35.0)
+		return true
 	tried_doors["colour %d" % best] = int(tried_doors.get("colour %d" % best, 0)) + 1
 	planner._pairs.clear()
 	_do("dress", [{"dye": best}])
@@ -790,7 +804,10 @@ func _weigh(p: Player, worth: Callable, most: float) -> Dictionary:
 
 
 func _go_closer(p: Player, target: Vector3) -> void:
+	var marked := r.on_the_way() # the sign stands on the very spot: no doubt about that one
 	var way := _weigh(p, func(at: Vector3, sofar: float) -> float:
+		if marked and at.distance_to(target) < 1.2:
+			return sofar - 20.0
 		var up := target.y - at.y
 		var flat := Vector2(at.x - target.x, at.z - target.z).length()
 		return sofar + flat / 3.0 + (up * 1.0 if up > 0.0 else -up * 0.35) + TRIED * _staleness(at), REACH)
