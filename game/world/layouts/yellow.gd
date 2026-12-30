@@ -74,6 +74,7 @@ static func _overhead(k: LayoutKit) -> void:
 	k.climb("y2", E, 4.7, "ladder", 0.8, {"base": 6.66}) # from the top of the gate
 	k.climb("y6", E, 41, "trellis", 1.8, {"green": "vine_a"})
 	k.climb("y7", W, 35, "ladder", 0.8)
+	k.climb("y8", E, 35.0, "ladder", 0.8, {"base": 6.95}) # the noon tower, from the beam across the street
 	k.climb("y11", O, 71.5, "trellis", 1.8, {"green": "ivy_a"})
 	k.climb("y13", W, 25.8, "ladder", 0.8)
 	k.climb("y15", W, 26.5, "trellis", 1.6, {"green": "vine_a"})
@@ -268,6 +269,13 @@ static func _landmarks(k: LayoutKit) -> void:
 	for e: Array in [["y2", E, 11.7, "loaf", "7a3a22"], ["y10", W, 15.0 - 1.4, "fish", "24427a"], ["y4", E, 25.6, "shears", "7a2430"], ["y13", W, 18.9, "pear", "24564a"], ["y16", W, 37.4, "boot", "e2c890"],
 			["y8", E, 32.2, "jug", "24427a"], ["y23", E, 74.8, "dyers", "efe4c8"], ["y29", W, 67.0, "pear", "24427a"], ["y20", N, 30.2, "loaf", "24564a"], ["y27", N, 63.2, "jug", "24427a"], ["y28", N, 84.4, "shears", "7a2430"], ["y7", O, 37.2, "fish", "24427a"]]:
 		_mark(k, e[0], "sign", {"side": e[1], "at": e[2], "sign": e[3], "tint": e[4]})
+	for e: Array in [["y7", W, 37.3, "mended"], ["hall", E, 40.7, "chalk"], ["y3", O, 30.6, "blocked"], ["y3", N, 35.0, "chalk"], ["y3", W, 26.1, "heights"],
+			["y4", E, 20.0, "notices"], ["y16", W, 36.7, "shrine", Dye.YELLOW], ["y10", O, 62.0, "blocked"], ["y10", W, 5.9, "pegs", Dye.RED], ["y2", O, 41.3, "chalk"],
+			["y8", N, 40.4, "mended"], ["y22", N, 27.6, "shrine", Dye.GREEN], ["y23", O, 38.3, "blocked"], ["y28", W, 59.0, "pegs", Dye.YELLOW], ["y29", E, 67.9, "notices"],
+			["y29", N, 62.0, "mended"], ["y27", O, 70.1, "chalk"], ["y30", N, 72.0, "pegs", Dye.BLUE], ["y31", N, 89.8, "blocked"], ["y33", N, 77.9, "mended"],
+			["y18", E, 59.0, "chalk"], ["y19", O, 27.1, "heights"], ["y14", N, 77.9, "notices"], ["y13", E, 24.0, "dye_run", Dye.BLUE], ["y32", W, 84.0, "dye_run", Dye.YELLOW],
+			["y6", N, 18.0, "dye_run", Dye.YELLOW], ["y19", E, 68.0, "dye_run", Dye.GREEN]]:
+		_mark(k, e[0], "tale", {"side": e[1], "at": e[2], "tale": e[3], "dye": e[4] if e.size() > 4 else Dye.NONE})
 
 
 ## Three washing days. What hangs in `_cloth` hangs always; this is on top of it.
