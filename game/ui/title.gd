@@ -33,11 +33,7 @@ func _ready() -> void:
 	_cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_child(_cover)
 	page = Page.new()
-	page.leave.connect(func() -> void:
-		if live != null:
-			live.quit() # once the builder is done
-		else:
-			get_tree().quit())
+	page.leave.connect(Loading.Builder.quit) # once no city is being built
 	l.add_child(page)
 	_go_live()
 

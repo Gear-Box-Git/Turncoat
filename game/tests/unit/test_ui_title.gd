@@ -10,6 +10,7 @@ func _enter_tree() -> void:
 	_quality = Settings.get_v("quality")
 	_shake = Settings.get_v("shake")
 	Settings.set_v("quality", 2)
+	Loading.Builder.on_thread = false
 
 
 func _exit_tree() -> void:
@@ -17,8 +18,18 @@ func _exit_tree() -> void:
 	Settings.set_v("shake", _shake)
 
 
+## Takes its time without touching the renderer, so that it may run on a thread here.
+static func slow(_day: Dictionary) -> Node:
+	OS.delay_msec(300)
+	return Node3D.new()
+
+
 static func broken(_day: Dictionary) -> City:
 	return null
+
+
+func _at_work() -> bool:
+	return Loading.Builder.busy() and Loading.Builder.line[0].at_work()
 
 
 func _frames(n: int) -> void:
@@ -91,7 +102,9 @@ func test_leaving_during_the_build() -> void:
 		t.queue_free()
 		await _frames(3)
 		check(Game.city == null, "left after %d frames" % wait)
+	Loading.Builder.on_thread = true
 	var t := Title.new()
+	t.maker = slow
 	add_child(t)
 	check(await _until(func() -> bool: return t.live._builder != null and t.live._builder.at_work()), "the builder starts")
 	var b := t.live._builder
@@ -107,14 +120,16 @@ func test_leaving_during_the_build() -> void:
 
 ## Neither the button nor closing the window may pull the tree from under the builder.
 func test_quitting_waits_for_the_builder() -> void:
+	Loading.Builder.on_thread = true
 	var t := Title.new()
+	t.maker = slow
 	add_child(t)
-	check(await _until(func() -> bool: return t.live._at_work()), "the builder starts")
+	check(await _until(func() -> bool: return _at_work()), "the builder starts")
 	check(not get_tree().auto_accept_quit, "the window does not close by itself")
-	t.live.notification(NOTIFICATION_WM_CLOSE_REQUEST)
-	check(t.live._quitting, "but once it is done")
-	t.live._quitting = false # the tests go on
-	check(await _until(func() -> bool: return not t.live._at_work()), "done")
+	Loading.Builder.line[0].notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	check(Loading.Builder.quitting, "but once it is done")
+	Loading.Builder.quitting = false # the tests go on
+	check(await _until(func() -> bool: return not _at_work()), "done")
 	check(get_tree().auto_accept_quit, "from here on it closes at once")
 	t.queue_free()
 	await _frames(2)
@@ -124,17 +139,17 @@ func test_quitting_waits_for_the_builder() -> void:
 func test_shaders_the_builder_could_meet_are_read_first() -> void:
 	for f in ResourceLoader.list_directory(CityMaterials.SH):
 		if f.ends_with(".gdshader") and FileAccess.get_file_as_string(CityMaterials.SH + f).contains("#include") and f != "stain.gdshader":
-			check(TitleCity.MATERIALS.any(func(m: StringName) -> bool: return CityMaterials.get_mat(m).shader.resource_path.ends_with("/" + f)), f + " is read first")
+			check(Loading.Builder.MATERIALS.any(func(m: StringName) -> bool: return CityMaterials.get_mat(m).shader.resource_path.ends_with("/" + f)), f + " is read first")
 
 
 ## Where the system sleeps longer than it was asked to, as on Apple silicon.
 func test_waiting_does_not_hang_on_naps() -> void:
 	var took: Array[int] = []
-	for nap: int in [TitleCity.NAP, 5000]:
+	for nap: int in [Loading.Builder.NAP, 5000]:
 		var b := Thread.new()
 		b.start(City.build.bind(TitleCity.DAY))
 		var t0 := Time.get_ticks_msec()
-		check(TitleCity.answer(b, nap), "done")
+		check(Loading.Builder.answer(b, nap), "done")
 		took.append(Time.get_ticks_msec() - t0)
 		(b.wait_to_finish() as City).free()
 	check(took[1] < took[0] * 5 + 500, "%d ms with short naps, %d with long ones" % took)

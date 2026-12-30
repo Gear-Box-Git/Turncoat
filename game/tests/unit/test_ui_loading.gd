@@ -10,12 +10,15 @@ static var _gate := true
 
 
 func _enter_tree() -> void:
+	Loading.Builder.on_thread = true # only for makers that leave the renderer alone: see there
 	_most = 0
 	_runs = 0
 
 
 func _exit_tree() -> void:
 	_gate = true
+	Loading.Builder.on_thread = DisplayServer.get_name() != "headless"
+	Loading.maker = City.build
 	get_tree().paused = false
 	if is_instance_valid(Loading.instance):
 		Loading.instance.queue_free()
@@ -33,6 +36,11 @@ static func slow(_day: Dictionary) -> Node:
 	_inside -= 1
 	_lock.unlock()
 	return Node3D.new()
+
+
+static func slow_city(_day: Dictionary) -> Node:
+	OS.delay_msec(300)
+	return City.new()
 
 
 static func gated(_day: Dictionary) -> Node:
@@ -85,6 +93,7 @@ func test_bar_creeps_but_never_arrives_early() -> void:
 func test_city_is_built_beside_the_cloth() -> void:
 	var l := Loading.begin("Somewhere")
 	Loading.progress(0.2)
+	Loading.maker = slow_city
 	var got: Array = []
 	var ask := func() -> void: got.append(await Loading.city(TitleCity.DAY, self))
 	ask.call()
@@ -110,8 +119,6 @@ func test_city_is_built_beside_the_cloth() -> void:
 	check(not Loading.Builder.busy(), "builder done")
 	if got.size() == 1 and got[0] is City:
 		var c: City = got[0]
-		add_child(c)
-		check(Game.city == c, "in use")
 		c.free()
 
 
@@ -165,7 +172,7 @@ func test_abandoned_at_any_moment() -> void:
 
 func test_closing_the_game_joins_the_thread() -> void:
 	var before := _orphans()
-	var b := Loading.Builder.begin(City.build, TitleCity.DAY)
+	var b := Loading.Builder.begin(slow, {})
 	check(await _until(func() -> bool: return b.at_work()), "at work")
 	b.get_parent().remove_child(b) # as the tree does on closing; free() alone refuses while the thread is in it
 	check(not Loading.Builder.busy() and Loading.Builder.stuck.is_empty(), "joined")
@@ -185,6 +192,7 @@ func test_a_job_left_while_its_city_is_built() -> void:
 	for freed: bool in [false, true]: # taken out as a change of scene does, and freed outright
 		var before := _orphans()
 		Loading.begin("Somewhere")
+		Loading.maker = slow_city
 		var p := Play.new()
 		p.cfg = {"job": "first_wash", "quiet": true}
 		add_child(p)

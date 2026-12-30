@@ -18,6 +18,7 @@ const PEOPLE := "res://assets/characters/"
 const ROOM_TILES := [0, 1, 2, 3, 6, 7, 8, 11, 15] ## RoomKit.Tile, those the laundry uses
 
 static var instance: Loading
+static var maker := City.build ## tests put something quicker here
 static var _trip := 0 ## only the last go() counts
 
 var title := ""
@@ -100,7 +101,9 @@ func _read_ahead(path: String) -> void:
 		want.append_array([PEOPLE + "ilo.glb", PEOPLE + "warden.glb", PEOPLE + "anims.res", "res://ui/hud.tscn"])
 	var asked: Array[String] = []
 	for p in want:
-		if ResourceLoader.exists(p) and ResourceLoader.load_threaded_request(p) == OK:
+		if not Builder.on_thread and ResourceLoader.exists(p):
+			_kept.append(load(p))
+		elif ResourceLoader.exists(p) and ResourceLoader.load_threaded_request(p) == OK:
 			asked.append(p)
 	var total := asked.size()
 	while not asked.is_empty():
@@ -126,7 +129,7 @@ func _read_ahead(path: String) -> void:
 static func city(day: Dictionary, who: Node) -> City:
 	if not is_instance_valid(instance):
 		return City.build(day)
-	var b := Builder.begin(City.build, day)
+	var b := Builder.begin(maker, day)
 	who.tree_exiting.connect(b.abandon, CONNECT_ONE_SHOT)
 	await b.finished
 	who.tree_exiting.disconnect(b.abandon)
@@ -231,6 +234,9 @@ class Builder extends Node:
 	const ANSWER := 2000 ## us of answering the thread without a break
 	const NAP := 50 ## us between; some systems make this many times longer
 
+	## The renderer that stands in when there is no window crashes when two threads
+	## make textures or meshes at once, so there everything stays on this one.
+	static var on_thread := DisplayServer.get_name() != "headless"
 	static var line: Array[Builder] = []
 	static var quitting := false
 	static var stuck: Array[Thread] = [] ## never came back; kept so that they are not freed while running
@@ -290,6 +296,9 @@ class Builder extends Node:
 		elif _warm < MATERIALS.size():
 			CityMaterials.get_mat(MATERIALS[_warm])
 			_warm += 1
+		elif not on_thread:
+			made = maker.call(day) as Node
+			_end()
 		else:
 			_thread = Thread.new()
 			_thread.start(_make)
