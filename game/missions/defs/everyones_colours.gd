@@ -8,7 +8,7 @@ extends RefCounted
 
 const JOBS := preload("res://world/layouts/jobs.gd")
 const QUARTERS := {"yellow": Quarter.YELLOW, "red": Quarter.RED, "blue": Quarter.BLUE, "green": Quarter.GREEN}
-const CROWDED := 20.0 ## metres round the big cloth in which nobody minds a change of coat
+const CROWDED := 28.0 ## metres round the big cloth in which nobody minds a change of coat
 const CLOSES := 16.0 ## seconds in which no warden gets through the people
 const HEAD_START := 60.0 ## how long they run after Tamsin
 const LONGER := 9.0 ## and with a friend among them

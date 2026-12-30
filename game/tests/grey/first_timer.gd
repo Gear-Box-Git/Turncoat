@@ -134,7 +134,7 @@ func _see(p: Player) -> void:
 			_cloths[c.uid] = c
 	for id: String in r.things:
 		var t: MissionThing = r.things[id]
-		if t.enabled and not t.done and not _known.has(id) and _in_view(t.global_position, eye, cam, wide, tall, 16.0) and seen.clear(eye, t.global_position + Vector3.UP * 0.3):
+		if t.enabled and not t.done and not _known.has(id) and _in_view(t.global_position, eye, cam, wide, tall, 40.0 if t.data.get("fits", false) else 16.0) and seen.clear(eye, t.global_position + Vector3.UP * 0.3):
 			_known[id] = true
 
 
