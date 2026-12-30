@@ -172,7 +172,7 @@ func _cloth_lesson(c: CoatState) -> void:
 	if best.dye == here:
 		tell("wet", best, "Wet %s: run through it" % Dye.label(best.dye), "gold")
 	if mixing and best.dye in Dye.PRIMARIES:
-		tell("mix%d%d" % [c.dye, best.dye], best, "Now, still wet: %s" % Dye.label(Dye.mix(c.dye, best.dye)), "gold")
+		tell("mix%d%d" % [c.dye, best.dye], best, "While you're wet, this makes %s" % Dye.label(Dye.mix(c.dye, best.dye)), "gold")
 
 
 func _line_lesson() -> void:
