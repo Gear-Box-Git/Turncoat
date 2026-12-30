@@ -168,6 +168,17 @@ func test_hands_turn_to_what_they_hold() -> void:
 	v.clear_ik()
 
 
+func test_a_basket_is_held_to_the_chest() -> void:
+	for who: String in ["folk_a", "folk_b"]:
+		var v := _made(who)
+		for clip: StringName in [&"carry_idle", &"carry_walk"]:
+			v.play(clip, 0.0)
+			var hand := await _final(v, "RightHand")
+			var chest := await _final(v, "Spine2")
+			var ahead := chest.origin.z - hand.origin.z
+			check(ahead > 0.12 and ahead < 0.27, "%s %s: the hands are %.2f m ahead of the chest" % [who, clip, ahead])
+
+
 func test_feet_stand_on_a_wall() -> void:
 	var v := _made("ilo")
 	v.play(&"hang", 0.0)

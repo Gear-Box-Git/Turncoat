@@ -31,6 +31,9 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 ### Fixed
 - Wardens' helmets, townspeople's hair and long skirts hold up from every side, close by and through the spyglass: no scalp through hair, no skirt through a coat, no crumpled brass.
 - A warden who loses his helmet under a falling sheet walks over, picks it up and puts it on. It used to fly back and hang in the air beside his head.
+- A lost helmet stops at the edge of the quay or a roof, and never rests inside a step. It used to fall for ever.
+- On Low quality, scalp no longer comes through hair, and a warden far off no longer wears a helmet that lies in the street.
+- Baskets are held against the chest, coats cover the hip in a slide, and people far off have whole shoulders.
 - The second child in the chase looks like a child, not a small old man.
 - People sit with their skirts over their laps, and eat apples with their mouths.
 - Street lamps keep their roofs when seen from above, barrels and dye tubs no longer let daylight through, and stalls, baskets and the gull's nest have the sides they were missing.
