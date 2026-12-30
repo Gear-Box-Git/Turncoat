@@ -109,15 +109,13 @@ static func _hall(o: Transform3D) -> void:
 		m.column(o * Transform3D(Basis(Vector3.UP, deg_to_rad(15.0 * k)), CityDome.at_facet(k, 6.95, 0.03)), under, 0.22)
 	for k: float in [16.0, 17.0, 19.5, 22.0, 23.0]:
 		m.column(_wall(o, k, 7.95, 0.03), 8.9, 0.2, false)
-	# painted band and stone skirting, broken at the door
+	# stone skirting, broken at the door; the drum has its own painted frieze
 	for k in range(1, 24):
 		var c := cos(deg_to_rad(7.5))
 		var w := CityDome.R_IN * sin(deg_to_rad(7.5))
 		var f := _wall(o, k, 0.0, 0.0)
 		m.ink(o.origin, CityShell.STONE, STONE)
 		m.shell.box(f, Vector3(-w, 0.03, -CityDome.R_IN * c), Vector3(w, 0.5, -CityDome.R_IN * c + 0.07))
-		m.ink(o.origin, CityShell.FRIEZE, Dye.color(Dye.PURPLE), 0.0, Dye.PURPLE)
-		m._face(f, -w, w, 7.6, 8.2, -CityDome.R_IN * c + 0.02)
 	# the quarters' banners, hung apart from one another
 	for i in 4:
 		_banner(_wall(o, [16.5, 18.75, 20.25, 22.5][i], 7.84, 6.9), 1.15, 4.6, SIGNS[i])
@@ -125,7 +123,7 @@ static func _hall(o: Transform3D) -> void:
 	for e: Array in [[2.6, CityShell.STONE, STONE, 0], [2.4, CityShell.SCREED, Color("5b2c8c"), 0], [1.5, CityShell.STONE, STONE, 0]]:
 		m.ink(o.origin, e[1], e[2])
 		m.disc(o * Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, 0.034 + 0.003 * (2.6 - e[0]), 0)), e[0], 36)
-	m.ink(o.origin, CityShell.BRASS, GILT)
+	m.ink(o.origin, CityShell.SCREED, Color("5b2c8c"))
 	for i in 8:
 		var a := TAU * i / 8
 		var r := 1.4 if i % 2 == 0 else 0.8
