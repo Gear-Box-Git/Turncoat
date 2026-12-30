@@ -20,7 +20,7 @@ class Outfit:
         self.fig = fig
         self.pieces = []  # (Mesh, spec)
         self.seed = seed
-        self.option = 0  # what follows is worn by some: 1..3 headgear, 4 round the neck, 5 part of the apron
+        self.option = 0  # what follows is worn by some: 1..3 headgear, 4 round the neck, 5 part of the apron, 8 or 9 one cut or the other, 10 is 9 but closed in front
         self.scarf_on_head = False  # the first headgear is a headscarf, which hides all hair
         self.split = False  # an open-fronted coat: its panels part round a raised thigh
 
@@ -98,7 +98,7 @@ class Outfit:
         if t is not None:
             t = T.edge_distance(m, cuffs)
             t = _carry(m.v, t, fin.v)
-        self.add(fin, fabric, color, dye, hem=hem, trim=t, **kw)
+        self.add(fin, fabric, color, dye, hem=hem, trim=t, sleeves=dye, **kw)
         return m
 
     def tails(self, color, dye, hem_y, opening, vent=0.35, flare=0.10, folds=8, depth=0.013, top_dy=0.014, fabric="wool", hem=None, ease=0.012, trim=True, **kw):
@@ -204,6 +204,15 @@ class Outfit:
             self.add(T.sheet(G, w.astype(np.float32), True), fabric, color, dye, hem=hem, soft=True)
         if tails:
             self._scarf_tails(color, dye, n, length, fabric, hem)
+
+    def underskirt(self, color, hem_y, over_y, **kw):
+        """Undyed, long, and just inside a skirt that ends at over_y. What that one hides is left out."""
+        m = self.skirt(color, False, hem_y, trim=False, ease=0.002, **kw)
+        m, spec = clip(m, over_y + 0.11 - m.v[:, 1]), self.pieces[self.skirt_at][1]
+        rel = (m.v - self.fig.j("Hips")) * [1, 0, 1]
+        m.v -= rel / np.maximum(np.linalg.norm(rel, axis=1, keepdims=True), 1e-6) * 0.014 * smoothstep(over_y - 0.05, over_y + 0.02, m.v[:, 1])[:, None]
+        m.c[:, 3] = 0.1  # build_cast.bearings: tucked in
+        self.pieces[self.skirt_at] = (m, spec)
 
     def apron(self, src_skirt, color, width=0.9, drop=0.82, fabric="linen", bib=None):
         """Cloth hung over the front of a skirt, optionally with a bib cut from

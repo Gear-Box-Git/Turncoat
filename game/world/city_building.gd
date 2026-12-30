@@ -11,6 +11,8 @@ const EAVE := 0.42
 const VERGE := 0.22
 const PATCH := 1.2
 const WALL := 0.25
+const REVEAL := 0.24 ## how far a window opening goes in
+const NEXT_DOOR := 7.0 ## metres within which two houses are neighbours
 const STYLES := {"a": Vector2(1.0, 1.4), "b": Vector2(0.95, 1.8), "c": Vector2(1.1, 1.75)}
 const COURSE := [Vector2(0, -0.2), Vector2(0.09, -0.14), Vector2(0.2, -0.08), Vector2(0.2, 0.0), Vector2(0, 0.02)]
 const CORNICE := [Vector2(0, -0.36), Vector2(0.07, -0.32), Vector2(0.07, -0.28), Vector2(0.2, -0.23), Vector2(0.24, -0.18), Vector2(0.38, -0.14), Vector2(0.38, 0.0), Vector2(0, 0.0)]
@@ -30,6 +32,7 @@ var rng := RandomNumberGenerator.new()
 var wall_tint: Color
 var paint: Color
 var dye := 0
+var _painted: Array = [] ## [Rect2, kind of limewash]
 
 
 static func height(b: Dictionary) -> float:
@@ -61,10 +64,10 @@ func make(b: Dictionary) -> void:
 	xf = Transform3D(Basis(Vector3.UP, deg_to_rad(b.get("rot", 0.0))), Vector3(b.pos.x, 0, b.pos.z))
 	dye = b.get("dye", Dye.NONE)
 	var q: int = b.get("quarter", Quarter.YELLOW)
-	wall_tint = Color.html(b.tint) if b.has("tint") else CityPalette.pick(CityPalette.WALLS[q], rng.randf())
+	wall_tint = _limewash(b, q, 0.0 if b.has("tint") else rng.randf())
 	wall_tint = wall_tint.lerp(Color(rng.randf(), rng.randf(), rng.randf()), 0.03)
 	paint = Color.html(b.paint) if b.has("paint") else CityPalette.pick(CityPalette.SHUTTERS[q], rng.randf())
-	shell.aim(b.pos)
+	shell.aim(b.pos, detail) # the backdrop throws no shadow
 	shell.seed_v = seed_v
 	if not b.get("open", false):
 		for side in 4:
@@ -79,6 +82,20 @@ func make(b: Dictionary) -> void:
 	if detail:
 		_chimneys()
 		_pipes()
+	else:
+		_far_chimney()
+
+
+## A colour that no house close by has. Those built first choose first.
+func _limewash(b: Dictionary, q: int, r: float) -> Color:
+	var me := Rect2(b.pos.x - hw, b.pos.z - hd, hw * 2.0, hd * 2.0).grow(NEXT_DOOR)
+	var near := {}
+	for e: Array in _painted:
+		if me.intersects(e[0]):
+			near[e[1]] = near.get(e[1], 0) + 1
+	var kind := CityPalette.kind_of(Color.html(b.tint)) if b.has("tint") else CityPalette.wall_kind(q, near, fposmod(r * 7.0, 1.0))
+	_painted.append([me.grow(-NEXT_DOOR), kind])
+	return Color.html(b.tint) if b.has("tint") else CityPalette.pick(CityPalette.WALLS[kind], r)
 
 
 ## side 0 south(+z), 1 east(+x), 2 north, 3 west. Returns the frame of that wall:
@@ -134,7 +151,7 @@ func _facade(side: int) -> void:
 				holes.append(Rect2(at - wd.x * 0.5, 0, wd.x, wd.y))
 				if detail and not e.get("open", false):
 					batch.put(&"door_b" if big else &"door_a", f * Transform3D(Basis(), Vector3(at, 0, 0)), CityPalette.custom(paint, rng.randf()))
-		_wall_strip(f, len, y0 - (0.3 if fl == 0 else 0.0), y0 + FH, holes, wear)
+		_wall_strip(f, len, y0 - (0.3 if fl == 0 else 0.0), y0 + FH, holes, clampf(wear + (0.17 if fl == int(d.floors) - 1 else 0.05), 0.0, 0.9) if detail else wear)
 		if fl < int(d.get("hollow", 0)):
 			_inner_strip(f, len, y0, y0 + FH, holes)
 	if gable:
@@ -145,7 +162,7 @@ func _facade(side: int) -> void:
 		var c := f * Vector3(0, h + rise, 0)
 		shell.tri(a, b, c, Vector2(0, h), Vector2(len, h), Vector2(len * 0.5, h + rise))
 		if rise > 2.2 and detail:
-			var at := f * Transform3D(Basis.from_scale(Vector3(0.62, 0.62, 1.0)), Vector3(0, h + 0.55, 0.14))
+			var at := f * Transform3D(Basis.from_scale(Vector3(0.62, 0.62, 1.0)), Vector3(0, h + 0.55, 0.2))
 			batch.put_lod(&"win_a_bare", at, Color(1, 1, 1, rng.randf()), Vector3(1.0, 1.4, 1))
 
 
@@ -168,7 +185,7 @@ func _wall_strip(f: Transform3D, len: float, y0: float, y1: float, holes: Array[
 		_wall_quad(f, r.position.x, r.end.x, r.end.y, y1)
 		var a := r.position
 		var b := r.end
-		var z := -0.2
+		var z := -REVEAL
 		shell.plane(f * Vector3(a.x, a.y, 0), f * Vector3(a.x, a.y, z), f * Vector3(a.x, b.y, z), f * Vector3(a.x, b.y, 0), Vector2(a.x, a.y))
 		shell.plane(f * Vector3(b.x, a.y, z), f * Vector3(b.x, a.y, 0), f * Vector3(b.x, b.y, 0), f * Vector3(b.x, b.y, z), Vector2(b.x, a.y))
 		shell.plane(f * Vector3(a.x, b.y, 0), f * Vector3(a.x, b.y, z), f * Vector3(b.x, b.y, z), f * Vector3(b.x, b.y, 0), Vector2(a.x, b.y))
@@ -361,7 +378,7 @@ func _gable_roof(along_x: bool) -> void:
 		var r0 := turn * Vector3(-run, ry, 0)
 		var r1 := turn * Vector3(run, ry, 0)
 		var dn := Vector3(0, -0.16, 0)
-		shell.ink(CityShell.PLANK, Color(0.55, 0.48, 0.42))
+		shell.ink(CityShell.PLANK, Color(0.27, 0.22, 0.19)) # in shade for a hundred years
 		shell.plane(g * (e1 + dn), g * (e0 + dn), g * (r0 + dn), g * (r1 + dn))
 		shell.plane(g * (e0 + dn), g * (e1 + dn), g * e1, g * e0)
 		shell.plane(g * e0, g * e1, g * r1, g * r0)
@@ -396,17 +413,36 @@ func roof_y(x: float, z: float) -> float:
 
 func _chimneys() -> void:
 	var list: Array = d.get("chimneys", [])
-	if not d.has("chimneys") and minf(hw, hd) > 3.5 and rng.randf() < 0.8:
-		var sx := 1.0 if rng.randf() < 0.5 else -1.0
-		var sz := 1.0 if rng.randf() < 0.5 else -1.0
-		list = [Vector2(sx * (hw - 1.1), sz * (hd - 1.0) * rng.randf_range(0.2, 0.75))]
+	var own := rng
+	if not d.has("chimneys") and minf(hw, hd) > 3.5:
+		if rng.randf() >= 0.8: # one more than the dice gave, thrown apart so that pipes stay where they were
+			own = RandomNumberGenerator.new()
+			own.seed = hash("chimney%s" % d.get("id", ""))
+		var sx := 1.0 if own.randf() < 0.5 else -1.0
+		var sz := 1.0 if own.randf() < 0.5 else -1.0
+		list = [Vector2(sx * (hw - 1.1), sz * (hd - 1.0) * own.randf_range(0.2, 0.75))]
 	for c: Vector2 in list:
-		var k := rng.randi() % 3
+		var k := own.randi() % 3
 		var o := Vector3(c.x, roof_y(c.x, c.y), c.y)
 		var turn := Basis(Vector3.UP, 0.0 if hw > hd else PI * 0.5)
-		batch.put(StringName("chimney_%d" % k), xf * Transform3D(turn, o), Color(1, 1, 1, rng.randf()))
+		batch.put(StringName("chimney_%d" % k), xf * Transform3D(turn, o), Color(1, 1, 1, own.randf()))
 		var sz: Vector3 = [Vector3(1.05, 1.7, 0.7), Vector3(1.35, 2.1, 0.7), Vector3(0.75, 1.45, 0.75)][k]
 		solids.box(xf * Transform3D(turn, o + Vector3(0, sz.y * 0.5, 0)), sz, &"stone")
+
+
+## A plain brick stack and its pots, in the shell, for houses nobody can reach.
+func _far_chimney() -> void:
+	if rng.randf() < 0.12:
+		return
+	var c := Vector2(hw * rng.randf_range(-0.6, 0.6), hd * rng.randf_range(-0.6, 0.6))
+	var y := roof_y(c.x, c.y)
+	var at := xf * Transform3D(Basis(), Vector3(c.x, y, c.y))
+	var top := rng.randf_range(1.5, 2.3)
+	shell.ink(CityShell.BRICK, Color(0.95, 0.88, 0.84))
+	shell.box(at, Vector3(-0.55, -0.9, -0.36), Vector3(0.55, top, 0.36))
+	shell.ink(CityShell.CLAY, Color(0.80, 0.42, 0.28))
+	for x: float in [-0.26, 0.26]:
+		shell.box(at, Vector3(x - 0.13, top, -0.13), Vector3(x + 0.13, top + 0.55, 0.13))
 
 
 func _pipes() -> void:

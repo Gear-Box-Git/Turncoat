@@ -283,7 +283,7 @@ func _land(before: Vector3) -> void:
 		p.go(&"ground", {"busy": &"stumble", "time": 0.85})
 	elif drop > T.DROP_SOFT:
 		if p.intent.dir.length() > 0.2 or p.intent.slide:
-			p.go(&"ground", {"busy": &"roll", "time": 0.42})
+			p.go(&"ground", {"busy": &"roll", "time": 0.42, "came": maxf(p.speed(), _reach)})
 		else:
 			p.go(&"ground", {"busy": &"stumble", "time": 0.45})
 	else:

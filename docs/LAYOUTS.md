@@ -62,7 +62,7 @@ The foot of every house and garden wall needs no entry: `CityFoot` lays gutters,
 
 `{id, pos, size (Vector2 x,z), floors, roof, quarter, dye}` with `roof` `flat`, `gable_x` or `gable_z` (the ridge's direction). Pitch is 1 in 2. Ids are unique over the whole city. Options:
 
-`rot` (keep 0: queries and links assume it), `base` metres raised, `parapet` height (0.55), `tint` wall colour, `paint` woodwork colour, `win` style `a`/`b`/`c`, `shutters`, `wear` 0..1 plaster gone, `glaze` 0..1 dyed tiles, `chimneys`, `deck` flat roof paving (`slate`, `screed`), `carpet` pattern painted on the deck, `bare` stretches of ground floor wall without windows `[[side, from, to], ...]`, `no_band` no patterned band, `plain`, `hollow` number of floors that make one empty room, `inner` its wall colour, `open`, `doors` `[{side, at (from the wall's middle), kind a/b, open}]`. `open: true` leaves a real doorway.
+`rot` (keep 0: queries and links assume it), `base` metres raised, `parapet` height (0.55), `tint` wall colour (left out, it is one of four kinds of limewash that no house within 7 m has, `CityPalette.WALLS`), `paint` woodwork colour, `win` style `a`/`b`/`c`, `shutters`, `wear` 0..1 plaster gone, `glaze` 0..1 dyed tiles, `chimneys`, `deck` flat roof paving (`slate`, `screed`), `carpet` pattern painted on the deck, `bare` stretches of ground floor wall without windows `[[side, from, to], ...]`, `no_band` no patterned band, `plain`, `hollow` number of floors that make one empty room, `inner` its wall colour, `open`, `doors` `[{side, at (from the wall's middle), kind a/b, open}]`. `open: true` leaves a real doorway.
 
 ### Lines and cloth
 
@@ -95,6 +95,10 @@ The foot of every house and garden wall needs no entry: `CityFoot` lays gutters,
 `tools/city/textures.py` and `foliage.py` paint the textures, `build_kit.py` builds the pieces with Blender's Python module. Run `godot --headless --path game --import` afterwards. All pieces share the layers in `shaders/city_common.gdshaderinc`; near windows, tiles and ridges swap to flat twins beyond 44 m. `CityMaterials.set_env` reaches every city material: `wetness`, `rain`, `night`, `wind`, `boost` (bold patterns). `tools/city/view.gd` takes stills of chosen views in any weather and quality.
 
 `PERFORMANCE.md` lists what each quality level draws and spends; the numbers live in `game/world/quality.gd`.
+
+### Light in the streets
+
+`Weather.LOOKS` holds the numbers for each kind of day. `amb` is how much of the sky's light reaches the shade. `StreetShade` draws a small map of how shut in each place is, at the ground and above each storey, from the layouts' own houses, so a new house shades its street without any more work. `street_light()` in `city_common.gdshaderinc` reads it: less sky deep down, and a little of the sun's colour on upper walls that face a lit one. It costs one texture read. Rooms switch it off.
 
 ## Far versions of kit pieces
 

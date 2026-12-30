@@ -13,6 +13,8 @@ uniform sampler2D weave_tex : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float weave_scale = 38.0;
 uniform float patterns_boost = 0.0;
 uniform bool far_model = false;
+uniform float split_front = 0.0; // see drape()
+uniform bool cuts = false; // the model holds two lengths of coat, and its sleeves can be left off
 
 instance uniform vec4 dye_from : source_color, instance_index(1) = vec4(0.941, 0.902, 0.812, 1.0);
 instance uniform vec4 dye_to : source_color, instance_index(2) = vec4(0.941, 0.902, 0.812, 1.0);
@@ -29,13 +31,28 @@ instance uniform vec4 look_cloth : instance_index(15) = vec4(1.0, 1.0, 1.0, 0.0)
 
 varying float hem_h;
 varying flat vec4 tint; // a: apron that takes the dye
+varying float sleeve; // over 0.5: a shirt sleeve, on people in a waistcoat
 
 void vertex() {
 	hem_h = COLOR.r;
 	tint = vec4(look_cloth.rgb, 0.0);
+	sleeve = 0.0;
+	vec4 fall = COLOR;
+	float split = split_front;
+	bool worn = true;
+	int bits = int(look_skin.a + 0.5);
+	if (cuts && COLOR.a <= 0.95) {
+		// four ranges: worn by all, first cut, second, second and closed in front
+		int cut = int(COLOR.b * 4.0);
+		fall.b = clamp((COLOR.b * 4.0 - float(cut) - 0.05) / 0.9, 0.0, 1.0);
+		split = cut == 3 ? 0.0 : split_front;
+		worn = cut == 0 || (bits >> (7 + min(cut, 2)) & 1) == 1;
+	} else if (cuts && COLOR.g > 0.05 && (bits >> 10 & 1) == 1) {
+		sleeve = COLOR.g;
+	}
 	if (COLOR.a > 0.95) {
 		int option = int(COLOR.b * 255.0 + 0.5);
-		if (option > 0 && option < 8 && (int(look_skin.a) >> option & 1) == 0) {
+		if (option > 0 && option < 10 && (bits >> option & 1) == 0) {
 			VERTEX = vec3(0.0); // not worn: no triangle has any area
 		}
 		if (option > 0 && option < 5) {
@@ -53,8 +70,10 @@ void vertex() {
 	} else if (COLOR.g > 0.6) {
 		tint.a = look_cloth.a;
 	}
-	if (!far_model) {
-		drape(VERTEX, NORMAL, COLOR);
+	if (!worn) {
+		VERTEX = vec3(0.0);
+	} else if (!far_model) {
+		drape(VERTEX, NORMAL, fall, split);
 	}
 }
 
@@ -62,8 +81,13 @@ void fragment() {
 	vec4 a = texture(albedo_tex, UV);
 	vec3 orm = texture(orm_tex, UV).rgb;
 	float takes = max(smoothstep(0.15, 0.4, a.a), tint.a);
+	float bare = smoothstep(0.50, 0.52, sleeve);
+	takes *= 1.0 - bare;
 	a.rgb *= mix(mix(tint.rgb, vec3(1.0), max(takes, orm.b)), vec3(1.45), tint.a);
 	vec3 col = a.rgb;
+	if (sleeve > 0.0) { // linen, in the shadow of the armhole at the top
+		col *= mix(vec3(1.0), vec3(0.74, 0.66, 0.53) * mix(vec3(1.0), 1.0 / max(tint.rgb, vec3(0.4)), 0.6), bare) * (1.0 - 0.45 * smoothstep(0.06, 0.0, abs(sleeve - 0.51)));
+	}
 	float rough = orm.g;
 	float wet = 0.0;
 	vec2 m = UV2;

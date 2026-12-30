@@ -44,7 +44,7 @@ static func data() -> Dictionary:
 			{"id": "goods", "at": Vector3(-79.0, -0.1, -52.6), "look": "basket_cloth", "text": "Pick up a trader's basket", "carry": "basket", "again": true},
 			{"id": "keeper", "on": "keeper", "text": "Hold the ladder a moment", "moment": true, "found": "A good turn",
 				"lines": [["Lamp keeper", "The light is for everyone, you know. It hasn't got a colour."], ["Ilo", "Does Mordant know that?"], ["Lamp keeper", "I haven't troubled him with it."]]},
-			{"id": "bottle", "at": Vector3(-88.0, 0.25, -47.0), "look": "jug", "text": "Pick up the bottle", "moment": true, "found": "Letter scrap",
+			{"id": "bottle", "at": Vector3(-88.0, 0.05, -47.0), "look": "jug", "text": "Pick up the bottle", "moment": true, "found": "Letter scrap",
 				"lines": [["Ilo", "A message in a bottle. \"Please send more bottles.\""]]},
 			{"id": "view", "at": Vector3(-62.9, 17.2, -88.9), "look": "", "reach": 1.4, "text": "Look out from the lighthouse", "moment": true, "found": "The view from the light",
 				"lines": [["Ilo", "From up here the walls between the quarters are about as thick as a thread."]]},

@@ -36,8 +36,8 @@ def facet(m, k, r, y0, y1, layer, col, inward=False, hole=None, depth=.4, reveal
                 z0 = d - depth
                 m.quad([(-h, a, d), (h, a, d), (h, a, z0), (-h, a, z0)], reveal)
                 m.quad([(-h, b, z0), (h, b, z0), (h, b, d), (-h, b, d)], reveal)
-                m.quad([(-h, a, z0), (-h, b, z0), (-h, b, d), (-h, a, d)][::-1], reveal)
-                m.quad([(h, a, d), (h, b, d), (h, b, z0), (h, a, z0)][::-1], reveal)
+                m.quad([(-h, a, z0), (-h, b, z0), (-h, b, d), (-h, a, d)], reveal)
+                m.quad([(h, a, d), (h, b, d), (h, b, z0), (h, a, z0)], reveal)
 
 
 DOORS1, DOORS2, WIN1 = (0,), (3, 15), (6, 9, 18, 21)
@@ -124,7 +124,11 @@ def drum():
     m.disc(R_IN + .1, H2 - .02, 24, CLEAN, lin("7d4cb0"), down=True)
     for r in (3.0, 5.6, 7.9):
         m.lathe([(r, H2 - .02), (r + .06, H2 - .14), (r + .22, H2 - .14), (r + .28, H2 - .02)], 48, BRASS)
-    m.lathe([(R_IN - .07, H1 + .7), (R_IN - .02, H1 + .8)], 24, BRASS, inward=True)
+    w, d = R_IN * np.sin(np.radians(7.5)), R_IN * np.cos(np.radians(7.5))
+    for k in range(24):  # the rail follows the wall's facets, and stops at the doors
+        with m.at(0, 0, 0, ry=15 * k):
+            for x0, x1 in ((-w, -.65), (.65, w)) if k in DOORS2 else ((-w, w),):
+                m.box(x0, x1, H1 + .68, H1 + .78, d - .05, d + .02, BRASS)
     return m
 
 
