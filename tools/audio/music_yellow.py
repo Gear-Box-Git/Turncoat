@@ -1,5 +1,5 @@
 """Yellow quarter, the market: oud, 4/4 at 112, D minor with a raised fourth; hand drums and riq."""
-from score import THEME, THEME_CHORDS, Song
+from score import CHASE_EQ, THEME, THEME_CHORDS, Song
 
 A = THEME
 A2 = """D4:.5 A4!:1.5 G#4^:.5 A4:.5 C5:1 | B4:.5 A4:.25 B4:.25 A4:.5 G4:1 F4:.5 E4:.5 G4:.5 |
@@ -104,7 +104,7 @@ def chase():
     for k in range(0, 48, 8):
         s.line(c, "brass", "D3!,:.5 r:1 D3!,:.5 r:2 | r:4 | r:2 F3!,:.5 r:.5 A3!:1 | r:4 | D3!,:.5 r:1 F3!,:.5 r:2 | r:4 | r:1.5 A2!,:.5 A2,:.5 C#3!,:.5 E3!:1 | r:4".replace("F3", "D3") if k in (24,) else
                "D3!,:.5 r:1 D3!,:.5 r:2 | r:4 | r:2 F3!,:.5 r:.5 A3!:1 | r:4 | D3!,:.5 r:1 F3!,:.5 r:2 | r:4 | r:1.5 A2!,:.5 A2,:.5 D3!,:.5 E3!:1 | r:4", k, vel=.8, gain=.75, send=.4, players=3)
-    return s.finish(c, -20, .9)
+    return s.finish(c, -20, .9, eq=CHASE_EQ)
 
 
 STEMS = dict(bed=bed, rhythm=rhythm, lead=lead, speed=speed, suspicion=suspicion, chase=chase)

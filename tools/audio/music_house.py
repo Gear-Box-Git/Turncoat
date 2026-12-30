@@ -16,7 +16,7 @@ def glassy(s, c, first, bars, every, centre=84, gain=.5, seed=""):
 
 # --- title: the city before anyone is awake -------------------------------
 title = Song("title", 66, 4, """Dm | Dm | G/D | Dm | Bb | F | Gm | A |
-Dm | G/D | F | Am | Dm Bb | Gm C | A7 | Dm | Bb | C | Am | Dm | Gm | Bb | A7sus | A7""".replace("A7sus", "Asus4"), "hall")
+Dm | G/D | F | Am | Dm Bb | Gm C | A7 | Dm | Bb | C | Am | Dm | Gm | Bb | A7sus | A7""".replace("A7sus", "Asus4"), "hall", tone=[(3200, .9, 1.5), (5500, 4)])
 
 
 def title_all():
@@ -43,7 +43,7 @@ HUB_B = """A4:1 D5!:1.5 E5:.5 | C5:2 A4:1 | D5:1 F5:1 D5:1 | C5:2 r:1 |
 Bb4:1 D5:1 G5!:1 | F5:1.5 E5:.5 D5:1 | Eb5:1 D5:1 Bb4:1 | C5:2 r:1"""
 CH_HA, CH_HB = "F | C/E | Dm | Bb | F | Gm | C7 | F", "Dm | Am | Bb | F | Gm | Dm | Eb | C"
 CH_HC = "Bb | F/A | Gm | F | Bb | F/A | G7 | C7"
-hub = Song("hub", 80, 3, "|".join([CH_HA, CH_HA, CH_HB, CH_HA, CH_HC]), "attic")
+hub = Song("hub", 80, 3, "|".join([CH_HA, CH_HA, CH_HB, CH_HA, CH_HC]), "attic", tone=[(3200, .9, 1), (5500, 4)])
 
 
 def hub_all():
@@ -66,7 +66,8 @@ def hub_all():
 
 # --- the Purple Room: do not cough ----------------------------------------
 purple = Song("purple_room", 56, 4, """Dm | Gm/D | A/C# | Dm | Bb | F/A | Gm | A |
-Dm | C | Bb | Am | Gm | Eb | A | A7 | Bb | F | Gm | Dm | Eb | Bb/D | A7 | Dm""", "dome")
+Dm | C | Bb | Am | Gm | Eb | A | A7 | Bb | F | Gm | Dm | Eb | Bb/D | A7 | Dm""", "dome",
+              tone=[(330, .6, -2.5), (1500, .9, 1), (3000, 1, 1.5), (5000, 3)])
 
 
 def purple_bed():
