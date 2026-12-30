@@ -178,36 +178,24 @@ static func _room(up: Transform3D) -> void:
 	m.ink(up.origin, CityShell.BRASS, GILT)
 	for e: Array in [[-0.82, -0.68, 0.0, 2.5], [0.68, 0.82, 0.0, 2.5], [-0.82, 0.82, 0.0, 0.14], [-0.82, 0.82, 2.36, 2.5]]:
 		m.shell.box(f, Vector3(e[0], e[2], -0.05), Vector3(e[1], e[3], 0.09), true)
-	_paint(f, Color("3b3327"), [Vector2(-0.7, 0.1), Vector2(0.7, 0.1), Vector2(0.7, 2.4), Vector2(-0.7, 2.4)], 0.0)
-	_paint(f, Color("6e5a3c"), [Vector2(-0.7, 0.1), Vector2(0.7, 0.1), Vector2(0.7, 0.62), Vector2(-0.7, 0.5)], 0.004)
-	_paint(f, Color("4a2378"), [Vector2(-0.56, 0.1), Vector2(0.56, 0.1), Vector2(0.44, 1.2), Vector2(0.2, 1.56), Vector2(-0.2, 1.56), Vector2(-0.44, 1.2)], 0.008)
-	_paint(f, Color("6d3aa6"), [Vector2(-0.12, 0.1), Vector2(0.34, 0.1), Vector2(0.12, 1.5), Vector2(-0.08, 1.5)], 0.012)
-	_paint(f, Color("ece2cc"), [Vector2(-0.2, 1.46), Vector2(0.0, 1.3), Vector2(0.2, 1.46), Vector2(0.14, 1.62), Vector2(-0.14, 1.62)], 0.016)
-	_paint(f, Color("b98a6c"), _oval(Vector2(0, 1.84), 0.17, 0.24), 0.02)
-	_paint(f, Color("8f6650"), [Vector2(0.0, 1.76), Vector2(0.07, 1.77), Vector2(0.02, 1.9)], 0.024)
-	_paint(f, Color("d9d4c8"), _oval(Vector2(0, 1.62), 0.1, 0.1), 0.024)
-	_paint(f, Color("2a1640"), [Vector2(-0.2, 1.95), Vector2(0.2, 1.95), Vector2(0.25, 2.16), Vector2(-0.25, 2.16)], 0.026)
-	for x: float in [-0.07, 0.07]:
-		_paint(f, Color("20160f"), _oval(Vector2(x, 1.87), 0.022, 0.014), 0.028)
-	_paint(f, Color("d8ac52"), _oval(Vector2(0, 1.2), 0.07, 0.07), 0.024)
-	_paint(f, Color("f0e8d6"), [Vector2(0.3, 0.72), Vector2(0.56, 0.78), Vector2(0.52, 0.96), Vector2(0.26, 0.9)], 0.024)
-
-
-static func _paint(f: Transform3D, c: Color, pts: Array, z: float) -> void:
-	m.ink(f.origin, CityShell.PLAIN, c)
-	for i in range(1, pts.size() - 1):
-		m.shell.tri(f * _at(pts[0], z), f * _at(pts[i], z), f * _at(pts[i + 1], z), pts[0], pts[i], pts[i + 1])
+	var q := QuadMesh.new()
+	q.size = Vector2(1.4, 2.3)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_texture = load("res://assets/city/tex/portrait.png")
+	paint.roughness = 0.5
+	paint.metallic_specular = 0.35
+	q.material = paint
+	var canvas := MeshInstance3D.new()
+	canvas.name = "Portrait"
+	canvas.mesh = q
+	canvas.transform = f * Transform3D(Basis(), Vector3(0, 1.25, 0.012))
+	canvas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	canvas.visibility_range_end = 40.0
+	m.city.add_child(canvas)
 
 
 static func _at(p: Vector2, z: float) -> Vector3:
 	return Vector3(p.x, p.y, z + 0.01)
-
-
-static func _oval(c: Vector2, rx: float, ry: float) -> Array:
-	var out := []
-	for i in 14:
-		out.append(c + Vector2(cos(TAU * i / 14) * rx, sin(TAU * i / 14) * ry))
-	return out
 
 
 # --- the square ---------------------------------------------------------------
