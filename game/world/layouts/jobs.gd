@@ -147,7 +147,10 @@ static func _under_glass(k: LayoutKit, _day: int) -> Dictionary:
 	return k.d
 
 
-static func _hidden_book(k: LayoutKit, _day: int) -> Dictionary:
+## Short posts for the lamps behind the old house, elsewhere every night (see the def).
+static func _hidden_book(k: LayoutKit, day: int) -> Dictionary:
+	for at: Vector2 in [[Vector2(20.6, -62.6), Vector2(28.4, -62.8), Vector2(16.2, -60.6)], [Vector2(23.4, -65.2), Vector2(16.4, -57.0), Vector2(33.0, -58.4)], [Vector2(28.4, -62.8), Vector2(23.4, -65.2), Vector2(33.0, -58.4)]][day]:
+		k.prop("pole", at.x, at.y, 0.0, 0.0, {"h": 1.7})
 	k.marker("brick", Vector3(25.6, 1.25, -60.12), PI)
 	k.marker("brick_front", Vector3(25.6, 0, -61.2), 0.0)
 	k.marker("hale", Vector3(31.4, 0, -61.6), PI * 0.5)
@@ -160,10 +163,18 @@ static func _hidden_book(k: LayoutKit, _day: int) -> Dictionary:
 ## The registry on the ground floor of the red tower, and a balcony above it.
 static func _running_orange(k: LayoutKit, _day: int) -> Dictionary:
 	_orange_lane(k)
+	## an undyed sheet at either end, so that the lane is a place to change in
+	k.line(Vector3(-63.6, 3.3, 16.1), Vector3(-63.6, 3.3, 19.98), [[Dye.NONE, DAILY]], {"w": 3.3})
+	k.prop("pole", -63.6, 16.1, 0.0, 0.0, {"h": 3.5})
+	k.cross("r10", "r12", -54.9, "low", [[Dye.NONE, DAILY]], {"w": 3.3})
 	k.d.tweaks["r12"] = {"hollow": 1, "doors": [{"side": W, "at": 0.0, "kind": "b", "open": true}, {"side": E, "at": 2.0}]}
 	_box(k, Vector3(-64.65, 9.5, 28.8), Vector3(1.3, 0.2, 2.6), CityShell.STONE, Color(0.9, 0.84, 0.76), &"stone")
 	_box(k, Vector3(-64.05, 10.75, 28.8), Vector3(0.16, 2.2, 1.2), CityShell.PAINT, Color(0.4, 0.16, 0.12))
 	k.d.beams.append({"a": Vector3(-66.4, 9.95, 36.5), "b": Vector3(-64.8, 9.75, 29.9)})
+	## boarded in on both sides, so that nobody in the court sees who crosses
+	var along := Vector3(1.6, 0, -6.6).normalized()
+	for x: float in [-0.95, 0.95]:
+		k.d.boxes.append({"at": Vector3(-65.37 + x, 10.85, 32.15), "size": Vector3(0.08, 2.0, 3.7), "basis": Basis.looking_at(along), "layer": CityShell.PLANK, "tint": Color(0.72, 0.34, 0.26), "surface": &"wood"})
 	k.d.paths.append([Vector3(-67.0, 10.6, 38.0), Vector3(-66.4, 9.95, 36.3), Vector3(-65.7, 9.87, 33.4), Vector3(-65.0, 9.78, 30.6), Vector3(-64.8, 9.6, 29.2)])
 	_box(k, Vector3(-56.0, 0.42, 26.0), Vector3(0.8, 0.84, 2.0), CityShell.PLANK, Color(0.45, 0.28, 0.2))
 	k.prop("shelf", -58.5, 20.55, 0.0)
@@ -171,11 +182,13 @@ static func _running_orange(k: LayoutKit, _day: int) -> Dictionary:
 	k.prop("shelf", -58.5, 30.45, 0.0, 180.0)
 	k.prop("shelf", -60.6, 30.45, 0.0, 180.0)
 	k.prop("chair", -55.0, 26.0, 0.0, 90.0)
+	## a rack of files: whoever comes in by the balcony has time to look round it
+	_box(k, Vector3(-59.3, 1.1, 28.3), Vector3(3.2, 2.2, 0.4), CityShell.PLANK, Color(0.5, 0.36, 0.26))
 	k.marker("refusal", Vector3(-56.1, 0.88, 25.7), 0.0)
 	k.marker("registry_in", Vector3(-62.0, 0, 25.5), -PI * 0.5)
 	k.marker("registry_door", Vector3(-65.6, 0, 25.5), -PI * 0.5)
 	k.marker("registry_sill", Vector3(-64.75, 9.6, 28.9), -PI * 0.5)
-	k.marker("registry_back", Vector3(-62.4, 0, 28.6), -PI * 0.5)
+	k.marker("registry_back", Vector3(-58.6, 0, 29.5), -PI * 0.5)
 	k.marker("registrar", Vector3(-60.4, 0, 22.4), PI * 0.5)
 	return k.d
 
