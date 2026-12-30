@@ -32,7 +32,7 @@ MUSIC = {
     "rain_escape": _mod("music_run", "RAIN"), "finale": _mod("music_run", "FINALE"), "credits": _mod("music_run", "CREDITS"),
 }
 SOUNDS = {  # module holding SOUNDS: {file path: function -> samples}
-    "sfx_feet": "sfx_feet", "sfx_body": "sfx_body", "sfx_cloth": "sfx_cloth", "sfx_world": "sfx_world", "sfx_ui": "sfx_ui",
+    "sfx_feet": "sfx_feet", "sfx_body": "sfx_body", "sfx_cloth": "sfx_cloth", "sfx_world": "sfx_world", "sfx_crowd": "sfx_crowd", "sfx_ui": "sfx_ui",
     "ambience": "ambience", "voices": "voices",
 }
 
