@@ -52,7 +52,7 @@ func _run() -> void:
 	var f := FileAccess.open(opt.out, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"ok": problems.is_empty(), "problems": problems.slice(0, 40), "facts": facts}, "\t"))
 	f.close()
-	get_tree().quit()
+	_leave()
 
 
 func _want(ok: bool, what: String) -> void:
@@ -227,16 +227,39 @@ func _picture() -> void:
 
 
 ## Leave the game while the title's builder thread is at work, which it only is
-## in a window. smoke.py reads how that went from the log.
+## in a window. --way: the menu's own "button", the "window" being closed, or the
+## "engine" stopping. smoke.py reads how that went from the log.
 func _quit() -> void:
 	await _title(180.0)
 	facts.gpu = RenderingServer.get_video_adapter_name()
 	facts.driver = RenderingServer.get_current_rendering_driver_name()
-	var live: Node = get_tree().current_scene.live
 	var t0 := Time.get_ticks_msec()
-	while live != null and not live._at_work() and Time.get_ticks_msec() - t0 < 60000:
+	while not _building() and Time.get_ticks_msec() - t0 < 60000:
 		await get_tree().process_frame
-	_want(live != null and live._at_work(), "the title never built its city on a thread, so quitting then was not tried")
+	_want(_building(), "the title never built its city on a thread, so quitting then was not tried")
+
+
+func _leave() -> void:
+	match opt.get("way", "engine"):
+		"button": _builder().quit()
+		"window":
+			get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+			if get_tree().auto_accept_quit:
+				get_tree().quit()
+		_: get_tree().quit()
+
+
+## Loading.Builder where there is one, or else the title's own.
+func _builder() -> Object:
+	var shared: Variant = load("res://ui/loading.gd").get_script_constant_map().get("Builder")
+	return shared if shared != null else get_tree().current_scene.live
+
+
+func _building() -> bool:
+	var b: Variant = _builder()
+	if b is GDScript:
+		return b.busy() and b.line[0].at_work()
+	return b != null and b._at_work()
 
 
 func _shot(what: String) -> void:

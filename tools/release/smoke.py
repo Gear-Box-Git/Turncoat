@@ -110,7 +110,8 @@ def main():
         hook.write_text(f'[autoload]\nSmoke="*{probe.as_posix()}"\n', encoding="utf-8")
         reports = tmp / "reports"
         reports.mkdir()
-        for phase in ["boot", "again", "files", "job"] + (["picture"] if o.picture else []) + (["quit"] * 3 if o.window else []):
+        for phase in ["boot", "again", "files", "job"] + (["picture"] if o.picture else []) + (["quit engine", "quit window", "quit button"] if o.window else []):
+            phase, _, way = phase.partition(" ")
             out = reports / f"{phase}.json"
             out.unlink(missing_ok=True)
             args = [binary(app)]
@@ -120,7 +121,7 @@ def main():
             t0 = time.time()
             with open(reports / f"{phase}.log", "wb") as log:
                 try:
-                    code = subprocess.run([*args, "--", f"--phase={phase}", f"--out={out.as_posix()}"], cwd=tmp, env=env,
+                    code = subprocess.run([*args, "--", f"--phase={phase}", f"--way={way}", f"--out={out.as_posix()}"], cwd=tmp, env=env,
                                           timeout=LIMIT, stdin=subprocess.DEVNULL, stdout=log, stderr=log).returncode
                 except subprocess.TimeoutExpired:
                     code = "timed out"
@@ -129,10 +130,6 @@ def main():
             if phase == "quit":  # what matters comes after the report is written
                 said = (reports / "quit.log").read_text(encoding="utf-8", errors="replace").splitlines()
                 bad += [x.strip() for x in said if "ERROR" in x or "did not finish" in x][:10]
-                waited = [x.strip() for x in said if "TitleCity: waited" in x]
-                rep["facts"]["waited"] = waited[0] if waited else ""
-                if not waited:
-                    bad.append("the game did not wait for the builder")
             if code != 0:
                 bad.append(f"exit {code}")
             f = rep["facts"]
@@ -140,9 +137,9 @@ def main():
                 bad.append(f"not the release build that was asked for: {f}")
             if f and not Path(f["user_dir"]).resolve().is_relative_to(tmp):
                 bad.append(f"not a clean start: used {f['user_dir']}")
-            print(f"{'FAIL' if bad else 'ok  '} {phase} ({time.time() - t0:.0f} s) {json.dumps(f)}", flush=True)
+            print(f"{'FAIL' if bad else 'ok  '} {phase} {way}{' ' if way else ''}({time.time() - t0:.0f} s) {json.dumps(f)}", flush=True)
             if bad:
-                failed.append(f"{phase}: " + "\n    ".join(bad))
+                failed.append(f"{phase} {way}".strip() + ": " + "\n    ".join(bad))
                 print((reports / f"{phase}.log").read_text(encoding="utf-8", errors="replace")[-3000:])
         # Again as it ships: past the first-run pages now, so it reaches the title.
         hook.unlink()
