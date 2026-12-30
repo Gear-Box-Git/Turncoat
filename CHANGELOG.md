@@ -7,10 +7,11 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 ### Added
 - The coat: wet cloth dyes it, two primaries mix, and dye drains with pace and rain.
 - Parkour movement: vaults, climbs, wall runs, line swings, banner slides, awnings and rolls.
+- Coats and skirts lie over the legs, hands and feet hold on to what they climb, and dye wicks up from the hem.
 - The city of Selvedge: four connected quarters, each with its own colour and pattern.
 - Townsfolk and wardens who spread a description from person to person.
 - Ten jobs, each with three washing days and several ways in.
 - The laundry hub, menus, HUD, settings and three save slots with backups.
 - Original score, sound and voices.
 - Downloads for Windows, Linux and macOS, each installed clean and played before release.
-- Coats and skirts lie over the legs, hands and feet hold on to what they climb, and dye wicks up from the hem.
+- Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.

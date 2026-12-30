@@ -47,7 +47,7 @@ func fill(i: PlayerIntent, player: Node3D, dt: float) -> void:
 		stick = stick.limit_length(0.45)
 	stick = _steady(stick)
 	_rest = _rest + dt if stick == Vector2.ZERO else 0.0
-	var yaw := _reference(stick)
+	var yaw := _reference(stick, dt)
 	i.dir = Vector3(stick.x, 0, stick.y).rotated(Vector3.UP, yaw)
 	i.look = rig.forward() if rig != null else -player.global_basis.z
 	i.run = _held(&"run", "hold_run")
@@ -98,8 +98,9 @@ func _steady(stick: Vector2) -> Vector2:
 
 ## The yaw the stick is read against. While the camera swings round to a wall
 ## by itself, a stick that is simply being held keeps its meaning; otherwise
-## holding "out" would turn into "up" halfway.
-func _reference(stick: Vector2) -> float:
+## holding "out" would turn into "up" halfway. Off the wall again, the meaning
+## drifts back to the picture.
+func _reference(stick: Vector2, dt: float) -> float:
 	if rig == null:
 		return 0.0
 	var held := stick != Vector2.ZERO and _held_stick != Vector2.ZERO and absf(stick.angle_to(_held_stick)) < 0.5
@@ -109,6 +110,9 @@ func _reference(stick: Vector2) -> float:
 		_latched = false
 	else:
 		_latched = true
+		if not rig.coming_round:
+			_yaw = rotate_toward(_yaw, rig.yaw, 1.2 * dt)
+			_latched = absf(angle_difference(_yaw, rig.yaw)) > 0.01
 	return _yaw
 
 

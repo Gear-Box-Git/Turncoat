@@ -16,7 +16,7 @@ func _ready() -> void:
 	_street()
 	_cloth()
 	if visuals:
-		_light()
+		light(self)
 	spawn(START, Vector3.FORWARD)
 	rig = CameraRig.new()
 	add_child(rig)
@@ -83,13 +83,14 @@ static func route() -> Array:
 	]
 
 
-func _light() -> void:
+## Plain daylight for a grey stage.
+static func light(on: Node3D) -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -35, 0)
 	sun.light_energy = 1.3
 	sun.light_color = Color(1.0, 0.93, 0.82)
 	sun.shadow_enabled = true
-	add_child(sun)
+	on.add_child(sun)
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
 	e.background_color = Color(0.62, 0.76, 0.88)
@@ -98,7 +99,7 @@ func _light() -> void:
 	e.ambient_light_energy = 0.55
 	var w := WorldEnvironment.new()
 	w.environment = e
-	add_child(w)
+	on.add_child(w)
 
 
 func _labels() -> void:

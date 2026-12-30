@@ -16,12 +16,35 @@ const DAILY := [0, 1, 2]
 static func data() -> Dictionary:
 	var k := LayoutKit.new(Quarter.GREEN)
 	_houses(k)
+	k.d.boxes = []
 	_gardens(k)
+	_glass(k)
+	_goose(k)
 	_overhead(k)
 	_cloth(k)
 	_street_level(k)
 	_people(k)
+	_day(k, 0, _watering_day)
+	_day(k, 1, _pruning_day)
+	_day(k, 2, _feast_day)
 	return k.d
+
+
+static func _box(k: LayoutKit, at: Vector3, size: Vector3, layer: int, tint: String, surface: StringName = &"wood", yaw := 0.0) -> void:
+	k.d.boxes.append({"at": at, "size": size, "layer": layer, "tint": Color(tint), "surface": surface, "basis": Basis(Vector3.UP, deg_to_rad(yaw))})
+
+
+## What one washing day adds: the lists `fill` writes into a kit that knows the same houses.
+static func _day(k: LayoutKit, index: int, fill: Callable) -> void:
+	var v := LayoutKit.new(k.q)
+	v.by_id = k.by_id
+	v.d.boxes = []
+	fill.call(v)
+	var out := {}
+	for key: String in v.d:
+		if v.d[key] is Array and not (v.d[key] as Array).is_empty():
+			out[key] = v.d[key]
+	k.d.variants[index] = out
 
 
 static func _houses(k: LayoutKit) -> void:
@@ -63,10 +86,11 @@ static func _gardens(k: LayoutKit) -> void:
 	k.wall(28, -30, 46, -30)
 	k.wall(46, -30, 46, -26)
 	k.wall(46, -23, 46, -18)
-	k.prop("pergola", 33, -24)
+	for x: float in [30.0, 33.0]:
+		k.prop("pergola", x, -24)
 	k.prop("tree_oak", 42.0, -26.4)
-	k.prop("tree_lemon", 30.5, -20.2)
-	k.prop("tree_lemon", 30.5, -28.0)
+	k.prop("tree_lemon", 30.0, -20.0)
+	k.prop("tree_lemon", 30.0, -28.2)
 	k.prop("hedge", 38.6, -21.0, 0.0, 0.0, {"n": 6})
 	k.prop("planter", 40.0, -28.6)
 	# the long garden with its nursery glasshouse
@@ -93,9 +117,9 @@ static func _gardens(k: LayoutKit) -> void:
 	k.wall(32, -80, 32, -74)
 	k.wall(32, -71, 32, -64)
 	k.prop("tree_oak", 9.0, -75.5)
-	k.prop("tree_oak", 26.0, -68.0, 0.0, 70.0)
+	k.prop("tree_oak", 18.8, -74.6, 0.0, 70.0)
 	k.prop("tree_olive", 8.0, -67.0)
-	k.prop("tree_olive", 22.0, -77.0)
+	k.prop("tree_olive", 29.4, -77.4)
 	k.prop("pergola", 20.0, -70.0)
 	k.prop("hedge", 11.0, -71.0, 0.0, 0.0, {"n": 5})
 	k.prop("hedge", 23.5, -72.6, 0.0, 0.0, {"n": 6})
@@ -121,6 +145,50 @@ static func _gardens(k: LayoutKit) -> void:
 	for a: Array in [[28.6, -29.4, 45.4, -18.6, 34], [66.6, -31.4, 89.4, -29.0, 26], [66.6, -21.5, 89.4, -18.6, 20], [4.6, -79.4, 31.4, -64.6, 72], [67.6, -79.4, 70.4, -50.6, 22], [77.8, -79.4, 80.4, -50.6, 22]]:
 		for i in int(a[4]):
 			k.prop(["grass", "grass", "fern", "lavender"][r.randi() % 4], r.randf_range(a[0], a[2]), r.randf_range(a[1], a[3]), 0.0, r.randf() * 360.0, {"scale": r.randf_range(0.7, 1.25)})
+
+
+## Inside the glasshouses: a stone path, beds, pots, and vanes on the ridge.
+static func _glass(k: LayoutKit) -> void:
+	_box(k, Vector3(74, -0.02, -65), Vector3(1.7, 0.1, 25.6), CityShell.FLAGS, "e8e0cc", &"stone")
+	for z: float in [-53.95, -76.05]:
+		_box(k, Vector3(74, 5.5, z), Vector3(0.08, 1.1, 0.08), CityShell.IRON, "50606c", &"metal")
+		_box(k, Vector3(74, 5.75, z), Vector3(0.9, 0.26, 0.04), CityShell.BRASS, "e8c060", &"metal", 30.0)
+	for i in 5:
+		k.prop(["pot_ivy", "pot_herb"][i % 2], 71.6, -75.2 + i * 4.4)
+		k.prop(["pot_herb", "pot_ivy"][i % 2], 76.4, -75.2 + i * 4.4)
+	# the nursery in the long garden
+	_box(k, Vector3(76, -0.02, -25.5), Vector3(11.4, 0.1, 1.5), CityShell.FLAGS, "e8e0cc", &"stone")
+	for i in 4:
+		k.prop("planter", 72.4 + i * 2.4, -27.7)
+		k.prop("planter", 72.4 + i * 2.4, -23.3)
+	for i in 3:
+		k.prop("pot_lemon", 73.6 + i * 2.4, -26.9)
+	# an old one in the wild garden, half given back to the ferns
+	k.prop("glasshouse", 27.2, -68.2, 0.0, 0.0, {"n": 3})
+	k.prop("planter", 25.0, -69.0, 0.0, 90.0)
+	k.prop("planter", 29.4, -67.4, 0.0, 90.0)
+	for e: Array in [[25.0, -66.6], [26.0, -70.4], [29.3, -69.6], [28.6, -66.0], [25.4, -67.4], [29.0, -70.6]]:
+		k.prop("fern", e[0], e[1], 0.0, e[0] * 57.0, {"scale": 1.3})
+	# cold frames along the south wall of the first garden
+	for x: float in [33.2, 35.2, 37.2]:
+		_box(k, Vector3(x, 0.2, -29.2), Vector3(1.7, 0.4, 0.95), CityShell.PLANK, "a08466")
+		_box(k, Vector3(x, 0.43, -29.2), Vector3(1.6, 0.06, 0.85), CityShell.PANE, "7d9c8c", &"metal")
+	# a fountain at the end of the long garden
+	k.prop("fountain", 84.4, -24.0)
+	# climbers on the garden walls
+	for e: Array in [[31.0, -18.26, 180], [43.6, -18.26, 180], [28.26, -25.8, 90], [41.0, -29.74, 0], [70.0, -18.26, 180], [84.0, -18.26, 180], [89.74, -29.4, -90], [80.0, -31.74, 0], [7.6, -64.26, 180], [20.6, -64.26, 180], [9.0, -79.74, 0], [24.0, -79.74, 0],
+			[31.74, -66.4, -90], [31.74, -77.0, -90], [4.26, -76.6, 90], [67.26, -61.0, 90], [80.74, -57.0, -90], [80.74, -72.6, -90]]:
+		k.prop(["ivy_a", "vine_a"][int(absf(e[0])) & 1], e[0], e[1], 0.0, e[2], {"scale": 0.74})
+
+
+## The hedge that somebody cut into a goose. It can be seen from the tower.
+static func _goose(k: LayoutKit) -> void:
+	var at := Vector3(22.9, 0, -77.5)
+	for e: Array in [[-0.7, 1.15, 2.1], [0.4, 1.2, 2.3], [-1.75, 1.65, 1.3], [-2.2, 1.95, 0.8], [1.35, 1.95, 1.2], [1.65, 2.5, 0.95], [1.75, 3.0, 0.85], [1.95, 3.5, 1.0]]:
+		k.prop("topiary", at.x + e[0], at.z, e[1] - 1.15 * e[2], e[0] * 40.0, {"scale": e[2]})
+	_box(k, at + Vector3(2.62, 3.44, 0), Vector3(0.6, 0.16, 0.26), CityShell.PAINT, "d9782a")
+	for z: float in [-0.44, 0.44]:
+		_box(k, at + Vector3(2.2, 3.66, z), Vector3(0.12, 0.12, 0.08), CityShell.BRASS, "f0d080", &"metal")
 
 
 static func _overhead(k: LayoutKit) -> void:
@@ -205,6 +273,10 @@ static func _street_level(k: LayoutKit) -> void:
 		var p := k.on_wall(e[0], e[1], e[2], 2.9)
 		k.prop("lantern", p.x, p.z, p.y, e[1] * 90.0)
 	k.ground(66, -50, 82, -42, "gravel")
+	for e: Array in [[67.4, -43.0], [80.4, -43.0], [80.6, -49.8]]:
+		k.prop("topiary", e[0], e[1], 0.0, 0.0, {"scale": 1.2})
+	for e: Array in [["pergola", 3.2, -2.6], ["planter", -2.4, 4.2], ["planter", 1.6, 4.2], ["bench", 3.2, -2.6], ["pot_ivy", 4.6, 0.6]]:
+		k.on_roof("g19", e[0], e[1], e[2])
 
 
 static func _people(k: LayoutKit) -> void:
@@ -258,3 +330,34 @@ static func _people(k: LayoutKit) -> void:
 	k.marker("green_wild", Vector3(16.8, 0, -72.6), 0.0)
 	k.marker("green_edge", Vector3(49.5, 0, -90), 0.0)
 	k.marker("home_green", Vector3(32.5, 6.4, -40.6), 0.0)
+
+
+# --- washing days
+
+## Day 1, watering day: barrels and cans at every gate.
+static func _watering_day(k: LayoutKit) -> void:
+	for e: Array in [[66.4, -48.8], [66.4, -49.6], [47.0, -20.4], [47.0, -21.2], [82.2, -76.4], [51.9, -78.4]]:
+		k.prop("barrel", e[0], e[1])
+	k.prop("cart", 51.6, -66.2, 0.0, 4.0)
+	k.cross("g19", "g24", -89.0, "mid", [[G], [Y, [0]]])
+
+
+## Day 2, pruning day: carts and baskets of cuttings, a gardener's blue washing.
+static func _pruning_day(k: LayoutKit) -> void:
+	k.prop("cart", 47.6, -21.0, 0.0, 3.0)
+	k.prop("cart", 51.6, -78.0, 0.0, -5.0)
+	for e: Array in [[66.4, -49.2], [47.2, -23.0], [51.8, -66.0], [30.6, -74.0]]:
+		k.prop("basket", e[0], e[1])
+		k.prop("sack", e[0] + 0.1, e[1] - 0.9)
+	k.cross("g16", "g22", -74.0, "mid", [[B, [1]], [G]], {"y": 5.5})
+
+
+## Day 3, the lamp feast: benches out in the wide lane, lanterns up, bright cloth across.
+static func _feast_day(k: LayoutKit) -> void:
+	for z: float in [-20.6, -66.4, -78.0]:
+		k.prop("bench", 52.0, z, 0.0, 90.0)
+		k.prop("pot_lemon", 52.0, z - 1.4)
+	for e: Array in [["g5", W, -8.0], ["g8", W, -28.6], ["g22", W, -74.6], ["g9", W, -36.0]]:
+		var p := k.on_wall(e[0], e[1], e[2], 2.9)
+		k.prop("lantern", p.x, p.z, p.y, e[1] * 90.0)
+	k.cross("g16", "g22", -74.0, "mid", [[Y, [2]], [R, [2]]], {"y": 5.5})
