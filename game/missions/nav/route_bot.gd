@@ -325,7 +325,7 @@ func _begin(g: Dictionary, p: Player) -> void:
 	elif g.has("use"):
 		var id: String = r.goal_thing() if g.use == "*" else g.use
 		var t := r.thing(id)
-		if r.got.has(id):
+		if r.got.has(id) or r.moments.has(id):
 			_next()
 			return
 		var spot: Variant = g.get("stand", t.data.get("stand"))
