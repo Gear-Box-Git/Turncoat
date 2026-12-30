@@ -36,6 +36,7 @@ var _fall_from := 0.0
 var _fall_to := 0.0
 var _fall_t := -1.0
 var _mesh: MeshInstance3D
+var _drawn: Array[GeometryInstance3D] = []
 
 
 func _init() -> void:
@@ -88,6 +89,16 @@ func _build_default_look() -> void:
 	_mesh.material_override = m
 	add_child(_mesh)
 	_refresh_look()
+
+
+## Thins the cloth while it hangs between the view and the runner. 0 is solid.
+func thin(amount: float) -> void:
+	if _drawn.is_empty():
+		for n in find_children("*", "GeometryInstance3D", true, false):
+			_drawn.append(n as GeometryInstance3D)
+	for g in _drawn:
+		if is_instance_valid(g):
+			g.transparency = amount
 
 
 func _refresh_look() -> void:
