@@ -179,3 +179,22 @@ func test_cut_line_buries_whoever_is_under_it() -> void:
 	await r.run(1.0)
 	eq(under.state, Warden.State.BURIED)
 	check(clear.state != Warden.State.BURIED, "six metres off is safe")
+
+
+## "An orange coat", never "a orange coat", in every line there is.
+func test_articles_agree_with_the_colour() -> void:
+	var wrong := RegEx.create_from_string("(?i)\\b(a [aeiou]|an [^aeiou])")
+	var colours := []
+	for line_set: Dictionary in ([Barks.LINES, Barks.BY_DYE] + Barks.LOCAL):
+		for key: StringName in line_set:
+			var lines: Variant = line_set[key]
+			for line: String in (lines if lines is Array else lines.values().reduce(func(a: Array, b: Array) -> Array: return a + b)):
+				for dye in range(-1, 7):
+					if line.contains("{"):
+						var said := Barks.fill(line, dye)
+						check(wrong.search(said) == null and not said.contains("{"), said)
+						colours.append(dye)
+	check(colours.size() > 200, "%d lines" % colours.size())
+	eq(Barks.fill("Seen a {dye} coat? A {Dye} one?", Dye.ORANGE), "Seen an orange coat? An Orange one?")
+	eq(Barks.fill("Seen a {dye} coat?", Dye.NONE), "Seen a plain coat?")
+	eq(Barks.fill("Seen a {dye} coat?", -1), "Seen a strange coat?")
