@@ -48,10 +48,12 @@ static func add(city: City, layouts: Array) -> void:
 
 func _make(by: Dictionary) -> void:
 	_rng.seed = 5
+	var sure: Array[bool] = []
 	for e: Dictionary in by.get("gull", []):
 		spots.append(e.at)
+		sure.append(e.get("sit", false))
 	for i in spots.size():
-		if i % 5 < 3: # the rest stay free to fly to
+		if sure[i] or i % 5 < 3: # the rest stay free to fly to
 			var g := Gull.new()
 			g.spot = i
 			g.at = spots[i]
@@ -62,13 +64,13 @@ func _make(by: Dictionary) -> void:
 		_flock = _many(LifeMesh.gull(), gulls.size(), &"life", 130.0)
 		for i in gulls.size():
 			_put(i)
-	var small: Array[Array] = [] ## [Transform3D, custom], bees and then butterflies
-	for kind: String in ["bee", "butterfly"]:
+	var small: Array[Array] = [] ## [Transform3D, custom], one kind at a time
+	for kind: String in ["bee", "butterfly", "moth"]:
 		small.clear()
 		for e: Dictionary in by.get(kind, []):
 			for i in int(e.n):
 				var o := Vector3(_rng.randf_range(-0.4, 0.4), _rng.randf_range(-0.1, 0.3), _rng.randf_range(-0.4, 0.4))
-				small.append([Transform3D(Basis.from_scale(Vector3.ONE * float(e.wide)), e.at + o), Color(_rng.randf(), 1 if kind == "bee" else 2, 0)])
+				small.append([Transform3D(Basis.from_scale(Vector3.ONE * float(e.wide)), e.at + o), Color(_rng.randf(), {"bee": 1, "butterfly": 2, "moth": 4}[kind], 0)])
 		_fill(LifeMesh.bee() if kind == "bee" else LifeMesh.butterfly(), small, &"life", 0.0)
 	small.clear()
 	for e: Dictionary in by.get("drip", []):
