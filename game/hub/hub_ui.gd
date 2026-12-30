@@ -131,6 +131,7 @@ func refresh() -> void:
 		var day: Dictionary = job.days[clampi(Game.day_index, 0, job.days.size() - 1)]
 		_day.text = "%s: %s" % [day.name, JobBook.wet_words(day.wet).to_lower()]
 	_coat.set_dye(Game.start_dye)
+	button("oda").text = "Oda has something to say" if Talk.news() else "Oda"
 	for s in _signs:
 		s.panel.reset_size()
 
@@ -243,6 +244,7 @@ func _talk() -> void:
 	var t := open_child(Talk.next())
 	if meeting:
 		t.closed.connect(func() -> void: _last_focus = button("go"))
+	t.closed.connect(refresh)
 
 
 func _mixes() -> void:

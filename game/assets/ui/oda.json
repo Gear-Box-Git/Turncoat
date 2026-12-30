@@ -13,7 +13,8 @@
 			["Oda", "Ten seconds. That is how long a coat stays properly wet."],
 			["Oda", "Put a second colour on it in that time and the two run together. Red and blue, for one. You will not find that colour on any line."]]},
 		{"id": "flask", "when": {"tool": "flask"}, "lines": [
-			["Oda", "The little bottle on the shelf is yours now. One splash. Fill it here before you go, and any vat on a roof will fill it again. Keep it for the moment you need it, not the moment you want it."]]},
+			["Oda", "The little bottle on the shelf is yours now. One splash. Keep it for when you need it, not when you want it."],
+			["Oda", "Fill it here before you go. Any vat on a roof will fill it again."]]},
 		{"id": "job_first_wash", "when": {"next_job": "first_wash"}, "lines": [
 			["Oda", "Pell's front door is for people with baskets. The side lane is for porters. The hatch in the roof is for whoever noticed it."],
 			["Ilo", "Which one do I take?"],

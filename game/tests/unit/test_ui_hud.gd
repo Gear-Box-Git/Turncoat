@@ -274,3 +274,39 @@ func test_the_meter_blinks_when_the_ear_is_warned() -> void:
 	check(not HudStatus.ending(c), "dry and full")
 	c.dye_left *= CoatCues.LOW - 0.02
 	check(HudStatus.ending(c), "nearly gone")
+
+
+func test_one_gold_sign_at_a_time() -> void:
+	hud = load("res://ui/hud.tscn").instantiate()
+	add_child(hud)
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.make_current()
+	var at: Array[Node3D] = []
+	for i in 3:
+		var n := Node3D.new()
+		n.position = Vector3(i * 3 - 3, 0, -10)
+		add_child(n)
+		at.append(n)
+	hud.callouts.add(at[0], "The goal", "gold", 0.6)
+	hud.callouts.add(at[1], "Danger", "danger", 3.0)
+	await _frames(2)
+	check(hud.callouts._find(at[0]).shown and hud.callouts._find(at[1]).shown, "a goal and a danger go together")
+	hud.callouts.add(at[2], "A lesson", "gold", 3.0)
+	hud.callouts.add(at[0], "The goal", "gold", 0.6)
+	await _frames(2)
+	eq([hud.callouts._find(at[0]).shown, hud.callouts._find(at[2]).shown], [false, true], "the lesson goes first")
+	hud.callouts.add(at[2], "")
+	await _frames(2)
+	check(hud.callouts._find(at[0]).shown, "then the goal is back")
+	at[0].position.x = 200.0
+	at[2].position.x = 200.0
+	hud.callouts.add(at[0], "The goal", "gold", 0.6)
+	hud.callouts.add(at[2], "A lesson", "gold", 3.0)
+	await _frames(2)
+	eq([hud.callouts._find(at[0]).shown, hud.callouts._find(at[2]).shown], [true, false], "out of view, only the goal points the way")
+	for n in at:
+		n.queue_free()
+	cam.queue_free()
+	hud.queue_free()
+	await _frames(2)

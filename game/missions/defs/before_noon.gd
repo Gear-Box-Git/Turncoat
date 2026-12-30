@@ -9,7 +9,7 @@ static func data() -> Dictionary:
 	return {
 		"id": "before_noon", "title": "Before noon", "quarter": Quarter.YELLOW,
 		"blurb": "A notice by the well says the harbour calls the market thieves. The crier reads it out at noon. Swap it first.",
-		"start": "home_yellow",
+		"start": "home_yellow", "start_at": [Vector3(33.6, 6.45, 11.4), Vector3(44.0, 6.45, 68.0)],
 		"brief": [["Oda", "At noon the crier reads that out loud. By one, nobody buys fish."], ["Ilo", "And what does ours say?"],
 			["Oda", "Lost, one grey goose, answers to Bernard."], ["Ilo", "Have we lost a goose?"], ["Oda", "We have now."]],
 		"closing": [["Joss", "Seven years I thought she was still angry."], ["Ilo", "She thought you were."],
