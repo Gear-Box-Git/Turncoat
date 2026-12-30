@@ -93,6 +93,27 @@ func test_controller_lost_can_be_dismissed() -> void:
 	check(not get_tree().paused, "keyboard takes over")
 
 
+func test_pause_button_answers_the_controller_notice() -> void:
+	var hud: Hud = load("res://ui/hud.tscn").instantiate()
+	add_child(hud)
+	var o := UiOverlays.new()
+	add_child(o)
+	await _frames(2)
+	o.controller_lost()
+	await _frames(3)
+	await _action("pause")
+	check(o._lost == null and not get_tree().paused, "over play: carries on")
+	check(not is_instance_valid(PauseMenu.instance), "without opening the pause menu")
+	await _action("pause")
+	check(get_tree().paused, "and pausing works again")
+	o.controller_lost()
+	await _frames(3)
+	await _action("pause")
+	check(o._lost == null and get_tree().paused, "over the pause menu: only the notice goes")
+	await _action("pause")
+	check(not get_tree().paused, "then the menu")
+
+
 func test_save_notices() -> void:
 	var was := [Save.recovered_from_backup, Save.lost, Save.from_newer]
 	SaveNotice.reset()
