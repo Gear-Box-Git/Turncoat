@@ -237,7 +237,7 @@ func _tail(g: Dictionary, i: PlayerIntent, p: Player) -> void:
 	var party: MissionCast.Party = r.cast.parties[g.tail]
 	var last := party.along(party.folk[-1].position)
 	var me := party.along(p.global_position)
-	if party.at(me).distance_to(p.global_position) > 5.0:
+	if party.at(me).distance_to(p.global_position) > 5.0 or me > last + 1.0: # or standing where they have yet to come
 		if _bot == null or _bot.done:
 			_plan(planner.to_point(p.global_position, party.at(maxf(0.0, last - 11.0)), {"dy": 2.0}), "tail " + g.tail)
 			_going = true

@@ -37,3 +37,15 @@ func test_hidden_book_first() -> void:
 
 func test_running_orange_first() -> void:
 	await _first("running_orange", 0, "messenger")
+
+
+func test_letter_writer_first() -> void:
+	await _first("letter_writer", 0, "visitor")
+
+
+func test_purple_room_first() -> void:
+	await _first("purple_room", 0, "purple")
+
+
+func test_everyones_colours_first() -> void:
+	await _first("everyones_colours", 0, "crowd")

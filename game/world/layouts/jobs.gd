@@ -200,10 +200,12 @@ static func _orange_lane(k: LayoutKit) -> void:
 	k.cross("r10", "r12", -58.0, "low", [[Dye.YELLOW, DAILY]], {"w": 3.0})
 
 
+## Yellow next to the red on a flat roof, where nobody watches a coat change.
 static func _letter_writer(k: LayoutKit, _day: int) -> Dictionary:
-	_orange_lane(k)
+	k.roof_line("r5", "x", 36.8, [[Dye.YELLOW, DAILY]], {"t": 0.3})
 	_box(k, Vector3(-67.4, 9.72, 58.4), Vector3(1.5, 0.24, 1.5), CityShell.PLANK, Color(0.42, 0.33, 0.26))
 	k.marker("jail_hatch", Vector3(-67.4, 9.84, 58.4), 0.0)
+	k.marker("jail_roof", Vector3(-68.9, 9.6, 59.4), PI)
 	k.marker("jail_floor", Vector3(-67.8, 0, 59.4), PI * 0.5)
 	k.marker("cell_latch", Vector3(-71.0, 1.2, 57.1), 0.0)
 	k.marker("cell_front", Vector3(-71.0, 0, 58.3), 0.0)
@@ -218,10 +220,22 @@ static func _purple_room(k: LayoutKit, _day: int) -> Dictionary:
 	for f: float in [3.0, 4.0, 5.0, 5.62]: # the painters' screen
 		var bs := Basis(Vector3.UP, deg_to_rad(15.0 * f))
 		k.d.boxes.append({"at": Vector3(-8, 0, 8) + CityDome.at_facet(f, 10.32, 10.6), "size": Vector3(2.8 if f <= 5.0 else 0.95, 2.0, 0.08), "basis": bs, "layer": CityShell.PLANK, "tint": Color(0.8, 0.74, 0.62), "surface": &"wood"})
+	for e: Array in [["court", -9.0, 32.3, 0.0, 1.0], ["corner", 26.3, 23.0, 1.0, 0.0], ["garden", 32.5, -3.3, 0.0, -1.0], ["street", 58.0, -3.3, 0.0, -1.0], ["south", 33.0, 46.7, 0.0, -1.0], ["far", 46.7, 24.2, -1.0, 0.0]]:
+		_porch(k, "dry_" + str(e[0]), Vector3(e[1], 0, e[2]), Vector3(e[3], 0, e[4]))
 	k.marker("dome_ladder", Vector3(3.6, 0, 8.0), -PI * 0.5)
 	k.marker("dome_ladder_top", Vector3(-8, 0, 8) + CityDome.at_facet(5.15, 9.2, 9.6), 0.0)
 	k.marker("letter_side", Vector3(-8.5, 9.6, 11.0), 0.0)
 	return k.d
+
+
+## A roof on two posts over a doorway. `wall` points from it to the house.
+static func _porch(k: LayoutKit, id: String, at: Vector3, wall: Vector3) -> void:
+	var along := Vector3(absf(wall.z), 0, absf(wall.x))
+	_box(k, at + Vector3(0, 2.75, 0), Vector3(1.5, 0.14, 1.5) + along * 1.1, CityShell.PLANK, Color(0.5, 0.36, 0.26))
+	for s: float in [-1.15, 1.15]:
+		var foot := at + along * s - wall * 0.62
+		k.prop("pole", foot.x, foot.z, 0.0, 0.0, {"h": 2.7})
+	k.marker(id, at, 0.0)
 
 
 ## Four steps to read from, one towards each quarter.
@@ -230,6 +244,7 @@ static func _everyones_colours(k: LayoutKit, _day: int) -> Dictionary:
 	for q: String in at:
 		_box(k, at[q] + Vector3(0, 0.2, 0), Vector3(1.6, 0.4, 1.6), CityShell.STONE, Color(0.9, 0.84, 0.74), &"stone")
 		k.marker("step_" + q, at[q] + Vector3(0, 0.4, 0), 0.0)
+	k.roof_line("r7", "x", 41.6, [[Dye.BLUE, DAILY]]) # behind the red: a judge's coat, out of sight
 	k.marker("read_balcony", Vector3(-8, 0, 8) + CityDome.at_facet(1, 9.3, 9.6), 0.0)
 	k.marker("mordant_end", Vector3(-8, 0, 21.4), 0.0)
 	return k.d
