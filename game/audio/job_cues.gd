@@ -12,12 +12,14 @@ const NOT_PAPER: Array[String] = ["stone", "wall"] ## read with the eyes, nothin
 const CRANE := "crane" ## reach key
 const ROPE_GAP := 1.7 ## seconds between creaks of a load that is moving
 const READY := 1.3 ## seconds of warning before a hanging load moves off
+const LOOK_EVERY := 0.1
 const FLIES := 0.5 ## m/s at which a letter is on the wind and no longer in a hand
 
 var pool: SoundPool
 var _carried: StringName = &""
 var _loads: Dictionary = {} ## load node: [was still, seconds to the next creak, seconds it has hung still, warned]
-var _letters: Dictionary = {} ## letter lying about: [where it was, frames it has moved]
+var _letters: Dictionary = {} ## letter lying about: [where it was, looks in a row it has moved]
+var _look := 0.0
 
 
 ## A thing or a load has come into the city.
@@ -78,19 +80,29 @@ static func _hangs(n: Node) -> float:
 	return float(stops[int(n.get("stop")) % stops.size()].get("seconds", INF))
 
 
-## A letter that the wind has taken can be followed by ear.
+## A letter that the wind has taken can be followed by ear. Things move with the physics,
+## which may be slower than the picture, so it looks a few times a second.
 func _blown(dt: float) -> void:
+	_look -= dt
+	var look := _look <= 0.0
+	if look:
+		_look = LOOK_EVERY
 	for n: Variant in _letters.keys():
 		if not is_instance_valid(n) or not (n as Node3D).is_inside_tree():
 			_letters.erase(n)
 			continue
 		var at := (n as Node3D).global_position
 		var l: Array = _letters[n]
-		var speed: float = at.distance_to(l[0]) / maxf(dt, 0.0001) if l[0] is Vector3 else 0.0
-		l[0] = at
-		l[1] = l[1] + 1 if speed > FLIES else 0
-		var flies: bool = l[1] > 2 # a single jump: it was put there
+		if look:
+			var moved: bool = l[0] is Vector3 and at.distance_to(l[0]) > FLIES * LOOK_EVERY and not _on_a_load(at)
+			l[0] = at
+			l[1] = l[1] + 1 if moved else 0
+		var flies: bool = l[1] > 1 # a single jump: it was put there
 		pool.loop("paper%d" % n.get_instance_id(), "paper_loop", 1.2 if flies else 0.0, at, 1.0, &"Sfx", 0.12 if flies else 0.5, "paper")
+
+
+func _on_a_load(at: Vector3) -> bool:
+	return _loads.keys().any(func(n: Variant) -> bool: return is_instance_valid(n) and (n as Node3D).global_position.distance_to(at) < 3.0)
 
 
 ## What using a thing sounds like, or "" when something else already says it.

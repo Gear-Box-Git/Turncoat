@@ -139,11 +139,25 @@ func test_a_letter_on_the_wind_flutters() -> void:
 		j.advance(STEP, null)
 		e.advance(STEP)
 	near(e.loop_level(id), 0.0, 0.01, "lies still")
+	t.position.x += 9.0
 	for i in 30:
-		t.position.x += 12.0 * STEP
 		j.advance(STEP, null)
 		e.advance(STEP)
+	near(e.loop_level(id), 0.0, 0.01, "was put somewhere else")
+	for i in 150: # a picture twice as fast as the physics
+		t.position.x += 24.0 * STEP * 0.5 * (i % 2)
+		j.advance(STEP * 0.5, null)
+		e.advance(STEP * 0.5)
 	check(e.loop_level(id) > 1.0, "flies: %.2f" % e.loop_level(id))
+	var l := FakeLoad.new()
+	add_child(l)
+	j.enter(l, &"SwingLoad")
+	for i in 60:
+		t.position.x += 4.0 * STEP
+		l.position = t.position
+		j.advance(STEP, null)
+		e.advance(STEP)
+	near(e.loop_level(id), 0.0, 0.01, "rides on a crate")
 	for i in 60:
 		j.advance(STEP, null)
 		e.advance(STEP)
