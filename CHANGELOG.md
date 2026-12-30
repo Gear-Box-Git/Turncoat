@@ -4,6 +4,21 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ## [Unreleased]
 
+## [0.2.0-alpha.1] - 2026-12-30
+
+The first build to download, for trying the game early. Expect rough edges, and expect things to change.
+
+An automatic test player has finished all ten jobs, on every washing day and by every way in. These still need people:
+
+- **Speed.** Nobody has measured it on a real graphics card yet. Please start the game with `--measure`, let it run for a minute and a half, and share the `benchmark.txt` it leaves in your save folder. It names your hardware, not you.
+  - Windows: `Turncoat.exe --measure`
+  - Linux: `./Turncoat.x86_64 --measure`
+  - macOS: `Turncoat.app/Contents/MacOS/Turncoat --measure`
+- **Macs.** The Mac build installs and plays through in our tests, but only without a picture. Nobody has seen it on a real Mac's screen yet, so please tell us what you see.
+- **Sound and gamepad.** Nobody has listened to the whole game or played it with a gamepad yet.
+
+The game is not signed with a paid certificate, so Windows and macOS warn you the first time you open it. `README.txt` in the download says what to do, and where your save folder is. Please report problems under [Issues](https://github.com/gear-box-git/turncoat/issues).
+
 ### Added
 - Windows with rooms behind them: curtains, furniture, a pot or a cat on the sill, the sky in the upper panes, and at night some lit, each by its own lamp.
 - Houses that stand in the ground: stone gutters, base courses, worn doorsteps, weeds, dirt along the walls and hollows that fill with rain.
