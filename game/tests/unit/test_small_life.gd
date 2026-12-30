@@ -71,3 +71,26 @@ func test_the_bee_roof_can_be_reached_over_the_roofs() -> void:
 		{"to": Vector3(87.0, 7.0, -49.2), "pace": "walk"}, {"to": Vector3(87.0, 9.6, -52.0), "via": "climb", "radius": 1.5}, {"to": c.marker("bee_roof").origin, "pace": "walk"}], 25.0)
 	check(at.distance_to(c.marker("bee_roof").origin) < 1.5, "over the beam and up the trellis: got to %s" % at)
 	c.queue_free()
+
+
+func test_secrets_are_remembered_once() -> void:
+	var before: Array = Save.data.heard.duplicate()
+	Save.data.heard = []
+	var c := _city()
+	var s := c.get_node(^"Secrets") as Secrets
+	eq(s.places.size(), 2, "one in each quarter")
+	eq(s.visit(Vector3(0, 0, 0)), "", "not from the square")
+	eq(s.visit(c.marker("gull_nest").origin), "gull_nest", "found")
+	eq(s.visit(c.marker("gull_nest").origin), "", "once")
+	eq(Save.sanitise(Save.data).heard, ["found_gull_nest"], "and a save keeps it")
+	Save.data.heard = before
+	c.queue_free()
+
+
+func test_boxes_make_a_stair_to_the_lemon_wall() -> void:
+	var c := _city()
+	await get_tree().physics_frame
+	var top := Vector3(67.0, 2.3, -60.15)
+	var at: Vector3 = await _climbs(c, Vector3(66.2, 0.1, -57.4), [{"to": Vector3(66.38, 0.81, -59.2), "via": "jump", "radius": 0.6}, {"to": Vector3(66.4, 1.62, -60.15), "via": "jump", "radius": 0.6}, {"to": top, "via": "jump", "radius": 0.7}], 15.0)
+	check(at.distance_to(top) < 1.2, "on the wall: got to %s" % at)
+	c.queue_free()

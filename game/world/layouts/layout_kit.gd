@@ -20,7 +20,7 @@ func _init(quarter: int) -> void:
 	dye = Quarter.dye(quarter)
 	d = {"quarter": quarter, "buildings": [], "beams": [], "lines": [], "banners": [], "awnings": [], "stalls": [],
 		"climbs": [], "spars": [], "props": [], "grounds": [], "walls": [], "interiors": [], "streets": [], "spots": [], "flows": [],
-		"markers": {}, "perches": [], "variants": {}, "life": []}
+		"markers": {}, "perches": [], "variants": {}, "life": [], "secrets": []}
 
 
 ## A building over the rectangle x0,z0 .. x1,z1.

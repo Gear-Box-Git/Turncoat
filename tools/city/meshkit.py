@@ -89,6 +89,11 @@ class M:
             self.f.append([base + i for i in fc])
             self.uv.append(np.asarray(w, float))
             self.uv2.append((layer, 0.0) if uv2 is None else (uv2[k] if isinstance(uv2, list) else uv2))
+            if isinstance(col, np.ndarray):  # one colour per vertex, blended across the face
+                self.col.append(np.column_stack([col[list(fc)], np.full(len(fc), tint)]))
+                self.mat.append(mat)
+                self.sm.append(smooth)
+                continue
             c = col[k] if per_face else col
             self.col.append((*c[:3], c[3] if len(c) > 3 else tint))
             self.mat.append(mat)
@@ -288,14 +293,27 @@ class M:
         with self.at(x, y, z):
             self.lathe([(r * np.sin(np.pi * i / k), -r * np.cos(np.pi * i / k) * sq) for i in range(k + 1)], n, layer, col, tint)
 
+    def drop_undersides(self, first, ny=-.12):
+        """Forgets faces added since `first` that look down at whatever they lie on."""
+        keep = list(range(first))
+        for i in range(first, len(self.f)):
+            p = np.array([self.v[k] for k in self.f[i]])
+            n = np.cross(p[1] - p[0], p[2] - p[0])
+            if n[1] > ny * np.linalg.norm(n):
+                keep.append(i)
+        for name in ("f", "uv", "uv2", "col", "mat", "sm"):
+            setattr(self, name, [getattr(self, name)[i] for i in keep])
+
     def tris(self):
         return sum(len(f) - 2 for f in self.f)
 
     def to_object(self, name, sharp=38.0):
         import bpy
         me = bpy.data.meshes.new(name)
-        V = np.array(self.v)
-        me.from_pydata(np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1).tolist(), [], self.f)
+        used = np.unique(np.concatenate([np.asarray(f) for f in self.f]))
+        V, at = np.array(self.v)[used], np.full(len(self.v), -1)
+        at[used] = np.arange(len(used))
+        me.from_pydata(np.stack([V[:, 0], -V[:, 2], V[:, 1]], 1).tolist(), [], [[int(at[k]) for k in f] for f in self.f])
         me.uv_layers.new(name="UVMap")
         me.uv_layers.new(name="UV2")
         me.uv_layers["UVMap"].data.foreach_set("uv", np.concatenate(self.uv).ravel())
@@ -304,7 +322,7 @@ class M:
         u2[:, 1] = 1 - u2[:, 1]  # the exporter flips v
         me.uv_layers["UV2"].data.foreach_set("uv", u2.ravel())
         ca = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
-        ca.data.foreach_set("color", np.repeat(np.array(self.col, float), cnt, 0).ravel())
+        ca.data.foreach_set("color", np.concatenate([np.broadcast_to(np.asarray(c, float), (n, 4)) for c, n in zip(self.col, cnt)]).ravel())
         me.color_attributes.active_color = ca
         me.color_attributes.render_color_index = 0
         names = sorted(set(self.mat))
