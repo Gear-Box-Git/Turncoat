@@ -74,6 +74,12 @@ func _show() -> void:
 	_spray.set_instance_shader_parameter(&"flow", vel)
 
 
+## Makes what the first throw would have to wait for.
+static func warm() -> void:
+	_tongue_shape()
+	_spray_drops()
+
+
 static func _tongue_shape() -> Mesh:
 	if _mesh == null:
 		_mesh = WaterSplash.grid(30, 20)

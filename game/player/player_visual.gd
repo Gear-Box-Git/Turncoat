@@ -13,6 +13,8 @@ const BLEND := {&"jump_start": 0.06, &"vault": 0.06, &"roll": 0.05, &"roll_quick
 	&"mantle": 0.08, &"slide": 0.1, &"swing": 0.12, &"awning_bounce": 0.05, &"cut": 0.08}
 
 var body: Node3D ## CharacterVisual or StandIn
+static var on := DisplayServer.get_name() != "headless" ## those judge movement, not looks; tools/perf turns it on
+
 var _p: Player
 var _real := false
 var _anim: StringName = &""
@@ -29,8 +31,7 @@ var _timed_left := 0.0
 
 func _ready() -> void:
 	_p = get_parent() as Player
-	# headless runs judge movement, not looks
-	if DisplayServer.get_name() != "headless" and ResourceLoader.exists(SCRIPT) and ResourceLoader.exists(MODEL):
+	if on and ResourceLoader.exists(SCRIPT) and ResourceLoader.exists(MODEL):
 		var s := load(SCRIPT) as GDScript
 		if s != null and s.can_instantiate():
 			body = s.call(&"create", "ilo") as Node3D
