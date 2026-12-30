@@ -9,11 +9,13 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Townspeople wear long and short coats, coat-dresses over plain skirts, and waistcoats with shirt sleeves.
 - Thrown water is clear and breaks into drops. Letting go of a line or rolling out of a drop at the right moment shows in how Ilo moves.
 - Sounds for the new jobs: lamps put out, a flag run up, a crane that rattles before it moves off, letters fluttering over the roofs, rain heard from a dry doorway and a crowd that shuffles aside.
+- Ivy hangs from some eaves, and weeds have taken root where roof tiles broke.
 
 ### Changed
 - The practice yard says which key to press and points to the nearest place to try each move.
 - The first time you are caught, turn a new colour or could use the flask, one line says what to do. Signs never double up, and never point to cloth that would give you away.
 - Windows in narrow, shaded streets are dark by day instead of pale grey. Lit rooms still glow at night.
+- Clear days have whiter sunlight, so pale houses look white instead of yellow. Shadows have crisper edges, and stone ledges look like stone.
 
 ### Fixed
 - Stone no longer shows through the lowest row of tiles on pitched roofs.

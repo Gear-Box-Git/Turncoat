@@ -35,7 +35,7 @@ python3 tools/soak/soak.py ~/godot/godot --hours 2
 python3 tools/soak/edges.py ~/godot/godot
 ```
 
-`soak.py` plays random jobs, days and modes for two hours of game time in one process, about 40 minutes on the clock, and fails on a crash, a script error or steady growth. `edges.py` quits at every stage of loading, kills the game while it saves, runs two copies at once, pulls the window about and strains the sound mixer. With `--picture --minutes 20` the soak draws the city as well, which needs a display or `xvfb-run`. Run the soak alone: other work on the computer shows up in its frame times.
+`soak.py` plays random jobs, days and modes for two hours of game time in one process, about an hour on the clock, and fails on a crash, a script error, steady growth or a job that does not come back as it was saved. It ends with a list of the jobs it really played: check that all ten are there. `edges.py` quits at every stage of loading, kills the game while it saves, runs two copies at once, pulls the window about and strains the sound mixer. With `--picture --minutes 20` the soak draws the city as well, which needs a display or `xvfb-run`. Run the soak alone: other work on the computer shows up in its frame times.
 
 ## Art, sound and text
 
