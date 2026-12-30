@@ -24,6 +24,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Harbour and gardens: a lit lighthouse, a mole, a dyers' barge, an old glasshouse, a goose cut from a hedge, and streets that change with the washing day.
 - Market and courts: a noon clock tower, a tiled well, quarter gates, trade signs, a bell over the campanile, a court front and scales, a barred jail, a grand door and hall for the Red Dome, and three different washing days for each.
 - A striped white cloth is tied to every ladder, trellis and net: if it has one, you can climb it.
+- The Chancellor's portrait in the Purple Room is a proper old painting, and the square's pillars and painted ring are worn by weather and feet.
 - The title plays over the live city, and a short first-run page sets text size, brightness, quality and difficulty.
 - Pick the flask's dye at home; tool counts, keys and the wax timer sit under the coat meter.
 - The job map lists each way in, letters and rewards, and Oda has advice for every job.
