@@ -11,6 +11,11 @@ const FULL := 8 ## links that make a full flow
 const GAP := 0.14 ## seconds between notes
 const FIRST := 62 ## midi: about where a phrase begins
 const TOP := 84
+## A reward, not a habit: notes fade over one long chain and over an evening of running, and
+## come back with rest.
+const CHAIN_FADE := [10.0, 28.0, -9.0] ## links from, to, dB
+const LONG_FADE := [40.0, 240.0, -8.0] ## notes not yet rested off, from, to, dB
+const REST := 0.25 ## notes forgotten a second
 const LINKS: Array[StringName] = [&"roll", &"vault", &"mantle", &"slide", &"banner", &"swing", &"wallrun"] ## states
 const BREAKS: Array[StringName] = [&"stumble", &"caught", &"fallen"]
 const FEET: Array[StringName] = [&"ground", &"bow", &"cut", &"balance", &"hang"] ## where slowness counts; a swing is slow at its ends
@@ -20,6 +25,8 @@ var box: MusicBox
 var links := 0 ## in the chain now
 var best := 0
 var notes: Array[int] = [] ## of this chain, midi, for tests
+var on := true ## the setting "Notes while running"
+var tired := 0.0 ## notes heard lately
 var _state: StringName = &""
 var _last := -1 ## midi of the note before
 var _up := 1
@@ -34,7 +41,13 @@ func flow() -> float:
 	return clampf(links / float(FULL), 0.0, 1.0)
 
 
+## dB the notes have given up by now.
+func worn() -> float:
+	return CHAIN_FADE[2] * smoothstep(CHAIN_FADE[0], CHAIN_FADE[1], links) + LONG_FADE[2] * smoothstep(LONG_FADE[0], LONG_FADE[1], tired)
+
+
 func advance(dt: float, speed: float) -> void:
+	tired = maxf(0.0, tired - REST * dt)
 	_since += dt
 	_quiet -= dt
 	for d: Array in _due.duplicate():
@@ -63,12 +76,12 @@ func jumped(kind: StringName) -> void:
 
 
 func landed(speed: float) -> void:
-	if speed > 4.5 and links >= 2:
+	if on and speed > 4.5 and links >= 2:
 		var h := chord()
 		if h.is_empty():
 			return
 		var m := 36 + posmod(int(h[0]) - 36, 12)
-		_pluck("run_low", m, 36, -7.0 + 4.0 * flow())
+		_pluck("run_low", m, 36, -7.0 + 4.0 * flow() + worn())
 
 
 ## One more move that carried on from the last.
@@ -77,7 +90,7 @@ func link() -> void:
 	_slow = 0.0
 	links += 1
 	best = maxi(best, links)
-	if links < 2 or _quiet > 0.0: # one hop is not a run
+	if not on or links < 2 or _quiet > 0.0: # one hop is not a run
 		return
 	var h := chord()
 	if h.is_empty():
@@ -85,7 +98,8 @@ func link() -> void:
 	_quiet = GAP
 	_last = next_note(_last, int(h[1]))
 	notes.append(_last)
-	_pluck("run_note", _last, 57, -8.0 + 5.0 * flow())
+	tired += 1.0
+	_pluck("run_note", _last, 57, -8.0 + 5.0 * flow() + worn())
 
 
 ## [bass pitch class, notes as bits] of the music now, or empty when none is playing.

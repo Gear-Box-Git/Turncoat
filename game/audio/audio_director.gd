@@ -71,6 +71,7 @@ func _ready() -> void:
 	_game = get_node_or_null(^"/root/Game")
 	if _settings:
 		_settings.connect(&"changed", _on_setting)
+	_run_notes()
 	_apply_volumes()
 	var ev := get_node_or_null(^"/root/Events")
 	if ev:
@@ -562,6 +563,12 @@ func _room(place: String) -> void:
 func _on_setting(key: String) -> void:
 	if VOLUMES.has(key):
 		_apply_volumes()
+	elif key == "run_notes":
+		_run_notes()
+
+
+func _run_notes() -> void:
+	run.on = _settings == null or _settings.call("get_v", "run_notes") != false
 
 
 func _apply_volumes() -> void:

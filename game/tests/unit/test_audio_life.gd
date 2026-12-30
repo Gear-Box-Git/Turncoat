@@ -295,3 +295,46 @@ func test_lines_that_matter_have_a_bus_that_others_yield_to() -> void:
 		if p.stream != null:
 			buses.append(p.bus)
 	eq(buses, [&"Voice", &"Speech"], "small talk is only talk")
+
+
+func test_notes_wear_off_and_come_back() -> void:
+	var r: RunCues = await _run_cues()
+	var e: Ear = r.pool
+	var go := func(count: int) -> void:
+		for k in count:
+			r.jumped(&"run")
+			for i in 60:
+				r.advance(STEP, 7.0)
+	go.call(8)
+	near(r.worn(), 0.0, 0.01, "full at the height of a chain")
+	go.call(22)
+	check(r.worn() < -8.0, "a long chain fades: %.1f" % r.worn())
+	r.state(&"stumble", 0.0)
+	near(r.worn(), 0.0, 0.1, "and a new one starts afresh")
+	for c in 25:
+		go.call(12)
+		r.state(&"stumble", 0.0)
+	check(r.worn() < -5.0, "a long evening fades too: %.1f" % r.worn())
+	for i in 1200:
+		r.advance(1.0, 0.0)
+	near(r.worn(), 0.0, 0.01, "rested")
+	e.heard.clear()
+	r.on = false
+	go.call(8)
+	r.landed(9.0)
+	go.call(1)
+	eq(e.heard.size(), 0, "off is silent")
+	check(r.state(&"stumble", 0.0) and e.heard == ["run_trip"], "but a stumble is still told")
+	r.box.play("")
+
+
+func test_the_setting_is_obeyed() -> void:
+	var before: Variant = Settings.values.get("run_notes")
+	Settings.set_v("run_notes", false)
+	check(not Audio.run.on, "off")
+	Settings.set_v("run_notes", true)
+	check(Audio.run.on, "on")
+	if before == null:
+		Settings.values.erase("run_notes")
+	else:
+		Settings.set_v("run_notes", before)
