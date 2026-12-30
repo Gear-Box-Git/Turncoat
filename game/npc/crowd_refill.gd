@@ -135,7 +135,7 @@ func _survey() -> void:
 	wanted = roundi(pool * SHARE)
 	var minding := folk * THIN / maxf(close.size(), 1.0)
 	for t in close:
-		t.busy = fposmod(t.id * 0.618034, 1.0) > minding
+		t.busy = fposmod(t.id * 0.618034, 1.0) > minding or t.selling() ## eyes on customers, not on coats
 	_circles.clear()
 	_places.clear()
 	for s in crowd.spawner.spots:
