@@ -32,14 +32,20 @@ def scalp(fig, line, wobble=0.03, ear=(0.012, 0.035)):
     a, e = sph(fig, m.v)
     r = np.linalg.norm((m.v - fig.head_c) / fig.head_r, axis=1)
     f = e - line(a) + wobble * noise3(m.v, 60, 3, 2)
-    bare = (np.abs(m.v[:, 0]) > fig.head_r[0] * 0.93) & (m.v[:, 1] < fig.head_c[1] + ear[0]) & (np.abs(m.v[:, 2] - fig.head_c[2] - 0.012) < ear[1])
-    f = np.where((r < 0.72) | bare, -0.2, f)
+    # Trimmed in a clean arch over the ear and down behind it.
+    y = m.v[:, 1] - (fig.head_c[1] + ear[0] - 0.05)
+    arch = np.hypot((m.v[:, 2] - fig.head_c[2] - 0.012) / ear[1], np.maximum(y, 0) / 0.05) - 1 + 0.12 * noise3(m.v, 60, 3, 2)
+    arch = np.where(np.abs(m.v[:, 0]) > fig.head_r[0] * 0.7, arch * 0.25, 0.4)
+    f = np.where(r < 0.72, -0.2, np.minimum(f, arch))
     m = clip(m, f)
     lab = T.components(m)
     big = np.argmax(np.bincount(lab))
     m = m.keep(lab == big)
     a, e = sph(fig, m.v)
-    m.c[:, 0] = np.clip((e - line(a)) / 0.35, 0, 1)
+    y = m.v[:, 1] - (fig.head_c[1] + ear[0] - 0.05)
+    arch = np.hypot((m.v[:, 2] - fig.head_c[2] - 0.012) / ear[1], np.maximum(y, 0) / 0.05) - 1
+    arch = np.where(np.abs(m.v[:, 0]) > fig.head_r[0] * 0.7, arch * 0.25, 0.4)
+    m.c[:, 0] = np.clip(np.minimum(e - line(a), arch * 1.6) / 0.35, 0, 1)
     m.w = np.repeat(HEAD[None], len(m.v), 0)
     return m
 
@@ -85,6 +91,13 @@ def shells(fig, line, thick, pole=(0, 0.75, 0.65), layers=3, lump=0.003, across=
         strand_uv(fig, m, pole, across)
         out.append(m)
     return join(out)
+
+
+def bald_crown(fig, m, top):
+    """Leave only the wreath below an elevation (radians)."""
+    e = sph(fig, m.v)[1]
+    m.c[:, 0] = np.minimum(m.c[:, 0], np.clip((top - e) / 0.35, 0, 1))
+    return clip(m, top - e + 0.05 * noise3(m.v, 60, 3, 2))
 
 
 def curls(fig, line, thick, count, size=0.034, seed=2, spread=0.55, start=None, wobble=0.03, ear=(0.012, 0.035)):
