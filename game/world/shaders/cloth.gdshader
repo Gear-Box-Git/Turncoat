@@ -1,23 +1,24 @@
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
-// Hanging cloth. mode 0 sheet on a line, 1 banner on a wall, 2 awning canvas.
+// Hanging cloth. Everything that differs from sheet to sheet is an instance uniform, so
+// the renderer draws all sheets of one mesh together. mode 0 sheet on a line, 1 banner on a wall, 2 awning canvas.
 #include "patterns.gdshaderinc"
 
 uniform sampler2D t_noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2DArray t_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2DArray t_surface : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D sim_tex : filter_linear, repeat_disable;
-uniform float sim_mix = 0.0;
-uniform vec2 size = vec2(3.0, 2.6);
-uniform int mode = 0;
-uniform int dye = 1;
-uniform float wet = 0.0;
-uniform float seed = 0.0;
+instance uniform float sim_mix = 0.0;
+instance uniform vec2 size = vec2(3.0, 2.6);
+instance uniform int mode = 0;
+instance uniform int dye = 1;
+instance uniform float wet = 0.0;
+instance uniform float seed = 0.0;
 uniform float wind = 0.3;
-uniform bool striped = false;
-uniform vec2 swing = vec2(0.0);
-uniform vec3 rope = vec3(0.0); // height of the line at the left edge, middle and right edge
-uniform vec3 part = vec3(0.5, 0.5, 0.0);
+instance uniform bool striped = false;
+instance uniform vec2 swing = vec2(0.0);
+instance uniform vec3 rope = vec3(0.0); // height of the line at the left edge, middle and right edge
+instance uniform vec3 part = vec3(0.5, 0.5, 0.0);
 varying float v_fold;
 varying vec3 wpos;
 

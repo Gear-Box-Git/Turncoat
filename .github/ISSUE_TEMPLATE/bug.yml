@@ -1,0 +1,36 @@
+name: Something went wrong
+description: A crash, a bug, or a place you got stuck
+labels: [bug, needs triage]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead. Pictures and video help.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      placeholder: Job, washing day, coat colour, where you were and what you did
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Version, placeholder: From the download's file name }
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options: [Windows, Linux, macOS on Apple silicon, macOS on Intel]
+    validations: { required: true }
+  - type: input
+    id: gpu
+    attributes: { label: Graphics card }
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        `logs/godot.log` from the save folder: `%APPDATA%\Turncoat`, `~/Library/Application Support/Turncoat` or `~/.local/share/Turncoat`. It can contain your user name, so take that out first.
+      render: text

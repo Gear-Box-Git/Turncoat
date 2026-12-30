@@ -10,6 +10,9 @@ const ROOMS := {"yellow": [0.35, 0.6, 0.20], "red": [0.65, 0.45, 0.32], "blue": 
 	"attic": [0.25, 0.75, 0.14], "dome": [0.95, 0.3, 0.55]}
 const UI_NAMES := {"accept": "confirm", "ok": "confirm", "select": "confirm", "no": "error", "cancel": "back", "change": "toggle",
 	"focus": "move", "hover": "move", "open": "page", "close": "back", "dip": "soak", "done": "stamp", "finish": "stamp", "splash": "splash"}
+## scene: [track, place, how loud the vats simmer]. A job sets its own.
+const SCENES := {"res://ui/title.tscn": ["title", "none", 0.0], "res://hub/laundry.tscn": ["hub", "attic", 0.45]}
+const QUICK := 8000 ## microseconds: frames shorter than this can overtake the mixer
 ## mission_event ids that make a sound. Others are ignored.
 const MISSION_STINGS := {&"job_complete": "complete", &"complete": "complete", &"job_failed": "failure", &"failed": "failure",
 	&"letter_taken": "letter", &"letter_delivered": "letter", &"delivered": "letter"}
@@ -19,17 +22,24 @@ var pool := SoundPool.new()
 var air := AmbienceMix.new()
 var cast := VoiceCast.new()
 var coat := CoatCues.new()
+var jobs := JobCues.new()
+var crowd := CrowdCues.new()
 var trail: Array[String] = [] ## last few cues, for tests and the debug overlay
 var _area: Area3D
 var _said := {"text": "", "at": -9.0}
 var _clock := 0.0
 var _cool: Dictionary = {}
+var _called: Dictionary = {} ## hint: when it was last sent
 var _state: StringName = &""
 var _settings: Node
 var _game: Node
 var _player: Node3D
 var _paused := false
 var _speed := 0.0
+var _tick := 0
+var _scene := 0 ## instance id
+var _fountains: PackedVector3Array = []
+var _city: Node
 
 
 func _ready() -> void:
@@ -41,6 +51,10 @@ func _ready() -> void:
 	air.pool = pool
 	cast.pool = pool
 	coat.pool = pool
+	jobs.pool = pool
+	crowd.pool = pool
+	get_tree().process_frame.connect(wait_for_mixer)
+	get_tree().node_added.connect(_on_node_added)
 	_make_reverb_area()
 	_settings = get_node_or_null(^"/root/Settings")
 	_game = get_node_or_null(^"/root/Game")
@@ -117,9 +131,22 @@ func finale_reset() -> void:
 
 # --- every frame -----------------------------------------------------------
 
+## Godot replaces a sound's bus volumes whenever they change and frees the old ones two
+## frames later, trusting that no mix lasts that long. At thousands of frames a second one
+## does: the mixer thread is still copying them, and the game crashes. The mixer holds this
+## lock while it mixes, so taking it once a frame lets a mix that saw the old ones finish.
+func wait_for_mixer() -> void:
+	var now := Time.get_ticks_usec()
+	if now - _tick < QUICK:
+		AudioServer.lock()
+		AudioServer.unlock()
+	_tick = now
+
+
 func _process(dt: float) -> void:
 	_clock += dt
 	_paused = get_tree().paused
+	_follow_scene()
 	_follow_player(dt)
 	box.advance(dt)
 	cast.advance(dt)
@@ -130,6 +157,10 @@ func _process(dt: float) -> void:
 	var ear := cam.global_position if cam else (_player.global_position if _player else Vector3.ZERO)
 	_area.global_position = ear
 	air.advance(dt, ear)
+	if not _paused:
+		jobs.advance(dt, _player)
+		crowd.advance(dt, ear, box.alarm)
+		_water(ear)
 	var i := AudioServer.get_bus_index(&"Music")
 	var goal := _volume("vol_music") + (-7.0 if _paused else 0.0)
 	AudioServer.set_bus_volume_db(i, move_toward(AudioServer.get_bus_volume_db(i), goal, dt * 30.0))
@@ -137,9 +168,58 @@ func _process(dt: float) -> void:
 	f.cutoff_hz = lerpf(f.cutoff_hz, 900.0 if _paused else 20000.0, minf(1.0, dt * 6.0))
 
 
+## The title and the laundry have music of their own, and nobody to ask for it.
+func _follow_scene() -> void:
+	var s := get_tree().current_scene
+	if s == null or s.get_instance_id() == _scene:
+		return
+	_scene = s.get_instance_id()
+	var v: Array = SCENES.get(s.scene_file_path, ["", "none", 0.0])
+	if box.mode != v[0]:
+		music(v[0]) # none for a job: the first quarter_entered starts the city
+	set_place(v[1])
+	pool.loop("room", "dyes_loop", v[2])
+
+
+## Runs for every node that enters the tree, so it looks no further than it must.
+func _on_node_added(n: Node) -> void:
+	var s := n.get_script() as Script
+	if s == null:
+		return
+	match s.get_global_name():
+		&"MissionThing", &"SwingLoad":
+			jobs.enter(n, s.get_global_name())
+		&"Crowd":
+			crowd.enter(n)
+		&"Bucket":
+			crowd.bucket.call_deferred(n)
+		&"City":
+			_city = n
+			_fountains.clear()
+			for l: Dictionary in n.get("layouts"):
+				for p: Dictionary in l.get("props", []):
+					if p.get("kind") == "fountain":
+						_fountains.append(p.pos)
+		&"Credits":
+			var before := box.mode
+			music("credits")
+			n.tree_exited.connect(func() -> void:
+				if is_inside_tree() and box.mode == "credits":
+					music(before))
+
+
+func _water(ear: Vector3) -> void:
+	var there := is_instance_valid(_city) and _city.is_inside_tree()
+	for i in _fountains.size():
+		var on := there and _fountains[i].distance_to(ear) < 48.0
+		pool.loop("fountain%d" % i, "fountain_loop", 0.9 if on else 0.0, _fountains[i] + Vector3.UP * 1.4)
+
+
 func _follow_player(dt: float) -> void:
 	var p: Variant = _game.get("player") if _game else null
 	var now: Node3D = p if is_instance_valid(p) and p is Node3D and (p as Node3D).is_inside_tree() else null
+	if not is_instance_valid(_player): # a freed player compares equal to none
+		_player = null
 	if now != _player:
 		_player = now
 		_state = &""
@@ -190,6 +270,8 @@ func _on_coat_expired(_old: int) -> void:
 func _on_change_witnessed(npc: Node3D, _dye: int) -> void:
 	if is_instance_valid(npc) and npc.is_inside_tree():
 		play("ui/danger", npc.global_position)
+		if _ready_again("gasp", 3.0):
+			crowd.gasp(npc.global_position)
 
 
 func _on_suspicion_changed(from: int, to: int) -> void:
@@ -225,7 +307,8 @@ func _on_subtitle(speaker: String, text: String, _seconds: float) -> void:
 
 func _on_player_caught() -> void:
 	stinger("caught")
-	play("bucket_throw", _here())
+	if not crowd.here(): # otherwise the bucket itself is heard
+		play("bucket_throw", _here())
 
 
 func _on_player_thrown_out(pos: Vector3) -> void:
@@ -330,10 +413,20 @@ func _on_mission_event(id: StringName, data: Dictionary) -> void:
 		stinger(MISSION_STINGS[id])
 		if data.has("quarter"):
 			finale_join(int(data.quarter))
+			if box.mode == "finale":
+				crowd.cheer(_here())
 
 
-func _on_callout(_node: Node3D, _text: String, kind: String, _seconds: float) -> void:
-	if _ready_again("callout", 0.5):
+## A hint may be sent again and again to keep it up; it is announced once.
+func _on_callout(node: Node3D, text: String, kind: String, _seconds: float) -> void:
+	if text == "":
+		return
+	var key := "%d:%s" % [node.get_instance_id() if is_instance_valid(node) else 0, text]
+	var fresh := _clock - float(_called.get(key, -99.0)) > 4.0
+	if _called.size() > 60:
+		_called.clear()
+	_called[key] = _clock
+	if fresh and _ready_again("callout", 0.5):
 		play_ui("danger" if kind == "danger" else "callout")
 
 
