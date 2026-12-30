@@ -128,6 +128,8 @@ class Hull:
 def planked(m, h, strakes, ns, water, lap, sheer_col, inner=0.0, tar=lin("2c2622")):
     """Outer skin of strakes, each lapping `lap` over the one below; tarred up to the
     water line, then a pale boot top, oiled boards and a painted sheer strake."""
+    if m.lv:
+        strakes, ns, lap = (strakes, ns // 2, 0) if m.lv == 1 else (6, 8, 0)
     for s in (-1, 1):
         for j in range(strakes):
             g = m.r.uniform(.78, 1.08)
@@ -157,12 +159,14 @@ def planked(m, h, strakes, ns, water, lap, sheer_col, inner=0.0, tar=lin("2c2622
             painted = j == strakes - 2
             m.add(V, F, PAINT if painted else PLANK, col, 0.0, U, True)
         if inner is not None:  # one closed skin inside, so no daylight shows between boards
-            nk = 6
+            nk = 6 if not m.lv else 2
             V = [(s * max(0, h.at(i / ns, inner + (1 - inner) * j / nk)[0] - .07), h.at(i / ns, inner + (1 - inner) * j / nk)[1], h.at(i / ns, inner + (1 - inner) * j / nk)[2]) for j in range(nk + 1) for i in range(ns + 1)]
             w = ns + 1
             F = [(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(nk) for i in range(ns)]
             F = [f if s > 0 else f[::-1] for f in F]
             m.add(V, F, PLANK, lin("8a7058"), 0.0, [[(V[p][2], V[p][1]) for p in f] for f in F], True)
+    if m.lv:
+        ns = 8
     # rail, stem, keel and transom
     for s in (-1, 1):
         R = [h.at(i / ns, 1.0) for i in range(ns + 1)]
@@ -328,7 +332,7 @@ def crane():
 def net():
     """3 x 3 m hanging net, top edge at y=3, with cork floats. Climbable."""
     m = M(5)
-    n, c = 13, lin("b59a6a")
+    n, c = 11, lin("dccfae")
     f = lambda u, v: np.array([3 * u - 1.5, 3 * v - .1 * np.sin(u * np.pi * 3) * (1 - v), .1 + .07 * np.sin(u * 9 + v * 4)])
     for k in range(-n, n):
         for d in (1, -1):
@@ -339,9 +343,11 @@ def net():
                 if -1e-6 <= u <= 1 + 1e-6:
                     P.append(f(np.clip(u, 0, 1), v))
             if len(P) > 1:
-                m.tube(P, .009, 3, ROPE, c, caps=False)
-    m.tube([f(i / 10, 1) for i in range(11)], .02, 5, ROPE)
-    m.tube([f(i / 10, 0) for i in range(11)], .02, 5, ROPE)
+                m.tube(P, .013, 3, ROPE, c, caps=False)
+    pale = lin("f2e8cc")  # a bright border: what Ilo can climb is pale wood or pale rope
+    for v in (0, 1):
+        m.tube([f(i / 10, v) for i in range(11)], .035, 6, ROPE, pale)
+        m.tube([f(v, i / 10) for i in range(11)], .03, 6, ROPE, pale)
     for i in range(8):
         p = f((i + .5) / 8, .0)
         m.ball(.05, PLAIN, lin("a86c3a"), n=6, x=p[0], y=p[1], z=p[2])
@@ -401,6 +407,41 @@ def jug():
     return m
 
 
+def hoist():
+    """A load on a rope, hanging from y=0: hook, sling and a tied bale."""
+    m = M(11)
+    rope_(m, (0, .05, 0), (0, -1.75, 0), r=.022)
+    block(m, 0, -1.7, 0, 1.1)
+    m.tube([(0, -1.8, 0), (0, -1.9, 0), (.05, -1.97, 0), (.03, -2.05, 0), (-.04, -2.04, 0), (-.06, -1.98, 0)], [.02, .02, .022, .022, .018, .01], 6, IRON)
+    for s in (-1, 1):
+        for z in (-1, 1):
+            rope_(m, (0, -2.0, 0), (s * .3, -2.36, z * .2), r=.014)
+    m.box(-.36, .36, -2.9, -2.35, -.26, .26, LINEN, lin("d2bd92"), bev=.07)
+    for x in (-.2, .2):
+        m.box(x - .012, x + .012, -2.92, -2.33, -.275, .275, ROPE, lin("e2d2a8"))
+    m.box(-.375, .375, -2.64, -2.61, -.275, .275, ROPE, lin("e2d2a8"))
+    return m
+
+
+def nest():
+    """A gull's nest of twigs and rope ends with one egg for each quarter."""
+    m = M(12)
+    for i in range(70):
+        a, r = m.r.uniform(0, 2 * np.pi), m.r.uniform(.2, .3)
+        y = .02 + .12 * m.r.random()
+        t = a + np.pi / 2 + m.r.uniform(-.5, .5)
+        p, d = np.array([r * np.cos(a), y, r * np.sin(a)]), np.array([np.cos(t), m.r.uniform(-.15, .25), np.sin(t)]) * m.r.uniform(.08, .16)
+        m.tube([p - d, p + d], .007, 3, PLANK if i % 4 else ROPE, tuple(np.array(lin("b89a6c")) * m.r.uniform(.6, 1.2)), caps=False)
+    m.lathe([(0, .02), (.2, .03), (.25, .1)], 12, WICKER, lin("8a7048"))
+    for (x, z), c in zip(((.07, .06), (-.08, .05), (.06, -.08), (-.06, -.07)), ("e8b420", "c8362c", "2f6fc4", "2f9a56")):
+        with m.at(x, .1, z, rx=m.r.uniform(-30, 30), rz=m.r.uniform(40, 90)):
+            m.lathe([(0, -.055), (.028, -.045), (.04, -.015), (.036, .02), (.018, .05), (0, .058)], 10, PLAIN, lin(c))
+    return m
+
+
+LEVELS = {"ship", "ship_out", "mast", "rowboat", "crane", "net", "pier"}
+
+
 def pieces():
     return {"ship": ship(), "ship_out": ship_out(), "mast": mast(), "rowboat": rowboat(), "crane": crane(), "net": net(), "bollard": bollard(),
-            "rope_coil": rope_coil(), "pier": pier_unit(), "fish_crate": fish_crate(), "jug": jug()}
+            "rope_coil": rope_coil(), "pier": pier_unit(), "fish_crate": fish_crate(), "jug": jug(), "hoist": hoist(), "nest": nest()}
