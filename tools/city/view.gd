@@ -9,6 +9,7 @@ extends SceneTree
 ## `cut` cuts every line within that many metres of `to`, then waits `after` frames.
 ## `awning`: "runner" drops somebody three metres on to the awning nearest `to`, "cut" cuts it; then waits `after` frames.
 ## Prints draw calls (seen + shadow) and triangles for each.
+## With "bench": quality, stills and counts at the middle of each part of the benchmark.
 ## With "perches": quality instead of "shots", only counts, four ways from every perch, worst first.
 
 
@@ -41,6 +42,12 @@ func _run() -> void:
 		await physics_frame
 	if spec.has("perches"):
 		await _perches(city, cam, settings, int(spec.perches))
+	if spec.has("bench"):
+		for p: Array in load("res://bench/benchmark.gd").PARTS:
+			var at: Vector3 = load("res://bench/benchmark.gd").at(p, 0.5, 0)
+			var to: Vector3 = load("res://bench/benchmark.gd").at(p, 0.5, 1)
+			spec.get_or_add("shots", []).append({"name": "q%d_%s" % [spec.bench, String(p[0]).to_snake_case().replace(" ", "_")], "look": p[1],
+				"quality": spec.bench, "at": [at.x, at.y, at.z], "to": [to.x, to.y, to.z], "frames": spec.get("frames", 2)})
 	var shown: Array[Node3D] = []
 	for s: Dictionary in spec.get("shots", []):
 		settings.values.patterns_boost = s.get("boost", false)
@@ -104,6 +111,7 @@ func _run() -> void:
 			c.free()
 		shown.clear()
 		root.disable_3d = true
+	print("memory: textures %d MB; meshes %d MB" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) >> 20, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) >> 20])
 	quit()
 
 

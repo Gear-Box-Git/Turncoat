@@ -1,0 +1,63 @@
+# Performance
+
+The target is 60 frames a second at 1920 x 1080 on a mid-range PC, with room to spare: 14.5 ms for a heavy frame. **Nobody has yet measured this game on a real graphics card.** Everything below is counted, not timed. The counts come from a software renderer, which draws the same things but says nothing about speed.
+
+## Measuring
+
+`Turncoat --benchmark` (from source: `godot --path game -- --benchmark`) runs about ninety seconds along a fixed way through the market, over the roofs, the harbour, rain, the lanterns at night and the Red Dome, with 76 townsfolk and 10 wardens about their day. It uses the quality and sharpness that are set, without waiting for the screen.
+
+It reports the average, the 1% low (the slowest hundredth of the frames, averaged), the worst frame, the loading time, the graphics card, the driver, the picture size and the quality. The same text goes to `benchmark.txt` in the game's data folder. It names the hardware, never the owner or a path.
+
+| Option after `--` | What it does |
+| --- | --- |
+| `--bench-seconds=20` | a shorter run |
+| `--bench-quit` | ends the game afterwards |
+| `--bench-cold` | leaves out the warm-up, to see what it saves |
+
+The first six frames after each jump of the view are left out, because the game never jumps like that. The suggested quality takes the time that nine heavy frames in ten keep under, and scales it by `Quality.COST`. Those factors are estimates. Replace them once there are runs from real cards at two or more levels.
+
+## What each level spends
+
+The table in `game/world/quality.gd` is the only place these are set.
+
+| | 0 Low | 1 Medium | 2 High | 3 Very high |
+| --- | --- | --- | --- | --- |
+| Meant for | older built-in graphics | built-in graphics | GTX 1660 and alike | faster cards |
+| Sun shadow | 2 passes, 40 m, 2048, hard | 2 passes, 60 m, 2048, soft | 4 passes, 110 m, 4096, soft | 4 passes, 160 m, 6144, softer with distance |
+| Room lamp shadows | none | none | 2048 | 4096 |
+| Edges | FXAA | FXAA | 2x MSAA | 4x MSAA |
+| Slanted textures | 2x | 4x | 8x | 8x |
+| Full-screen passes | tone, FXAA | tone, FXAA | tone, half-size SSAO, glow, half-size reflections while wet | tone, SSAO, SSIL, glow, reflections, volumetric haze |
+| Rain | 1,600 streaks | 2,400 | 5,200, rings in puddles | 8,000, rings in puddles |
+| Textures and buffers, 1080p | 112 MB | 112 MB | 251 MB | 555 MB |
+| Meshes | 61 MB | 61 MB | 62 MB | 62 MB |
+
+Draw calls (seen + shadow) at the middle of each part of the benchmark, 1080p, without people:
+
+| | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| Market | 343 + 39 | 343 + 46 | 337 + 130 | 343 + 109 |
+| Over the roofs | 535 + 31 | 535 + 47 | 535 + 122 | 535 + 171 |
+| Harbour | 111 + 22 | 111 + 27 | 111 + 62 | 111 + 56 |
+| Rain | 419 + 50 | 419 + 66 | 419 + 254 | 419 + 282 |
+| Lanterns at night | 356 + 64 | 356 + 70 | 358 + 207 | 356 + 250 |
+| The Red Dome | 293 + 53 | 293 + 71 | 293 + 226 | not counted |
+
+Triangles run from 0.4 to 1.2 million seen, the same at every level. Shadows add 0.1 to 0.35 million at levels 0 and 1, and up to 1.2 million at level 2. The market and night rows of level 2 were taken a step to one side of the others. `tools/city/view.gd` with `{"bench": 1}` counts a level again.
+
+## What was cut, and why
+
+- **SSAO at Medium.** Props already have painted contact patches, so it cost a pass and three buffers for little.
+- **MSAA at Low and Medium.** Built-in graphics share the processor's memory, and MSAA doubles the traffic. FXAA needs one pass.
+- **Two of four shadow passes at Low and Medium.** The two passes over 60 m look the same in the streets.
+- **Shadow edges that soften with distance at High.** They search the shadow map twice for every pixel. Very high keeps them.
+- **Full-size reflections and SSAO at High.** Half size looks the same on wet stone.
+- **Rings in puddles at Low and Medium.** Two layers of cells for every wet pixel.
+
+## Keeping it at 60
+
+With `hold_60` on, `FrameKeeper` looks at how long the graphics card took over 24 frames. If it falls behind, the city is drawn at 10 or 20% less sharpness, never below 50% or above the player's own setting. After four calm seconds it goes up a step if there is room. Text and menus stay sharp. It is off by default. When the processor is the slow part it cannot help.
+
+## Stutter
+
+Behind the loading cloth, `CityWarmUp` draws the city in every weather, the dome, dye drops, a sheet in motion and a bucket of water, then waits until no more shaders are being made. In a six second software run, 20 were made on the way without it and 2 with it. In neither did a frame have to wait for one, because Godot shows a general shader meanwhile. The report gives both numbers, so a real card can confirm it.

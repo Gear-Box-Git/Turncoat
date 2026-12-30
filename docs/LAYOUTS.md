@@ -88,12 +88,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 `tools/city/textures.py` and `foliage.py` paint the textures, `build_kit.py` builds the pieces with Blender's Python module. Run `godot --headless --path game --import` afterwards. All pieces share the layers in `shaders/city_common.gdshaderinc`; near windows, tiles and ridges swap to flat twins beyond 44 m. `CityMaterials.set_env` reaches every city material: `wetness`, `rain`, `night`, `wind`, `boost` (bold patterns). `tools/city/view.gd` takes stills of chosen views in any weather and quality.
 
-| Quality | Shadows | Adds |
-| --- | --- | --- |
-| 0 low | 45 m, hard | 1,600 rain streaks |
-| 1 medium | 75 m | contact shadows (SSAO) |
-| 2 high | 110 m, room lamps cast | glow; screen reflections, only while it is wet |
-| 3 ultra | 160 m | reflections always, bounced light, volumetric haze |
+`PERFORMANCE.md` lists what each quality level draws and spends; the numbers live in `game/world/quality.gd`.
 
 ## Far versions of kit pieces
 
