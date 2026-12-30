@@ -55,12 +55,17 @@ func to_point(from: Vector3, to: Vector3, opt := {}) -> Dictionary:
 	nav.refresh()
 	var a := _start(from)
 	var b := nav.nearest(to, opt.get("dy", 1.2), int(opt.get("reach", 3)))
+	var beam := _beam_under(to) if b < 0 else []
+	if not beam.is_empty():
+		b = beam[0]
 	if a < 0 or b < 0:
 		return {"ok": false, "why": "no floor at %s" % (from if a < 0 else to)}
 	var r := search(a, {b: 0.0}, opt)
 	if not r.ok:
 		return r
 	var steps := to_steps(r, opt)
+	if not beam.is_empty():
+		steps.append(beam[1])
 	if nav.pos(b).distance_to(to) > 0.25:
 		steps.append({"to": to, "radius": opt.get("radius", 0.6), "pace": opt.get("pace", "jog")})
 	return {"ok": true, "steps": steps, "seconds": r.cost, "end": to, "cloths": []}
@@ -85,6 +90,28 @@ func to_dye(from: Vector3, dye: int, coat: CoatState = null, opt := {}) -> Dicti
 		if quick.ok:
 			return quick
 	return _mix(a, dye, halves, opt)
+
+
+## Places too narrow for the grid, a beam or a crow's nest: [the floor to start
+## from, the step that leads on to it], or [].
+func _beam_under(p: Vector3) -> Array:
+	for l in city.layouts:
+		for e: Dictionary in l.beams:
+			if Geometry3D.get_closest_point_to_segment(p, e.a, e.b).distance_to(p) > 0.8:
+				continue
+			for ends: Array in [[e.a, e.b], [e.b, e.a]]:
+				var way := (ends[1] - ends[0] as Vector3).normalized()
+				var n := nav.nearest(ends[0] - way * 1.3 - Vector3.UP * 0.4, 1.4, 1)
+				if n >= 0:
+					return [n, {"to": ends[0] + way * 0.7, "radius": 0.4}]
+		for e: Dictionary in l.climbs:
+			var top := Vector3(e.pos.x, e.pos.y + e.size.y, e.pos.z)
+			if top.distance_to(p) < 1.3 and e.pos.y < 2.0:
+				var at: Vector3 = e.pos + LayoutKit.normal(e.side) * 0.75
+				var n := nav.nearest(at, 1.0, 1)
+				if n >= 0:
+					return [n, {"to": p, "via": "climb", "at": at, "radius": 0.8}]
+	return []
 
 
 func _start(p: Vector3) -> int:
@@ -371,6 +398,8 @@ func to_steps(r: Dictionary, opt := {}) -> Array:
 			"vault":
 				steps.append({"to": q, "via": "vault", "radius": 0.8, "key": key})
 			"climb":
+				for m: Vector3 in l[3].get("over", []):
+					steps.append({"to": m, "radius": 0.45, "key": key})
 				var s := {"to": q, "via": "climb", "radius": l[3].get("radius", 1.0), "key": key}
 				if l[3].has("at"):
 					s.at = l[3].at

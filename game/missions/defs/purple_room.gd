@@ -11,8 +11,9 @@ static func data() -> Dictionary:
 		"id": "purple_room", "title": "The Purple Room", "quarter": Quarter.RED,
 		"blurb": "The last real letter is under seal on the round table in the Red Dome. Only purple may walk in there. Purple does not hang on any line.",
 		"start": "home_red",
-		"brief": [["Oda", "Red first, then blue, before the red is dry."], ["Ilo", "Then walk in, and bow."],
-			["Oda", "Bow properly. They notice bowing. They never notice faces."], ["Ilo", "It looks like rain."], ["Oda", "Then be quick, or be good at getting wet."]],
+		"brief": [["Oda", "Purple never hangs on a line. The judges wouldn't like you to know it's a mixture."], ["Ilo", "Of what?"],
+			["Oda", "You've ruined enough of my sheets to work that out."],
+			["Oda", "And bow properly. They notice bowing. They never notice faces."], ["Ilo", "It looks like rain."], ["Oda", "Then be quick, or be good at getting wet."]],
 		"closing": [["Oda", "\"To the courts, from the gardens: seed for spring, for nothing.\" They thought it was a bill."], ["Ilo", "That's all four letters."],
 			["Oda", "Four quarters who were never angry at each other. Somebody ought to tell them."], ["Ilo", "Out loud?"], ["Oda", "Very."]],
 		"days": [
@@ -48,7 +49,8 @@ static func data() -> Dictionary:
 		"stages": [
 			{"id": "look", "type": "reach", "title": "The Purple Room", "text": "Look the Red Dome over from the roofs to the south", "at": [Vector3(-10.0, 9.6, 37.0), Vector3(-32.5, 9.6, 6.0)], "r": 4.5, "hint": "A view of the dome"},
 			{"id": "seal", "type": "swap", "main": true, "thing": "seal", "title": "Under seal", "text": "Swap the sealed letter on the round table", "hint": "The round table",
-				"say": [["Ilo", "Somewhere down there a red sheet hangs near a blue one. Ten seconds between them."]],
+				"nudges": [["Ilo", "What sort of cloth would a judge be made of?"], ["Oda", "Two sheets, one coat, and don't dawdle between them."], {"mix": P}],
+				"say": [["Ilo", "Judges at the front, a ladder at the side, and nobody at all who expects me."]],
 				"done": [{"weather": "rain", "seconds": 7.0, "wind": 0.7}, {"music": "rain_escape"}, {"say": [["Judge Dozer", "Hm? Is it raining?"], ["Ilo", "Oh no."]]}]},
 			{"id": "out", "type": "escape", "title": "Rain", "text": "Get away from the dome before the rain takes the colour", "at": "edge_yellow", "r": 6.0, "hint": "The market side"},
 			{"id": "home", "type": "deliver", "thing": "home", "title": "The long way home", "text": "Bring the last letter home to Oda", "hint": "Oda",

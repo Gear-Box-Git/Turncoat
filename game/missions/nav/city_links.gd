@@ -52,7 +52,19 @@ static func _climb(nav: CityNav, city: City, e: Dictionary) -> void:
 		top_y = CityBuilding.height(b) + (0.0 if b.roof == "flat" else 0.9)
 	var foot := nav.nearest(e.pos + out * 0.9, 1.0, 1)
 	var top := nav.nearest(Vector3(e.pos.x, top_y, e.pos.z) - out * 1.7, 1.3, 2)
-	nav.add_link(foot, top, e.size.y / 2.6 + 1.2, "climb", {"at": e.pos + out * 0.75, "radius": 1.4, "surface": true})
+	var data := {"at": e.pos + out * 0.75, "radius": 1.4, "surface": true}
+	if foot >= 0 or e.pos.y < 2.0:
+		nav.add_link(foot, top, e.size.y / 2.6 + 1.2, "climb", data)
+		return
+	for l in city.layouts: # it starts from a beam in the air
+		for t: Dictionary in l.beams:
+			var on := Geometry3D.get_closest_point_to_segment(data.at, t.a, t.b)
+			if absf(on.y - e.pos.y) > 1.6 or Vector2(on.x - data.at.x, on.z - data.at.z).length() > 1.2:
+				continue
+			for ends: Array in [[t.a, t.b], [t.b, t.a]]:
+				var way := (ends[1] - ends[0] as Vector3).normalized()
+				var from := _by(nav, ends[0] - way * 1.3)
+				nav.add_link(from, top, e.size.y / 2.6 + 3.0 + on.distance_to(ends[0]) / 2.4, "climb", data.merged({"over": [ends[0] + way * 0.7, on]}))
 
 
 static func _beam(nav: CityNav, a: Vector3, b: Vector3) -> void:

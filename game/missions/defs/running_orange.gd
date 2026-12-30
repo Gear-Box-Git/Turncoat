@@ -50,7 +50,8 @@ static func data() -> Dictionary:
 		"stages": [
 			{"id": "look", "type": "reach", "title": "Running orange", "text": "Look the courts over from a roof", "at": [Vector3(-58.0, 12.8, 40.0), Vector3(-40.5, 12.8, 40.0)], "r": 4.5, "hint": "A view of the red tower"},
 			{"id": "refusal", "type": "take", "main": true, "thing": "refusal", "title": "The registry", "text": "Take the clerks' refusal from the desk in the red tower", "hint": "Registrar's desk",
-				"say": [["Ilo", "Red and yellow. Mix it, wear it, and don't stop for anything."]]},
+				"nudges": [["Ilo", "Messengers run in and out of there like it's their kitchen."], ["Oda", "Two wet colours will get along, if neither has time to dry."], {"mix": O}],
+				"say": [["Ilo", "Nobody hangs messengers out to dry. I'll have to make my own."]]},
 			{"id": "away", "type": "escape", "title": "Out of the courts", "text": "Get out of the courts and lose anybody who follows", "at": Vector3(-50.0, 0, 2.0), "r": 6.0, "hint": "The court gate"},
 			{"id": "letter", "type": "deliver", "thing": "corvin", "title": "Nineteen names", "text": "Give the refusal to Justice Corvin on the square", "hint": "Justice Corvin",
 				"done": [{"event": "letter_delivered", "data": {"quarter": Quarter.RED}}]},

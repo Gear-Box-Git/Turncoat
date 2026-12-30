@@ -10,6 +10,7 @@ extends Area3D
 ##   passage marker to come out at: the screen fades and Ilo is through
 ##   carry   item name: picked up in the hands, so Ilo blends in
 ##   lines   [[who, text], ...] said when used
+##   done    effects when used (see MissionRunner.effect)
 ##   from    stage index or id from which it can be used; `stage`: only then
 ##   needs   {dye?, carry?, blend?}: otherwise it cannot be used, and `refuse` is said
 ##   moment  true for an optional extra that is counted

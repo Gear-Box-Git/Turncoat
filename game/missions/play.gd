@@ -7,7 +7,7 @@ extends Node3D
 ## in code and set `cfg` first.
 ##
 ## cfg: {job, day, route, bot, crowd, wardens, light (no HUD, no figures),
-##       resume (a checkpoint), quiet (no results screen), seed}
+##       newcomer (the bot takes its time, see NewcomerBot), resume (a checkpoint), quiet (no results screen), seed}
 
 const PEOPLE := 80
 const HOME := "res://hub/laundry.tscn"
@@ -37,8 +37,8 @@ var _movers: Array[RID] = []
 
 func _ready() -> void:
 	_read_options()
-	if not _shots.is_empty(): # software rendering is slow: the city is drawn just before a shot
-		get_window().disable_3d = true
+	if not _shots.is_empty(): # software rendering is slow: nothing is drawn until just before a shot
+		RenderingServer.render_loop_enabled = false
 	Game.mission = null
 	Game.suspicion.reset()
 	_build()
@@ -53,7 +53,7 @@ func _read_options() -> void:
 		match k:
 			"job", "route": cfg[k] = v
 			"day", "crowd", "wardens": cfg[k] = int(v)
-			"bot", "quiet", "free", "light": cfg[k] = true
+			"bot", "quiet", "free", "light", "newcomer": cfg[k] = true
 			"shot": _shots.append([v.get_slice("@", 0), float(v.get_slice("@", 1))])
 			"view":
 				var n := v.split_floats(",")
@@ -164,7 +164,8 @@ func _begin() -> void:
 
 func _drive() -> void:
 	if cfg.get("bot", false):
-		bot = RouteBot.new(self, str(cfg.get("route", def.routes[0].id)))
+		var way := str(cfg.get("route", def.routes[0].id))
+		bot = NewcomerBot.new(self, way) if cfg.get("newcomer", false) else RouteBot.new(self, way)
 		player.driver = bot
 	elif rig != null:
 		var h := HumanDriver.new(rig)
@@ -202,7 +203,7 @@ func _physics_process(dt: float) -> void:
 		rig.camera.top_level = true
 		rig.camera.look_at_from_position(cfg.view[0], cfg.view[1])
 	if not _shots.is_empty():
-		get_window().disable_3d = _age < float(_shots[0][1]) - 0.1
+		RenderingServer.render_loop_enabled = _age >= float(_shots[0][1]) - 0.1
 	if not _shots.is_empty() and _age >= float(_shots[0][1]):
 		var s: Array = _shots.pop_front()
 		_shoot(s[0], _shots.is_empty())

@@ -145,7 +145,7 @@ static func entered(r: MissionRunner, id: String) -> void:
 static func _heard(r: MissionRunner, quarter: String, step: String) -> void:
 	Events.mission_event.emit(&"letter_delivered", {"quarter": QUARTERS[quarter]})
 	r.crowd.immune_until = r.crowd.now + CLOSES
-	Events.callout.emit(r.player, "The crowd closes behind you", "gold", 3.0)
+	r.signs.say("The crowd closes behind you", "gold", 3.0)
 	var at := r.place(step)
 	var near: Array[Npc] = []
 	for n in r.crowd.people:

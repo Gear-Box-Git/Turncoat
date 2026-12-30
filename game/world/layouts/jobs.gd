@@ -45,6 +45,8 @@ static func _always(k: LayoutKit) -> Dictionary:
 	k.climb("y12", N, 80.0, "ladder", 0.8)
 	k.climb("r12", N, -56.2, "ladder", 0.8)
 	k.climb("r17", W, 57.4, "ladder", 0.8)
+	## a rope ladder up the mast on the middle pier
+	k.d.climbs.append({"kind": "net", "pos": Vector3(-64.8, 0, -46.78), "side": O, "size": Vector2(1.3, 9.7), "green": ""})
 	return k.d
 
 

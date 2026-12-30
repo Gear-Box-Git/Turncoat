@@ -80,7 +80,7 @@ static func tick(r: MissionRunner, _dt: float) -> void:
 		r.flags["lit"] = lit
 		if lit and r.time > 4.0 and not r.flags.has("lamp_told"):
 			r.flags["lamp_told"] = true
-			Events.callout.emit(r.player, "Lamplight shows you up", "info", 3.0)
+			r.signs.say("Lamplight shows you up", "info", 3.0)
 	for n in r.crowd.people:
 		if not n.has_meta(&"eyes"):
 			n.set_meta(&"eyes", n.sight_range)

@@ -2,7 +2,7 @@
 
 **Selvedge** is sorted by colour. Chancellor Mordant keeps the four quarters afraid of each other with forged letters: each quarter believes the others wrote them. A mordant is what dyers use to make a colour permanent. Ilo, apprentice to the old dyer Oda, owns the only coat that never holds a dye. Together they take back the *real* letters, the ones Mordant hid, and deliver them to the people they were written to. Nobody is hurt. Tone: warm, sly, a little funny.
 
-Each job runs: hub, briefing, look from a perch, a route that changes the coat, the target, the escape, the delivery. First run 10 to 15 minutes including exploring, planning and side moments; about three once known.
+Each job has about eight parts: look from a roof, an errand that shows the quarter, the target with its three ways in, something that goes wrong, a second thing to find that lies elsewhere each day, the way out, the delivery. A first run should take 10 to 15 minutes; about three once known.
 
 **The real letters.** Yellow: Marguerite the fruit seller to her brother in the harbour, begging pardon. Blue: harbour pilots offering free passage to the gardens in the dry year. Green: gardeners sending seed to the courts. Red: clerks refusing to sign the sorting law. Mordant hid all four and published forgeries saying the opposite.
 
@@ -21,6 +21,28 @@ Each job runs: hub, briefing, look from a perch, a route that changes the coat, 
 | 9 | **The Purple Room** | Red Dome | The sealed letter on the judges' round table | *Purple*: red cloth then blue within ten seconds, walk in, bow, swap. *Balcony* N: up a ladder on the east side to the painters' screen, then in while the judges admire a portrait. *Loud*: orange through the front door at a sprint | Follows the six-panel storyboard. Leaving, it rains: 3x drain and a drip trail, all the way home. |
 | 10 | **Everyone's colours** | The square | Read the four letters aloud under Mordant's balcony | *Through the crowd*, *over the roofs* N, *by the dome stair* | Quarters whose letters you delivered fill the square, out of their colours. Ilo's coat is the last made before the city was divided. The chase runs through the crowd; people open and close around you. Mordant is left alone in a square where nobody wears a colour he chose. |
 
+### What fills each job
+
+The table gives the target; this is what lies round it. "By day" marks what moves with the washing day.
+
+1. **First wash.** Look over the hall. Carry Marguerite's pears through the crowd. The ledger. The doorman cries out a coat: shake it off. The page the wind took (by day). Two forged notices in the same hand. Home.
+2. **Before noon.** Look over the well. Fetch a blank sheet from the scribe and paste from the baker's roof. Swap the notice before the bell. Stay and listen to the crier read about a goose. The whole market hunts for Bernard: find him first (by day). Out to the square, Joss.
+3. **The swinging crane.** Look over the quay. Learn who runs the crane from two of three dockers. The manifest. It gives three marks: find two of the marked crates (by day), on decks, lofts and piers. The foreman has counted: shake him off. Home.
+4. **High wind.** Look over the ships. Hoist the storm flag at the lighthouse, so that no boat casts off. The mail. The bag splits: three letters blow over the harbour roofs (by day); catch them in any order. Dry land. Moss.
+5. **Under glass.** Look over the gardens. Follow Mordant from the hedge lane to the glasshouse without being noticed. Listen. The minutes. He comes back for his hat: shake off. Three seed labels name his forgers' houses (by day). Home.
+6. **The hidden book.** Look over the dark lanes. Put out two of three lamps, which changes where it is safe to walk. The book. Oda's three hiding places, each a line in the book and a riddle: a tree, a tower, a well (by day). Good night, home.
+7. **Running orange.** Look over the courts. Take a messenger's bag. Two dispatches against the clock, in any order: orange may run. The refusal. The bell is rung: shake off. Two clerks sign again (by day, they are at lunch in different places). Justice Corvin.
+8. **The letter-writer.** Look over the jail. Ask two of three regulars about visiting. Tamsin's cell. She walks while Ilo draws the eyes, at two of three towers. Fetch her pen case from the guard loft (by day). The square.
+9. **The Purple Room.** Look over the dome. Learn the bow: follow a judge across the square and watch. Get blank wax from the kitchens. The seal. Rain: reach two dry doorways before the colour goes. The long way home.
+10. **Everyone's colours.** Look down on the square. Ask one friend from each quarter to come, in any order. The first letter under the balcony. The other three in any order, each choice opening one side of the square and closing another. Mordant.
+
+### Rules for a good part
+
+- Say what is wanted and roughly where. Never say which colour or which door; that is what looking is for. A mix is never spelled out in the brief, the goal or the chatter, only in the last nudge.
+- What differs by day must change a plan: another place, another guard, another colour in the lane. Not only the weather.
+- A person who does everything right but the wrong colour gets a warning and time to leave.
+- Lines are warm, dry and short. People talk about soup and hats, and mean the wall between the quarters. Nobody explains a joke.
+
 If a way fails you are not sent back: you lose your colour, the hunt starts early, the target is still there.
 
 ## Washing days
@@ -30,6 +52,16 @@ Every job has three days: what hangs wet, weather, wind and patrols differ, and 
 ## Rewards
 
 Flask after 2 (one splash of a dye picked in the hub), line hook after 4 (reach lines 1.5 m further, ride faster), rain wax after 6 (60 s). Mixes go on the laundry wall when first made.
+
+## Help
+
+- The coach says each lesson at most twice, one at a time, and not while somebody talks.
+- `nudges` on a stage come only after about 45, 50 and 60 seconds without progress, sooner on the gentle setting and later on the sharp one. Vague first, plain last. `{"mix": dye}` points at two sheets that would do.
+- The third nudge may give the answer. The first may not.
+
+## How long is a job?
+
+`NewcomerBot` plays a job as if for the first time: it hears people out, thinks, watches guards, and stops for the small things. Its estimate counts moving three times, since a bot never gets lost. That factor is a guess until people have played. `tests/sim/test_mission_newcomer.gd` keeps every job between its limits.
 
 ## Definition schema
 
@@ -42,5 +74,13 @@ Flask after 2 (one splash of a dye picked in the hub), line hook after 4 (reach 
     godot --path game res://missions/play.tscn -- --job=<id> --day=<0..2> --route=<id> --bot --shot=<path>@<seconds>
 
 Also `--stage=<n>`, `--dye=<name>`, `--mode=<n>`, `--crowd=<n>`, `--view=x,y,z,x,y,z`, `--light`, `--quiet`. Use `--fixed-fps 60` with `--shot`.
+
+Tools for whoever writes jobs, each explained in its first lines:
+
+| Script | Shows |
+|---|---|
+| `game/missions/dev/walk.gd` | a job step by step: goals, who noticed, who shouted, where Ilo was caught |
+| `game/missions/dev/sights.gd` | the roofs from which the sights of a job can be seen |
+| `game/missions/dev/album.gd` | pictures of many jobs from one run |
 
 Every way of every job on every day is played by a bot in `game/tests/sim/test_missions.gd`, one test each (about ten seconds; use `--shard=i/n`). `test_mission_trouble.gd` cuts the washing, catches Ilo and resumes at each stage. A new way needs its three tests there; `test_mission_defs.gd` complains otherwise.

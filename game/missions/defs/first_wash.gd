@@ -1,7 +1,10 @@
 extends RefCounted
-## 1. The market house: a ledger on the gallery, and three ways up to it.
+## 1. The market house: a basket carried through the crowd, a ledger on the
+## gallery with three ways up to it, a doorman who can count, and a page that
+## the wind has taken somewhere else each day.
 
 const Y := Dye.YELLOW
+const PAGE := [["Ilo", "\"Forty letters, harbour paper, garden ink.\" Paid for by... that's torn."], ["Ilo", "Oda will know the hand."]]
 
 
 static func data() -> Dictionary:
@@ -10,7 +13,7 @@ static func data() -> Dictionary:
 		"blurb": "Merchant Pell keeps a ledger upstairs in the market house. Somebody is paying for forged letters, and Pell writes everything down.",
 		"start": "home_yellow",
 		"brief": [["Oda", "Pell's ledger. Upstairs desk, market house."], ["Ilo", "And if they ask what I'm doing there?"],
-			["Oda", "Wear yellow and carry something. Nobody questions a basket."]],
+			["Oda", "Look first. From high up, people are mostly hats and habits."]],
 		"closing": [["Oda", "Forty letters. Ink, paper, wax. Paid by the Chancellor."], ["Ilo", "Mordant bought forty letters from himself?"],
 			["Oda", "Yes. Now put the kettle on. This will take more than one coat."]],
 		"days": [
@@ -38,28 +41,68 @@ static func data() -> Dictionary:
 				"lines": [["Ilo", "Got you. You are heavier than you look."]]},
 			{"id": "basket", "at": Vector3(60.4, 0, 44.4), "look": "basket_cloth", "text": "Pick up the basket", "carry": "basket", "again": true},
 			{"id": "hatch", "at": "hall_hatch", "reach": 0.9, "text": "Drop through the hatch", "passage": "hall_loft", "again": true, "stand": Vector3(66.0, 8.4, 35.4)},
-			{"id": "scrap", "at": Vector3(42.0, 13.0, 35.6), "look": "letter", "text": "Read the scrap", "moment": true, "found": "Letter scrap",
+			{"id": "scrap", "at": Vector3(72.0, 13.0, 74.6), "look": "letter", "text": "Read the scrap", "moment": true, "found": "Letter scrap",
 				"lines": [["Ilo", "\"...the harbour laughs at your fruit...\" Nobody at the harbour writes like that."]]},
-			{"id": "hat", "at": Vector3(50.2, 0.6, 20.6), "look": "basket", "text": "Pick up the spilled basket", "moment": true, "found": "A good turn",
-				"lines": [["Ilo", "Yours, I think. Two of these are potatoes."], ["Local", "They were always potatoes, love."]]},
-			{"id": "greta", "on": "greta", "text": "Say good morning", "moment": true, "found": "A new friend",
-				"lines": [["Marguerite", "My brother sails from the harbour. Seven years, and he's never answered."], ["Ilo", "Did he get your letter?"], ["Marguerite", "He must have. I got such a nasty reply."]]},
+			{"id": "pears", "at": Vector3(50.6, 0.0, 22.6), "look": "basket_fruit", "text": "Pick up the basket of pears", "carry": "pears", "again": true, "stage": "pears",
+				"lines": [["Ilo", "Heavier than it looks. Slowly, then. Running with pears ends in jam."]]},
+			{"id": "greta", "on": "greta", "text": "Hand over the pears", "stage": "pears", "needs": {"carry": "pears"}, "refuse": [["Marguerite", "Hands empty, love? My pears are still up the street."]],
+				"lines": [["Marguerite", "All the way through that crowd, and not one looked at you."], ["Ilo", "They looked at the pears."],
+					["Marguerite", "I send some to my brother at the harbour. Seven years, and he's never answered."], ["Marguerite", "Borrow a basket any time. There's one by the lemon pots."]]},
+			{"id": "tiler", "at": Vector3(59.6, 6.9, 32.6), "look": "barrel", "scale": 0.5, "text": "Shake the tiler's jug", "moment": true, "found": "A good turn",
+				"lines": [["Ilo", "Empty. I'll leave it where he can blame the pigeons."]]},
+			{"id": "pock", "on": "pock", "text": "Wish the doorman a good morning", "moment": true, "found": "A new friend",
+				"lines": [["Doorman Pock", "Is it? They never gave me a window."], ["Ilo", "It's sunny. Bit of wind."], ["Doorman Pock", "Thank you. That'll do me till lunch."]]},
+			{"id": "page", "at": Vector3(58.0, 6.45, 35.6), "look": "letter", "scale": 1.5, "text": "Catch the page", "stage": "page", "days": [0], "lines": PAGE},
+			{"id": "page", "at": Vector3(59.0, 6.45, 73.6), "look": "letter", "scale": 1.5, "text": "Catch the page", "stage": "page", "days": [1], "lines": PAGE},
+			{"id": "page", "at": Vector3(42.0, 12.85, 33.4), "look": "letter", "scale": 1.5, "text": "Catch the page", "stage": "page", "days": [2], "lines": PAGE},
+			{"id": "bill_a", "at": Vector3(24.0, 1.5, 53.8), "look": "letter", "scale": 1.6, "text": "Read the notice", "stage": "hand", "stays": true, "days": [0, 1],
+				"lines": [["Ilo", "\"The harbour waters its fish.\" It... would, wouldn't it?"]]},
+			{"id": "bill_b", "at": Vector3(46.2, 1.5, 69.6), "look": "letter", "scale": 1.6, "yaw": 90.0, "text": "Read the notice", "stage": "hand", "stays": true,
+				"lines": [["Ilo", "\"The courts laugh at your hats.\" Same curly g as the page."]]},
+			{"id": "bill_c", "at": Vector3(81.8, 1.5, 44.6), "look": "letter", "scale": 1.6, "yaw": -90.0, "text": "Read the notice", "stage": "hand", "stays": true,
+				"lines": [["Ilo", "\"Gardeners count your pears.\" Who writes these? Somebody with lovely handwriting."]]},
+			{"id": "bill_d", "at": Vector3(65.0, 1.5, 53.8), "look": "letter", "scale": 1.6, "text": "Read the notice", "stage": "hand", "stays": true, "days": [1, 2],
+				"lines": [["Ilo", "\"Blue is the colour of cold soup.\" They're running out."]]},
 			{"id": "home", "on": "oda", "text": "Give Oda the ledger", "from": "home"},
 		],
+		"sights": [
+			{"id": "pock", "at": "hall_west", "note": "A doorman who looks at every coat", "say": [["Ilo", "He waves the yellow ones by. He hasn't looked at a face yet."]]},
+			{"id": "hatch", "at": "hall_hatch", "note": "A hatch in the hall roof", "say": [["Ilo", "Somebody airs that roof and forgets to shut it."]]},
+			{"id": "porters", "at": Vector3(79.6, 0, 48.0), "note": "Porters, four at a time", "say": [["Ilo", "In by the side, up the ramp, out again. Nobody counts them."]]},
+			{"id": "well", "at": "yellow_well", "note": "The well, and wardens round it", "days": [1, 2]},
+		],
 		"stages": [
-			{"id": "look", "type": "reach", "title": "First wash", "text": "Cross to the dyers' roof and look the market over", "at": "yellow_dyers", "r": 3.2, "hint": "The dyers' roof"},
+			{"id": "look", "type": "scout", "title": "First wash", "text": "Go over the roofs and look the market house over.", "at": [Vector3(36.0, 7.6, 42.0), Vector3(44.6, 12.8, 34.4), Vector3(66.0, 11.8, 54.0)], "sights": ["pock", "hatch", "porters", "well"], "need": 2, "hint": "A view of the market house",
+				"nudges": [["Ilo", "South from here, along the ridge. The big hall is the one everybody goes into."], ["Ilo", "Stand still, look closer. The town does the rest."]]},
+			{"id": "pears", "type": "deliver", "thing": "greta", "title": "Somebody's pears", "text": "Carry the pears by the north stall down the market street to Marguerite", "hint": "Marguerite", "say": [["Ilo", "Before all that: somebody has left her pears in the middle of the street."]],
+				"nudges": [["Ilo", "A basket, on the street, all by itself. North end of the market."], ["Ilo", "If I run, I'll drop them. Gently does it."]]},
 			{"id": "ledger", "type": "take", "main": true, "thing": "ledger", "title": "Pell's ledger", "text": "Take the ledger from the upstairs desk in the market house", "hint": "Upstairs desk",
-				"say": [["Ilo", "Front door, side door, roof hatch. Somebody has been careless with this building."]]},
-			{"id": "home", "type": "deliver", "thing": "home", "title": "Home", "text": "Bring the ledger to Oda on the rooftop at home", "hint": "Oda"},
+				"say": [["Ilo", "One building, more doors than sense."]],
+				"nudges": [["Ilo", "A door that minds coats. A door that minds nothing. And a roof."], ["Ilo", "Yellow, and something in my hands. Or nobody's hands at all, from above."], ["Ilo", "The hatch is open. It's been open the whole time."]]},
+			{"id": "shake", "type": "shake", "person": "pock", "shout": "The ledger! It was that coat!", "at": Vector3(70.0, 6.6, 45.0), "title": "That coat", "text": "They are after a coat, not a face. Lose them, or lose the colour", "hint": "Out of sight",
+				"say": [["Ilo", "He can count after all."]],
+				"nudges": [["Ilo", "They're shouting about a colour. I don't have to keep it."], ["Ilo", "Round a corner, through something wet, and out again as nobody they know."]]},
+			_page(0, "the flat roof west of the hall", [["Ilo", "The last page is gone. There, over the hall, flapping like a gull."]]),
+			_page(1, "a roof south of the well", [["Ilo", "The last page is gone. Tuesday's wind took it south, past the well."]]),
+			_page(2, "the lookout tower", [["Ilo", "The last page is gone. Pell reads up on the lookout, evenings. Of course he does."]]),
+			{"id": "hand", "type": "gather", "of": ["bill_a", "bill_b", "bill_c", "bill_d"], "need": 2, "title": "The same hand", "text": "Compare the page with the notices pinned up round the market.", "hint": "A notice",
+				"say": [["Ilo", "I know that handwriting. It's on half the walls in the market."]],
+				"nudges": [["Ilo", "Notices go where people queue. Walls, at reading height."]]},
+			{"id": "home", "type": "deliver", "thing": "home", "title": "Home", "text": "Bring the ledger home to Oda, on the roof where you started", "hint": "Oda"},
 		],
 		"routes": [
 			{"id": "front", "name": "Front door, with a basket", "plain": false, "hint": "Yellow, and something to carry", "gate": [{"dye": Y}, {"carry": "basket"}],
-				"bot": {"ledger": [{"dye": Y}, {"use": "basket"}, {"to": "hall_west", "pace": "walk"}, {"use": "ledger", "pace": "walk"}]}},
+				"bot": {"pears": [{"dye": Y}, {"use": "pears"}, {"use": "greta", "pace": "walk"}], "ledger": [{"dye": Y}, {"use": "basket"}, {"to": "hall_west", "pace": "walk"}, {"use": "ledger", "pace": "walk"}]}},
 			{"id": "hatch", "name": "Through the roof hatch", "plain": true, "hint": "The hall's roof has a hatch", "gate": [{"used": "hatch"}],
-				"bot": {"ledger": [{"to": Vector3(66.0, 8.4, 35.4), "by": "roof"}, {"use": "hatch"}, {"use": "ledger"}]}},
+				"bot": {"pears": [{"dye": Y}, {"use": "pears"}, {"use": "greta", "pace": "walk"}], "ledger": [{"to": Vector3(66.0, 8.4, 35.4), "by": "roof"}, {"use": "hatch"}, {"use": "ledger"}]}},
 			{"id": "porters", "name": "In step with the porters", "plain": true, "hint": "Porters go in by the side lane", "gate": [{"party": "porters"}],
-				"bot": {"ledger": [{"to": Vector3(80.0, 6.4, 59.6), "by": "roof"}, {"until": "party:porters", "limit": 120.0},
+				"bot": {"pears": [{"dye": Y}, {"use": "pears"}, {"use": "greta", "pace": "walk"}], "ledger": [{"to": Vector3(80.0, 6.4, 59.6), "by": "roof"}, {"until": "party:porters", "limit": 120.0},
 					{"to": Vector3(77.8, 0, 52.8)}, {"follow": "porters", "limit": 120.0}, {"use": "ledger", "pace": "walk"}]}},
 		],
 		"letter": -1, "tool": "", "reward": "",
 	}
+
+
+static func _page(day: int, where: String, say: Array) -> Dictionary:
+	return {"id": "page", "days": [day], "type": "take", "thing": "page", "title": "The last page", "text": "Find the page the wind took: %s" % where, "hint": "Something white", "say": say,
+		"nudges": [["Ilo", "Paper goes up before it comes down. So should I."]]}

@@ -81,4 +81,4 @@ static func tick(r: MissionRunner, _dt: float) -> void:
 	t.pace = 2.9 if busy else 1.7
 	if busy and not r.flags.has("busy_told"):
 		r.flags["busy_told"] = true
-		Events.callout.emit(r.player, "They look at you, not at her", "gold", 3.0)
+		r.signs.say("They look at you, not at her", "gold", 3.0)

@@ -46,6 +46,8 @@ func _prompts() -> void:
 		out.append(["interact", n.data.get("text", "Use") if n is MissionThing else "Use"])
 	elif use.kind == "cut" and player.state == &"ground" and player.speed() < 2.0:
 		out.append(["interact", "Cut the line"])
+	if runner != null and runner.stage().get("type", "") == "scout" and runner.scout.high_and_still() and not player.looking_closer:
+		out.append(["hold:look_closer", "Look closer"])
 	match player.state:
 		&"swing":
 			out.append(["jump", "Let fly"])
@@ -74,7 +76,7 @@ func _goal() -> void:
 		Events.callout.emit(mark, "", "gold", 0.0)
 	var d := mark.global_position.distance_to(player.global_position)
 	var words := str(runner.stage().get("hint", ""))
-	if words == "":
+	if words == "" or (runner.stage().type == "scout" and runner.scout.high_and_still()):
 		return
 	## from far away or up high the target is pointed out, up close it is not needed
 	if d < 26.0 or player.looking_closer:
@@ -93,16 +95,22 @@ func tell(id: String, node: Node3D, text: String, kind := "info", seconds := 3.5
 	if n >= TIMES:
 		return
 	Save.data.heard.append("%s:%d" % [key, n])
-	Events.callout.emit(node, text, kind, seconds)
+	if node == player and runner != null:
+		runner.signs.say(text, kind, seconds)
+	else:
+		Events.callout.emit(node, text, kind, seconds)
 
 
 func _lessons() -> void:
 	var c := player.coat
+	if runner != null and (runner.talking() or runner.signs.busy()) and Game.suspicion.level < Suspicion.Level.WANTED:
+		return # one thing at a time
 	for s: Cloth in player.near(&"cloth"):
 		if s.wet and s.kind == "sheet" and s.size.x > 1.2 and s.centre().distance_to(player.global_position) < 9.0:
 			tell("wet", s, "Wet %s: run through it" % Dye.label(s.dye), "gold")
 			if c.is_wet() and c.dye in Dye.PRIMARIES and s.dye != c.dye and s.dye in Dye.PRIMARIES:
-				tell("mix%d%d" % [c.dye, s.dye], s, "Now, still wet: %s" % Dye.label(Dye.mix(c.dye, s.dye)), "gold")
+				if not Save.data.mixes.has(Dye.mix(c.dye, s.dye)): # what comes of it is for Ilo to find out
+					tell("mix", s, "Ilo is still dripping %s. What would this do?" % Dye.label(c.dye), "gold")
 			break
 	if player.state == &"ground":
 		for l: SwingLine in player.near(&"swing_line"):

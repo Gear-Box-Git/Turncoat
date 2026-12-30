@@ -14,18 +14,27 @@ extends RefCounted
 ##   people, parties   see MissionCast
 ##   zones    see MissionZone
 ##   things   see MissionThing
-##   stages   in order, each {id, type, title, text, ...}:
+##   sights   see MissionScout
+##   stages   in order, each {id, type, title, text, days?, ...}:
+##     scout    at ([roofs]), sights [ids], need 2: look the place over from
+##              any high spot; skipped when a job already done is replayed
+##     gather   of [thing ids], need (all): use them in any order; things have
+##              `stage` so that they wait for it
 ##     reach    at (marker or [markers]), r 2.0
 ##     take     thing: use it. swap: the same, held still for `seconds` 1.2
 ##     listen   at, r, lines [[who, text], ...], each 4 s, close by and not noticed
 ##     wear     dye
 ##     escape   at, r: get there with nobody looking
+##     shake    person, shout, at (somewhere to hide), lead 3.5 s: then this coat
+##              is wanted; done when it is not, by a change or by lying low
+##     tail     party (once, held), near 6, far 32: follow until it gets there
 ##     deliver  thing: hand it over
 ##     escort   person, to: they walk there by themselves while you keep the
 ##              wardens busy; at: where you meet
 ##     any stage may also have
 ##       say     [[who, text], ...] when it begins
 ##       hint    shown on the target
+##       nudges  up to three, for whoever is stuck: see MissionNudge
 ##       clock   {seconds, say, text, thing}: when it runs out the bell rings
 ##               and the target becomes `thing`; nothing is lost
 ##       done    effects when it is finished (see MissionRunner.effect)
@@ -41,14 +50,14 @@ extends RefCounted
 ##             the obvious way}
 ##   letter   Quarter whose letter this job delivers, or -1
 ##   tool     what Oda gives afterwards; reward: the words for it
-##   script   optional: a def may have static setup(r), tick(r, dt) and
-##            entered(r, stage id) for what data cannot say
+##   script   optional: a def may have static setup(r), tick(r, dt),
+##            entered(r, stage id) and used(r, thing id) for what data cannot say
 ##
 ## Text is plain words; a `who` of "Ilo" or "Oda" needs nobody to be near.
 
 const IDS := ["first_wash", "before_noon", "swinging_crane", "high_wind", "under_glass",
 		"hidden_book", "running_orange", "letter_writer", "purple_room", "everyones_colours"]
-const TYPES := ["reach", "take", "swap", "listen", "wear", "escape", "deliver", "escort"]
+const TYPES := ["scout", "gather", "shake", "tail", "reach", "take", "swap", "listen", "wear", "escape", "deliver", "escort"]
 
 static var _all: Array = []
 

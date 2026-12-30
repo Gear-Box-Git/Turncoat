@@ -56,7 +56,7 @@ func test_tools() -> void:
 func test_lines_from_a_roof() -> void:
 	Settings.values["route_lines"] = true
 	var p := await begin("before_noon", 0, "")
-	p.runner.enter(1)
+	p.runner.enter(p.runner.stage_index("swap"))
 	p.player.warp(Transform3D(Basis(), Vector3(44.0, 6.4, 68.0)))
 	await seconds(4.0)
 	var lines: RouteLines = p.find_children("*", "RouteLines", true, false)[0]

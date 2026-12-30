@@ -36,6 +36,11 @@ var late := false
 var calm_until := -1.0 ## guards mind nothing until then
 var warned_by := ""
 var heard := 0 ## lines overheard in this stage
+var noted := {} ## sight id -> true, seen from above
+var got := {} ## thing id -> true, done in a stage that takes several
+var nudge := MissionNudge.new(self)
+var scout := MissionScout.new(self)
+var signs: MissionSigns
 var flags := {} ## for a def's own script
 var flags_node := {} ## moving things a def made
 var auto_results := true
@@ -56,8 +61,10 @@ func begin(p_play: Play, p_def: Dictionary, p_day: Dictionary) -> void:
 	player = play.player
 	crowd = play.crowd
 	city = play.city
-	def = p_def
+	def = p_def.duplicate()
+	def.stages = todays_of(p_def.stages)
 	day = p_day
+	signs = MissionSigns.new(player)
 	script_of = MissionDef.script_of(def.id)
 	Game.mission = self
 	cast = MissionCast.new(crowd, city)
@@ -82,7 +89,11 @@ func begin(p_play: Play, p_def: Dictionary, p_day: Dictionary) -> void:
 
 ## Entries of the definition that are there today (`days`: [0..2], or always).
 func todays(key: String) -> Array:
-	return (def.get(key, []) as Array).filter(func(e: Dictionary) -> bool: return Game.day_index in e.get("days", [0, 1, 2]))
+	return todays_of(def.get(key, []))
+
+
+static func todays_of(list: Array) -> Array:
+	return list.filter(func(e: Dictionary) -> bool: return Game.day_index in e.get("days", [0, 1, 2]))
 
 
 func start() -> void:
@@ -127,8 +138,12 @@ func stage() -> Dictionary:
 ## Where the stage wants you.
 func target() -> Vector3:
 	var s := stage()
+	if s.has("of"):
+		return _nearest_open(s)
 	if s.has("thing"):
 		return thing(goal_thing()).global_position
+	if s.get("type", "") == "tail":
+		return (cast.parties[s.party] as MissionCast.Party).folk[0].global_position
 	var at: Variant = s.get("at", player.global_position)
 	if at is Array:
 		var best := Vector3.INF
@@ -138,6 +153,25 @@ func target() -> Vector3:
 				best = q
 		return best
 	return place(at)
+
+
+## The closest thing of a `gather` stage that is still to do.
+func _nearest_open(s: Dictionary) -> Vector3:
+	var best := Vector3.INF
+	for id: String in s.of:
+		var t := thing(id)
+		if t != null and not got.has(id) and t.global_position.distance_to(player.global_position) < best.distance_to(player.global_position):
+			best = t.global_position
+	return best if best.is_finite() else player.global_position
+
+
+func need() -> int:
+	var s := stage()
+	return mini(int(s.get("need", 99)), (s.of as Array).filter(func(id: String) -> bool: return things.has(id)).size())
+
+
+func gathered() -> int:
+	return (stage().of as Array).filter(func(id: String) -> bool: return got.has(id)).size()
 
 
 func goal_thing() -> String:
@@ -158,6 +192,10 @@ func enter(i: int, fresh := true) -> void:
 		_finish()
 		return
 	var s := stage()
+	if _known(s): # whoever has done the job knows the view
+		enter(i + 1, fresh)
+		return
+	nudge.begin()
 	for id: String in things:
 		var t: MissionThing = things[id]
 		if t.data.has("stage"):
@@ -166,11 +204,17 @@ func enter(i: int, fresh := true) -> void:
 			t.enabled = index >= stage_index(str(t.data.from))
 	if script_of != null and script_of.has_method(&"entered"):
 		script_of.call(&"entered", self, s.id)
+	if s.type == "tail":
+		cast.parties[s.party].held = false
 	if fresh:
 		speak(s.get("say", []))
 	tell_goal()
 	save_point()
 	stage_begun.emit(index)
+
+
+func _known(s: Dictionary) -> bool:
+	return s.type == "scout" and JobBook.is_done(def.id) and Game.mode != Game.Mode.STORY
 
 
 func stage_index(id: String) -> int:
@@ -182,8 +226,14 @@ func stage_index(id: String) -> int:
 
 func tell_goal() -> void:
 	var s := stage()
-	if not s.is_empty():
-		Events.objective_changed.emit(s.title, s.clock.text if late and s.has("clock") else s.text)
+	if s.is_empty():
+		return
+	var text: String = s.clock.text if late and s.has("clock") else s.text
+	if s.type == "scout":
+		text += "  %d of %d" % [scout.count(), scout.need()]
+	elif s.type == "gather" and need() > 1:
+		text += "  %d of %d" % [gathered(), need()]
+	Events.objective_changed.emit(s.title, text)
 
 
 func pass_stage() -> void:
@@ -220,6 +270,8 @@ func _physics_process(dt: float) -> void:
 	cast.tick(dt, player)
 	for z in zones:
 		z.tick(dt, self)
+	signs.tick(dt)
+	nudge.tick(dt)
 	ways.watch()
 	if _in_hand != null and player.carrying == &"":
 		_in_hand.queue_free()
@@ -234,7 +286,7 @@ func _physics_process(dt: float) -> void:
 		_hold -= dt
 		if player.global_position.distance_to(_holding.global_position) > 2.8 or player.is_running():
 			_holding = null
-			Events.callout.emit(player, "Hold still for a moment", "info", 1.5)
+			signs.say("Hold still for a moment", "info", 1.5)
 		elif _hold <= 0.0:
 			var t := _holding
 			_holding = null
@@ -246,7 +298,7 @@ func _physics_process(dt: float) -> void:
 
 
 func _tick_stage(s: Dictionary, dt: float) -> void:
-	if s.has("clock") and not late and _stage_t > float(s.clock.seconds):
+	if s.has("clock") and not late and _stage_t > float(s.clock.seconds) * Game.tune("reaction"):
 		late = true
 		Events.mission_event.emit(&"sound", {"name": "noon_bell", "pos": target()})
 		speak(s.clock.get("say", []))
@@ -260,6 +312,22 @@ func _tick_stage(s: Dictionary, dt: float) -> void:
 		"reach":
 			if _near(target(), s.get("r", 2.0), s.get("dy", 1.6)):
 				pass_stage()
+		"scout":
+			scout.tick(dt)
+		"shake":
+			if not flags.has("cry" + s.id):
+				if _stage_t > float(s.get("lead", 3.5)):
+					flags["cry" + s.id] = true
+					_stage_t = 0.0
+					_hue_and_cry(s)
+				return
+			_hidden = 0.0 if _anyone_looking() else _hidden + dt
+			if _stage_t > 3.0 and (Game.suspicion.level < Suspicion.Level.WANTED or (_hidden > 3.0 and not Game.suspicion.matches(player.coat.dye))):
+				crowd.hunt.give_up()
+				Game.suspicion.reset()
+				pass_stage()
+		"tail":
+			_tail(s, dt)
 		"wear":
 			if player.coat.dye == int(s.dye):
 				pass_stage()
@@ -277,6 +345,37 @@ func _tick_stage(s: Dictionary, dt: float) -> void:
 			var n := cast.person(s.person)
 			if n.position.distance_to(place(s.to)) < 2.5 and _near(target(), s.get("r", 3.0), 2.5):
 				pass_stage()
+
+
+## Somebody has found out: this coat is wanted, from here on.
+func _hue_and_cry(s: Dictionary) -> void:
+	var who := cast.person(str(s.get("person", "")))
+	if who == null:
+		who = crowd.nearest_warden(player.global_position)
+	if s.has("shout"):
+		Events.bark.emit(who, s.shout, "shout")
+	crowd.raise_hunt(who, player.coat.dye)
+
+
+## Behind somebody who must not notice: near enough to follow, not so near that
+## he turns round. Lost, he waits a little further on; nothing starts over.
+func _tail(s: Dictionary, dt: float) -> void:
+	var p: MissionCast.Party = cast.parties[s.party]
+	if cast.resting(s.party) == 1:
+		pass_stage()
+		return
+	var d := p.folk[0].position.distance_to(player.global_position)
+	p.held = d > float(s.get("far", 32.0)) and p.rest <= 0.0
+	_line_t -= dt
+	if d < float(s.get("near", 6.0)) and not player.is_blending() and absf(p.folk[0].position.y - player.global_position.y) < 3.0:
+		_hidden += dt
+		if _hidden > 1.0 and _line_t <= 0.0:
+			_line_t = 6.0
+			_hidden = 0.0
+			Events.bark.emit(p.folk[0], s.get("turn", "Is somebody there?"), "talk")
+			Game.suspicion.notice = minf(0.95, Game.suspicion.notice + 0.35)
+	else:
+		_hidden = 0.0
 
 
 func _near(at: Vector3, r: float, dy: float) -> bool:
@@ -329,19 +428,30 @@ func _on_used(t: MissionThing) -> void:
 func _done_with(t: MissionThing) -> void:
 	ways.mark("used", func(g: Dictionary) -> bool: return g.used == t.id)
 	speak(t.data.get("lines", []))
+	for e: Dictionary in t.data.get("done", []):
+		effect(e)
 	if t.data.has("passage"):
 		_through(t)
 	if t.data.has("carry"):
 		player.carrying = StringName(t.data.carry)
 		_hold_up(t)
-		Events.callout.emit(player, "Carrying things, Ilo blends in", "info", 3.0)
+		signs.say("Carrying things, Ilo blends in", "info", 3.0)
 	if t.data.get("moment", false) and not moments.has(t.id):
 		moments[t.id] = true
 		var key := "moment:%s:%s" % [def.id, t.id]
 		if not Save.data.heard.has(key):
 			Save.data.heard.append(key)
-		Events.callout.emit(player, "%s  %d of %d" % [t.data.get("found", "A small thing found"), moments.size(), moment_count()], "gold", 3.0)
+		signs.say("%s  %d of %d" % [t.data.get("found", "A small thing found"), moments.size(), moment_count()], "gold", 3.0)
 	t.finish(not t.data.get("stays", false))
+	if script_of != null and script_of.has_method(&"used"):
+		script_of.call(&"used", self, t.id)
+	if stage().get("type", "") == "gather" and t.id in stage().of and not got.has(t.id):
+		got[t.id] = true
+		if gathered() >= need():
+			pass_stage()
+		else:
+			tell_goal()
+		return
 	if t.enabled and (t.id == goal_thing() or t.id == str(stage().get("or", ""))):
 		if stage().type in ["take", "swap"]:
 			Events.mission_event.emit(&"letter_taken", {})
@@ -379,49 +489,11 @@ func _through(t: MissionThing) -> void:
 # --- safe points ----------------------------------------------------------------------
 
 func save_point() -> void:
-	var at := player.last_safe if player.is_inside_tree() else Transform3D()
-	Save.data.checkpoint = {"job": def.id, "day": Game.day_index, "mode": Game.mode, "stage": index, "at": at,
-		"coat": player.coat.to_dict(), "suspicion": Game.suspicion.to_dict(), "time": time, "unseen": unseen, "caught": caught,
-		"gates": gates.duplicate(), "way": way, "moments": moments.keys(), "carrying": String(player.carrying), "flags": flags.duplicate(),
-		"tools": play.tools.to_dict() if play.tools != null else {}, "weather": city.weather.look}
-	if Game.mode != Game.Mode.PRACTICE:
-		Save.save_game()
-	Events.checkpoint.emit(Save.data.checkpoint)
+	MissionMemory.save_point(self)
 
 
 func resume(c: Dictionary) -> void:
-	time = c.get("time", 0.0)
-	unseen = c.get("unseen", true)
-	caught = c.get("caught", 0)
-	gates = (c.get("gates", {}) as Dictionary).duplicate()
-	way = c.get("way", "")
-	flags = (c.get("flags", {}) as Dictionary).duplicate()
-	moments.clear()
-	for id: String in c.get("moments", []):
-		moments[id] = true
-	index = clampi(int(c.get("stage", 0)), 0, def.stages.size() - 1)
-	for id: String in things:
-		var t: MissionThing = things[id]
-		t.renew()
-		var was_goal: bool = def.stages.slice(0, index).any(func(s: Dictionary) -> bool: return s.get("thing", "") == id)
-		if moments.has(id) or was_goal:
-			t.finish(not t.data.get("stays", false))
-			t.done = true
-	player.warp(c.at)
-	player.coat.from_dict(c.get("coat", {}))
-	player.carrying = StringName(str(c.get("carrying", "")))
-	Events.coat_changed.emit(player.coat.dye, player.coat.dye, false, player.global_position)
-	Game.suspicion.reset()
-	Game.suspicion.seen_changes = int(c.get("suspicion", {}).get("seen", 0))
-	crowd.net.forget_all()
-	crowd.immune_until = crowd.now + 3.0
-	if play.tools != null:
-		play.tools.from_dict(c.get("tools", {}))
-	if c.get("weather", "") != "" and c.weather != city.weather.look:
-		city.weather.change(c.weather, 0.5)
-	if play.rig != null:
-		play.rig.snap()
-	enter(index, false)
+	MissionMemory.resume(self, c)
 
 
 # --- things that go wrong ----------------------------------------------------------------
@@ -463,13 +535,13 @@ func _on_thrown_out(_pos: Vector3) -> void:
 
 func _on_expired(_dye: int) -> void:
 	if crowd.sealed_grace() > 0.0 or crowd.is_sealed_room(player.global_position):
-		Events.callout.emit(player, "The purple is gone. Five seconds!", "danger", 5.0)
+		signs.say("The purple is gone. Five seconds!", "danger", 5.0)
 
 
 func _on_coat(_from: int, to: int, mixed: bool, _pos: Vector3) -> void:
 	if mixed and not Save.data.mixes.has(to):
 		Save.data.mixes.append(to)
-		Events.callout.emit(player, "New mix: %s" % Dye.label(to), "gold", 3.0)
+		signs.say("New mix: %s" % Dye.label(to), "gold", 3.0)
 
 
 func _forgive(dt: float) -> void:

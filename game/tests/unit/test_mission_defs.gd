@@ -42,7 +42,7 @@ func test_three_ways_in_one_without_colour() -> void:
 			for id: String in r.bot:
 				check(_stage(d, id), "%s %s: stage %s" % [d.id, r.id, id])
 				for g: Dictionary in r.bot[id]:
-					dyed = dyed or g.has("dye")
+					dyed = dyed or (g.has("dye") and _main(d, id)) # errands in the street are another matter
 					if g.has("use") and g.use != "*":
 						check(_thing(d, g.use), "%s %s uses %s" % [d.id, r.id, g.use])
 					for k: String in ["until", "skip"]:
@@ -59,8 +59,16 @@ func test_stages_and_things_fit() -> void:
 			for k: String in ["thing", "or"]:
 				if s.has(k):
 					check(_thing(d, s[k]), "%s %s wants %s" % [d.id, s.id, s[k]])
+			for id: String in s.get("of", []):
+				check(_thing(d, id), "%s %s wants %s" % [d.id, s.id, id])
+			if s.type == "gather":
+				for i in 3:
+					var there := (s.of as Array).filter(func(id: String) -> bool: return d.things.any(func(t: Dictionary) -> bool: return t.id == id and i in t.get("days", [0, 1, 2]))).size()
+					check(there >= int(s.get("need", 1)) and there > 0, "%s %s day %d has only %d" % [d.id, s.id, i, there])
+			check((s.get("nudges", []) as Array).size() <= 3, "%s %s nudges" % [d.id, s.id])
 		for t: Dictionary in d.things:
 			check(t.text != "", "%s %s text" % [d.id, t.id])
+			check(t.get("look", "") in ["", "brick"] or StringName(t.look) in CityKit.names(), "%s %s looks like nothing: %s" % [d.id, t.id, t.get("look", "")])
 			if t.has("on"):
 				for i in 3:
 					if i in t.get("days", [0, 1, 2]):
@@ -144,6 +152,51 @@ func test_needed_colours_hang_wet_every_day() -> void:
 			await get_tree().process_frame
 
 
+## The mixes are for the player to work out: no goal, brief or sign gives one away.
+func test_no_mix_is_spelled_out() -> void:
+	for d: Dictionary in MissionDef.all():
+		var said := (d.brief as Array).map(func(l: Array) -> String: return l[1])
+		for s: Dictionary in d.stages:
+			said.append_array([s.title, s.text, s.get("hint", "")])
+			said.append_array(s.get("say", []).map(func(l: Array) -> String: return l[1]))
+			for n: Variant in (s.get("nudges", []) as Array).slice(0, 1):
+				said.append(n[1] if n is Array else "")
+		for t: String in said:
+			var n := 0
+			for c: String in ["red", "blue", "yellow"]:
+				n += int(RegEx.create_from_string("(?i)\\b%s\\b" % c).search(t) != null)
+			check(n < 2, "%s gives a mix away: %s" % [d.id, t])
+
+
+## What a scout stage asks for can be seen from the roofs it names.
+func test_sights_can_be_seen() -> void:
+	for d: Dictionary in MissionDef.all():
+		for i in 3:
+			for s: Dictionary in d.stages.filter(func(e: Dictionary) -> bool: return e.type == "scout" and i in e.get("days", [0, 1, 2])):
+				var c := City.build({"backdrop": false, "wash": d.days[i].wet, "wind": 0.0, "job": d.id, "index": i})
+				add_child(c)
+				await get_tree().physics_frame
+				await get_tree().physics_frame
+				var r := MissionRunner.new()
+				r.city = c
+				r.player = Player.new()
+				c.add_child(r.player)
+				var seen := {}
+				for a: Variant in (s.at if s.at is Array else [s.at]):
+					var at := r.place(a)
+					check(at.y > MissionScout.HIGH, "%s: %s is not high" % [d.id, at])
+					var here := 0
+					for e: Dictionary in d.sights:
+						if e.id in s.sights and i in e.get("days", [0, 1, 2]) and r.scout.can_see(at + Vector3.UP * 1.6, e):
+							seen[e.id] = true
+							here += 1
+					check(here > 0, "%s day %d: nothing to see from %s" % [d.id, i, at])
+				check(seen.size() >= int(s.get("need", 2)), "%s day %d: only %s can be seen" % [d.id, i, seen.keys()])
+				r.free()
+				c.queue_free()
+				await get_tree().process_frame
+
+
 ## Each combination of test_missions.gd is there, so a new way cannot be forgotten.
 func test_every_combination_is_played() -> void:
 	var names := (load("res://tests/sim/test_missions.gd") as GDScript).get_script_method_list().map(func(m: Dictionary) -> String: return m.name)
@@ -155,6 +208,10 @@ func test_every_combination_is_played() -> void:
 
 func _stage(d: Dictionary, id: String) -> bool:
 	return d.stages.any(func(s: Dictionary) -> bool: return s.id == id)
+
+
+func _main(d: Dictionary, id: String) -> bool:
+	return d.stages.any(func(s: Dictionary) -> bool: return s.id == id and s.get("main", false))
 
 
 func _thing(d: Dictionary, id: String) -> bool:

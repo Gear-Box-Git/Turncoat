@@ -51,9 +51,9 @@ func seconds(s: float) -> void:
 
 
 func finish(p: Play, limit := LIMIT) -> void:
-	while not p.runner.finished and p.bot.gave_up == "" and p.runner.time < limit:
+	while not p.runner.finished and p.bot.gave_up == "" and p.runner.time < limit and p.runner.caught < 12:
 		await get_tree().physics_frame
-	check(p.runner.finished, "not finished after %.0f s: %s\n%s" % [p.runner.time, p.bot.gave_up, "\n".join(p.bot.trace.slice(-12))])
+	check(p.runner.finished, "not finished after %.0f s, caught %d: %s\n%s" % [p.runner.time, p.runner.caught, p.bot.gave_up, "\n".join(p.bot.trace.slice(-12))])
 
 
 func end(p: Play) -> void:
@@ -128,7 +128,7 @@ func resumed(job: String, day: int, route: String) -> void:
 	await finish(p)
 	await end(p)
 	Events.checkpoint.disconnect(note)
-	eq(_points.size(), (p.def.stages.size() if is_instance_valid(p) else MissionDef.find(job).stages.size()), "a safe point per stage")
+	eq(_points.size(), MissionRunner.todays_of(MissionDef.find(job).stages).size(), "a safe point per stage")
 	for c: Dictionary in _points:
 		Save.data.checkpoint = c
 		Save.save_game()
@@ -141,3 +141,14 @@ func resumed(job: String, day: int, route: String) -> void:
 		check(q.player.global_position.distance_to((c.at as Transform3D).origin) < 1.5, "where it was left")
 		await finish(q)
 		await end(q)
+
+
+## Played as if for the first time: how long would a person be busy?
+func newcomer(job: String, day: int, route: String) -> float:
+	var p := await begin(job, day, route, {"newcomer": true})
+	await finish(p, 1500.0)
+	var bot := p.bot as NewcomerBot
+	var t := bot.first_run()
+	print("     %s day %d %s: first run about %.1f min (%.0f s of play, %.0f s standing, %d small things, caught %d)" % [job, day, route, t / 60.0, p.runner.time, bot.stood, p.runner.moments.size(), p.runner.caught])
+	await end(p)
+	return t

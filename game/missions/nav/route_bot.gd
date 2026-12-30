@@ -13,9 +13,12 @@ extends RefCounted
 
 ##   {wait} {until: Callable(runner) -> bool, limit}   {bow}   {tool}
 ##   {cut: marker}                cut the line nearest to it
+##   {other: true}               any colour but this one, the nearest there is
+##   {tail: party}               keep behind a party, not too near
+##   {scan: seconds}              stand and look at each sight not noted yet
 ##   {steps: [...]}               BotDriver steps as they are
 ##   {drop_item: true}            put down what is carried
-## `until`, and `skip` on any goal, name a static func of the def's script that
+## Any goal may have `days`. `until`, and `skip` on any goal, name a static func of the def's script that
 ## takes the runner and answers yes or no; "party:<id>" asks if that party
 ## stands at its start.
 
@@ -27,6 +30,7 @@ var planner: RoutePlanner
 var route := {}
 var plans := 0
 var gave_up := ""
+var peer := Vector3.INF ## what the bot is looking at from up high
 var trace: PackedStringArray = []
 var done := false
 
@@ -53,16 +57,24 @@ func _init(p_play: Play, route_id: String) -> void:
 	planner = RoutePlanner.new(play.city)
 	planner.nav.ignore(play.moving_bodies())
 	Events.line_cut.connect(_on_cut)
-	Events.player_thrown_out.connect(_restart)
+	Events.player_thrown_out.connect(_on_thrown_out)
 
 
 func close() -> void:
 	Events.line_cut.disconnect(_on_cut)
-	Events.player_thrown_out.disconnect(_restart)
+	Events.player_thrown_out.disconnect(_on_thrown_out)
 
 
 func _on_cut(_c: Node3D) -> void:
 	planner.cloth_changed()
+
+
+## Thrown out and bare: whoever has an errand in the street dresses for it.
+func _on_thrown_out(_pos: Vector3) -> void:
+	_restart()
+	var here := Quarter.dye(Quarter.at(r.target()))
+	if not r.stage().get("main", false) and not (not _goals.is_empty() and _goals[0].has("dye")):
+		_goals.push_front({"dye": here, "left": 60.0})
 
 
 func _note(s: String) -> void:
@@ -70,6 +82,7 @@ func _note(s: String) -> void:
 
 
 func _restart(_pos := Vector3.ZERO) -> void:
+	peer = Vector3.INF
 	_bot = null
 	_going = false
 	_gi = 0
@@ -84,6 +97,7 @@ func _load_stage() -> void:
 	var s := r.stage()
 	_note("stage %s" % s.get("id", "end"))
 	_goals = (route.get("bot", {}) as Dictionary).get(s.get("id", ""), []).duplicate()
+	_goals = MissionRunner.todays_of(_goals)
 	_goals.append_array(_obvious(s))
 
 
@@ -93,6 +107,21 @@ func _obvious(s: Dictionary) -> Array:
 			if not _goals.any(func(g: Dictionary) -> bool: return g.has("use") and g.use == s.thing):
 				return [{"use": "*"}]
 			return []
+		"scout":
+			var out := []
+			for a: Variant in (s.at if s.at is Array else [s.at]):
+				out.append_array([{"to": a, "r": 0.8}, {"scan": 1.5}])
+			return out
+		"shake":
+			return [{"other": true}, {"to": s.at, "by": "roof"}, {"wait": 40.0}] if s.has("at") else [{"other": true}, {"wait": 40.0}]
+		"tail":
+			return [{"tail": s.party}]
+		"gather":
+			var out := []
+			for id: String in s.of:
+				if r.things.has(id) and out.size() + _goals.filter(func(g: Dictionary) -> bool: return g.get("use", "") in s.of).size() < r.need() and not _goals.any(func(g: Dictionary) -> bool: return g.get("use", "") == id):
+					out.append({"use": id})
+			return out
 		"reach", "escape", "escort":
 			var at: Variant = s.at[0] if s.at is Array else s.at
 			if _goals.any(func(g: Dictionary) -> bool: return g.has("end")):
@@ -158,6 +187,10 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 		return
 	if g.has("follow"):
 		_follow(g, i, p, dt)
+	elif g.has("tail"):
+		_tail(g, i, p)
+	elif g.has("scan"):
+		_scan(float(g.scan), dt)
 	elif g.has("wait"):
 		_wait += dt
 		if _wait >= float(g.wait):
@@ -183,6 +216,38 @@ func _ask(what: String) -> bool:
 	if what.begins_with("party:"):
 		return r.cast.resting(what.trim_prefix("party:")) == -1
 	return r.script_of.call(StringName(what), r)
+
+
+## Along the way the party goes, a street's width behind it.
+func _tail(g: Dictionary, i: PlayerIntent, p: Player) -> void:
+	var party: MissionCast.Party = r.cast.parties[g.tail]
+	var last := party.along(party.folk[-1].position)
+	var me := party.along(p.global_position)
+	if party.at(me).distance_to(p.global_position) > 5.0:
+		if _bot == null or _bot.done:
+			_plan(planner.to_point(p.global_position, party.at(maxf(0.0, last - 11.0)), {"dy": 2.0}), "tail " + g.tail)
+			_going = true
+		if _bot != null:
+			_bot.fill(i, p, 1.0 / 60.0)
+		return
+	_bot = null
+	if last - me < 11.0:
+		return
+	var to := party.at(minf(me + 1.2, last)) - p.global_position
+	to.y = 0.0
+	i.dir = to.normalized() * (0.45 if last - me < 14.0 else 1.0)
+	i.look = i.dir.normalized()
+
+
+func _scan(each: float, dt: float) -> void:
+	var left := r.scout.wanted().filter(func(e: Dictionary) -> bool: return not r.noted.has(e.id))
+	var k := floori(_wait / each)
+	_wait += dt
+	if k >= left.size():
+		peer = Vector3.INF
+		_next()
+		return
+	peer = r.place(left[k].at) + Vector3.UP * 0.8
 
 
 func _in_the_air(p: Player) -> bool:
@@ -243,12 +308,26 @@ func _begin(g: Dictionary, p: Player) -> void:
 			_next()
 			return
 		_plan(planner.to_dye(at, g.dye, p.coat, opt), "dye " + Dye.label(g.dye))
+	elif g.has("other"):
+		var best := {}
+		for d: int in Dye.PRIMARIES:
+			if d != p.coat.dye:
+				var q := planner.to_dye(at, d, null, opt.merged({"keep": -1, "pace": "sprint", "most": 25.0}, true))
+				if q.ok and (best.is_empty() or q.seconds < best.seconds):
+					best = q
+		if best.is_empty():
+			_next()
+		else:
+			_plan(best, "another colour")
 	elif g.has("to"):
 		var plan := planner.to_point(at, r.place(g.to), opt)
 		_plan(plan, "to %s" % str(g.to))
 	elif g.has("use"):
 		var id: String = r.goal_thing() if g.use == "*" else g.use
 		var t := r.thing(id)
+		if r.got.has(id):
+			_next()
+			return
 		var spot: Variant = g.get("stand", t.data.get("stand"))
 		var stand := r.place(spot) if spot != null else t.global_position
 		opt.radius = 0.5
