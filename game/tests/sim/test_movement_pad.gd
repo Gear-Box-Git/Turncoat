@@ -17,6 +17,11 @@ func _exit_tree() -> void:
 	for k: int in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_LEFT_SHOULDER]:
 		_button(k, false)
 	Input.flush_buffered_events()
+	# the next test starts as if no pad had been touched
+	Settings._set_device(Settings.Device.KEYBOARD)
+	Settings.pad_id = 0
+	Settings.values["hold_run"] = true
+	Settings.values["vibration"] = true
 
 
 func _stage(at := Vector3(0, 0.05, 0)) -> void:
