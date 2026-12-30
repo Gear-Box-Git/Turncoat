@@ -4,6 +4,7 @@ from meshkit import *
 from kit_street import WARM, staves
 
 TAR = lin("6d5a4a")
+SAIL = lin("ded2b8")
 
 
 def rope_(m, a, b, sag=.0, r=.018, n=8):
@@ -11,16 +12,59 @@ def rope_(m, a, b, sag=.0, r=.018, n=8):
     m.tube([a + (b - a) * t - np.array([0, sag * 4 * t * (1 - t), 0]) for t in np.linspace(0, 1, n if sag else 2)], r, 4, ROPE, caps=False)
 
 
-def mast_into(m, h, r=.17, yards=((.62, 2.6), (.84, 1.9)), top=True):
-    m.tube([(0, 0, 0), (0, h * .6, 0), (0, h, 0)], [r, r * .85, r * .45], 10, PLANK, WARM)
-    for f, half in yards:
+def block(m, x, y, z, s=1.0):
+    """Wooden pulley block on its rope."""
+    with m.at(x, y, z, s=s):
+        m.lathe([(0, -.11), (.055, -.08), (.075, 0), (.055, .08), (0, .11)], 8, PLANK, WARM)
+        m.tube([(-.06, 0, 0), (.06, 0, 0)], .02, 5, IRON)
+
+
+def furled(m, half, y, z):
+    """Sail rolled under a yard, bulging between its gaskets."""
+    n = 30
+    m.tube([(-half * .92 + half * 1.84 * i / n, y - .15 - .05 * np.sin(np.pi * i / 5) ** 2, z) for i in range(n + 1)],
+           [(.055 + .075 * np.sin(np.pi * i / 5) ** 2) * (1 - .35 * abs(2 * i / n - 1) ** 3) for i in range(n + 1)], 8, LINEN, SAIL)
+    for i in range(0, n + 1, 5):
+        m.tube([(-half * .92 + half * 1.84 * i / n + .085 * np.cos(a) * .2, y - .1 + .12 * np.sin(a), z + .12 * np.cos(a)) for a in np.linspace(0, 2 * np.pi, 9)], .012, 4, ROPE, caps=False)
+
+
+def sail(m, top, foot, drop, y, z, belly=.7):
+    """A square sail drawing wind, seen from both sides, with seams and reef points."""
+    def f(u, v):
+        w = top + (foot - top) * (1 - v)
+        b = belly * np.sin(np.pi * u) ** .8 * np.sin(np.pi * min(1, .12 + .88 * (1 - v)) * .72)
+        lift = .16 * drop * np.sin(np.pi * u) * (1 - v) ** 2  # the foot is cut in a curve
+        return np.array([(u - .5) * 2 * w, y - drop * (1 - v) + lift, z - b])
+    for s in (1, -1):
+        g = (lambda u, v: f(u, v)) if s > 0 else (lambda u, v: f(1 - u, v))
+        m.grid(g, 14, 9, LINEN, SAIL, uvscale=(top * 2, drop))
+    m.tube([f(i / 14, 0) for i in range(15)], .02, 5, ROPE, caps=False)
+    for u in (0, 1):
+        m.tube([f(u, i / 9) for i in range(10)], .018, 5, ROPE, caps=False)
+    for i in range(1, 12):
+        q = f(i / 12, .72)
+        rope_(m, q, q + np.array([0, -.28, -.03]), r=.008)
+
+
+def mast_into(m, h, r=.17, yards=((.62, 2.6), (.84, 1.9)), top=True, set_=False):
+    m.tube([(0, 0, 0), (0, h * .3, 0), (0, h * .74, 0), (0, h * .76, 0), (0, h, 0)], [r, r * .95, r * .78, r * .6, r * .32], 12, PLANK, WARM)
+    for y in (.09, .11, .3, .32, .5):  # iron bands and rope wooldings
+        m.lathe([(r * 1.0, h * y), (r * 1.12, h * y + .02), (r * 1.12, h * y + .1), (r * 1.0, h * y + .12)], 12, IRON if y < .2 else ROPE, WHITE)
+    m.ball(.085, PLANK, WARM, n=8, sq=.6, y=h)
+    for k, (f, half) in enumerate(yards):
         y = h * f
-        m.tube([(-half, y, r), (0, y, r + .02), (half, y, r)], [.05, .085, .05], 7, PLANK, WARM)
-        n = 18  # furled sail lashed under the yard
-        m.tube([(-half * .92 + half * 1.84 * i / n, y - .13 - .04 * (i % 3 == 1), r + .02) for i in range(n + 1)],
-               [.06 + .055 * (i % 3 != 0) for i in range(n + 1)], 7, LINEN, lin("d8cbb0"))
+        m.tube([(-half, y, r), (-half * .5, y, r + .02), (0, y, r + .03), (half * .5, y, r + .02), (half, y, r)], [.04, .075, .09, .075, .04], 8, PLANK, WARM)
+        m.lathe([(.13, y - .1), (.16, y - .06), (.16, y + .06), (.13, y + .1)], 9, IRON)
+        if set_:
+            lo = h * yards[k - 1][0] + .25 if k else 1.9
+            sail(m, half * .93, half * (1.05 if k else .98), y - lo, y - .07, -.02, .75 if k == 0 else .5)
+        else:
+            furled(m, half, y, r + .03)
         for s in (-1, 1):
-            rope_(m, (s * half, y, r), (0, y + h * .12, 0))
+            rope_(m, (s * half * .97, y, r), (0, y + h * .12, 0))
+            rope_(m, (s * half * .97, y, r), (s * .25, max(.9, y - h * .3), .1), sag=.05, r=.012)  # brace
+            block(m, s * half * .97, y - .13, r, .8)
+            rope_(m, (s * half * .9, y - .05, r + .06), (s * .12, y - .05, r + .1), sag=.32, r=.012)  # foot rope
     if top:  # crow's nest: a real perch 1.5 m across
         y = h * .74
         m.lathe([(.12, y - .4), (.72, y - .06), (.78, y - .06), (.78, y), (0, y)], 14, PLANK, WARM, smooth=False)
@@ -34,85 +78,220 @@ def mast():
     """Free standing 13 m mast on the quay with shrouds."""
     m = M(1)
     mast_into(m, 13)
+    m.lathe([(.42, 0), (.42, .22), (.34, .3), (.18, .3)], 10, STONE)
     for i in range(6):
         a = 2 * np.pi * (i + .5) / 6
-        rope_(m, (0, 9.2, 0), (2.2 * np.cos(a), .1, 2.2 * np.sin(a)))
+        c, s = 2.2 * np.cos(a), 2.2 * np.sin(a)
+        rope_(m, (0, 9.2, 0), (c, .1, s))
+        block(m, c * .93, .72, s * .93, 1.1)
     return m
 
 
-def hull(m, L, W, H, planks=9):
-    """Lofted planked hull: bow at -z. Deck at y=0."""
-    ns = 18
-    def sec(t, k):  # t bow..stern 0..1, k keel..gunwale 0..1
-        z = -L / 2 + L * t
-        beam = W / 2 * min(1, (1 - (1 - min(t / .42, 1)) ** 2.2)) * (1 - .32 * max(0, (t - .7) / .3) ** 2)
-        sheer = .55 * (2 * t - 1) ** 2 + .35 * max(0, .25 - t) * 3
-        x = beam * (k ** .42) * (.93 + .07 * k)
-        y = -H + (H + .75 + sheer) * k
-        rake = -1.5 * (1 - min(t / .3, 1)) * k ** 1.3
-        return x, y, z + rake
+class Hull:
+    """Round-bilged hull, bow at -z, deck at y=0, keel at -H, side F above the deck.
+    `flat` is how full the middle is: 2 is a circle, more is boxier."""
+
+    def __init__(self, L, W, H, F, sheer=.55, flat=2.5, rake=1.5, stern=.68):
+        self.__dict__.update(L=L, W=W, H=H, F=F, sheer=sheer, flat=flat, rake=rake, stern=stern)
+
+    def beam(self, t):
+        fore = 1 - (1 - min(t / .42, 1)) ** 2.2
+        aft = 1 - (1 - self.stern) * max(0, (t - .62) / .38) ** 2
+        return self.W / 2 * fore * aft
+
+    def top(self, t):
+        return self.F + self.sheer * (2 * t - 1) ** 2 + self.sheer * 1.9 * max(0, .25 - t)
+
+    def at(self, t, k, grow=0.0):
+        """t bow to stern, k keel to rail."""
+        ends = min(1, t / .38) * (1 - .35 * max(0, (t - .72) / .28))
+        e = 1.15 + (self.flat - 1.15) * ends ** 1.3
+        x = (1 - (1 - min(k * 1.22, 1)) ** e) ** (1 / e) * self.beam(t)
+        x *= 1 - .06 * max(0, (k - .8) / .2)  # sides lean in towards the rail
+        rise = .34 * self.H * max(0, (t - .72) / .28) ** 2 + .3 * self.H * max(0, 1 - t / .2) ** 2
+        y0, y1 = -self.H + rise, self.top(t)
+        z = -self.L / 2 + self.L * t - self.rake * (1 - min(t / .3, 1)) * k ** 1.3
+        return np.array([x + grow + .012, y0 + (y1 - y0) * k, z])
+
+    def k_low(self, y):
+        """Lowest k that reaches height y anywhere, so an inner skin from there leaves no gap."""
+        return min(self.k_at(t, y) for t in np.linspace(0, 1, 21))
+
+    def k_at(self, t, y):
+        lo, hi = 0.0, 1.0
+        for _ in range(18):
+            mid = (lo + hi) / 2
+            lo, hi = (mid, hi) if self.at(t, mid)[1] < y else (lo, mid)
+        return lo
+
+
+def planked(m, h, strakes, ns, water, lap, sheer_col, inner=0.0, tar=lin("2c2622")):
+    """Outer skin of strakes, each lapping `lap` over the one below; tarred up to the
+    water line, then a pale boot top, oiled boards and a painted sheer strake."""
     for s in (-1, 1):
-        for j in range(planks):
-            g = m.r.uniform(.72, 1.05)
-            c = lin("41566e") if j == planks - 2 else tuple(v * g for v in TAR) if j < planks - 1 else tuple(v * g for v in WARM)
-            k0, k1 = j / planks, (j + 1) / planks
-            V, F, U = [], [], []
+        for j in range(strakes):
+            g = m.r.uniform(.78, 1.08)
+            k0, k1 = j / strakes, (j + 1) / strakes
+            mid = h.at(.5, (k0 + k1) / 2)[1]
+            col = tuple(v * g for v in (tar if mid < water else WARM))
+            if j == strakes - 2:
+                col = sheer_col
+            elif water <= mid < water + h.H * .13:
+                col = lin("b8ab90")
+            V, U = [], []
             for i in range(ns + 1):
-                a, b = sec(i / ns, k0), sec(i / ns, k1)
-                V += [(s * (a[0] + .025), a[1], a[2]), (s * b[0], b[1], b[2])]
+                t = i / ns
+                a, b = h.at(t, k0, lap), h.at(t, k1, 0.0)
+                c = h.at(t, k0, -.004)
+                for p in (c, a, b):
+                    V.append((s * p[0], p[1], p[2]))
+            F = []
             for i in range(ns):
-                q = (2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1)
-                if s > 0:
-                    q = q[::-1]
-                F.append(q); U.append([(V[p][2] + j * .37, V[p][1]) for p in q])
-            m.add(V, F, PLANK, c, uvs=U, smooth=True)
-            if j >= planks - 3:  # inboard face of the bulwark
-                m.add([(v[0] * .93, v[1], v[2]) for v in V], [f[::-1] for f in F], PLANK, TAR)
-    top = [sec(i / ns, 1) for i in range(ns + 1)]
+                for q0, q1, w in ((0, 1, lap), (1, 2, .25)):
+                    if q0 == 0 and lap <= 0:
+                        continue
+                    q = (3 * i + q0, 3 * i + 3 + q0, 3 * i + 3 + q1, 3 * i + q1)
+                    F.append(q[::-1] if s > 0 else q)
+                    o = j * .37 + (3 * m_joint(i, j))
+                    U.append([(V[p][2] + o, (V[p][1] if q0 else 0) + j * .13) for p in F[-1]])
+            painted = j == strakes - 2
+            m.add(V, F, PAINT if painted else PLANK, col, 0.0, U, True)
+        if inner is not None:  # one closed skin inside, so no daylight shows between boards
+            nk = 6
+            V = [(s * max(0, h.at(i / ns, inner + (1 - inner) * j / nk)[0] - .07), h.at(i / ns, inner + (1 - inner) * j / nk)[1], h.at(i / ns, inner + (1 - inner) * j / nk)[2]) for j in range(nk + 1) for i in range(ns + 1)]
+            w = ns + 1
+            F = [(j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i) for j in range(nk) for i in range(ns)]
+            F = [f if s > 0 else f[::-1] for f in F]
+            m.add(V, F, PLANK, lin("8a7058"), 0.0, [[(V[p][2], V[p][1]) for p in f] for f in F], True)
+    # rail, stem, keel and transom
     for s in (-1, 1):
+        R = [h.at(i / ns, 1.0) for i in range(ns + 1)]
         for i in range(ns):
-            m.bar((s * top[i][0], top[i][1], top[i][2]), (s * top[i + 1][0], top[i + 1][1], top[i + 1][2]), .16, .09, PLANK, WARM)
-    x, y, z = sec(1, 1)
-    b = sec(1, .3)
-    T = [(-x, y, z), (x, y, z), (b[0], b[1], z), (-b[0], b[1], z)]
-    m.quad(T, PLANK, TAR)
-    m.quad(T[::-1], PLANK, TAR)
-    kd = H / (H + .75)
-    n = ns
-    for i in range(n):
-        a, b = sec(i / n, kd * .98), sec((i + 1) / n, kd * .98)
-        m.quad([(-a[0] * .97, 0, a[2]), (-b[0] * .97, 0, b[2]), (b[0] * .97, 0, b[2]), (a[0] * .97, 0, a[2])], PLANK, WARM,
-               uv=[(a[2], -a[0]), (b[2], -b[0]), (b[2], b[0]), (a[2], a[0])])
+            a, b = R[i], R[i + 1]
+            m.bar((s * (a[0] - .03), a[1] + .02, a[2]), (s * (b[0] - .03), b[1] + .02, b[2] + .01), .035 * h.W ** .5 + .06, .07, PLANK, WARM)
+    P = [h.at(0, k) for k in np.linspace(0, 1, 8)]
+    for a, b in zip(P[:-1], P[1:]):
+        m.bar((0, a[1] - .02, a[2] - .03), (0, b[1] + .03, b[2] - .05), .1 + .012 * h.L, .14 + .008 * h.L, PLANK, WARM)
+    ks = np.linspace(0, 1, 7)
+    T = [h.at(1, k) for k in ks]
+    V = [(-p[0], p[1], p[2]) for p in T] + [(p[0], p[1], p[2]) for p in T]
+    F = [(i, i + 7, i + 8, i + 1) for i in range(6)]
+    m.add([(x, y, z + .02) for x, y, z in V], F, PLANK, WARM)
+    m.add([(x, y, z - .05) for x, y, z in V], [f[::-1] for f in F], PLANK, lin("8a7058"))
+
+
+def m_joint(i, j):
+    """Boards are a few frames long; the butts step along from strake to strake."""
+    return (i + j * 3) // 7
+
+
+def ship_into(m, set_=False):
+    h = Hull(15, 4.6, 2.4, .75, stern=.74, flat=2.9)
+    planked(m, h, 11, 26, -.72, .014, lin("2c5fa6"), inner=h.k_low(-.07))
+    # wales, the thick boards that take the rubbing
+    for f, r in ((.80, .06), (.62, .05)):
+        for s in (-1, 1):
+            m.tube([(s * (h.at(t, f)[0] + .02), h.at(t, f)[1], h.at(t, f)[2]) for t in np.linspace(.02, 1, 22)], r, 6, PLANK, TAR, caps=False)
+    # deck, planked fore and aft
+    ns = 20
+    for i in range(ns):
+        a, b = h.at(i / ns, h.k_at(i / ns, 0)), h.at((i + 1) / ns, h.k_at((i + 1) / ns, 0))
+        m.quad([(-a[0], 0, a[2]), (-b[0], 0, b[2]), (b[0], 0, b[2]), (a[0], 0, a[2])], PLANK, lin("b09878"), uv=[(a[2], -a[0]), (b[2], -b[0]), (b[2], b[0]), (a[2], a[0])])
+    for z, H in ((-2.6, 13.5), (3.0, 11.5)):
+        with m.at(0, 0, z):
+            mast_into(m, H, set_=set_)
+            m.lathe([(.32, 0), (.3, .09), (.18, .12)], 10, PLANK, TAR)
+        for s in (-1, 1):
+            for dz in (-.8, 0, .8):
+                rope_(m, (0, H * .7, z), (s * 2.12, .95, z + dz), r=.022)
+                block(m, s * 2.12, 1.02, z + dz, 1.0)
+                m.bar((s * 2.2, .3, z + dz), (s * 2.13, .95, z + dz), .035, .02, IRON)
+            m.bar((s * 2.22, .78, z - 1.0), (s * 2.22, .78, z + 1.0), .16, .05, PLANK, WARM)
+            for k in range(1, 13):  # ratlines
+                t = k / 14
+                x, y = s * 2.12 * (1 - t), .95 + (H * .7 - .95) * t
+                rope_(m, (x, y, z - .8 * (1 - t)), (x, y, z + .8 * (1 - t)), sag=.02, r=.012)
+    # hatch with a grating, deckhouse, windlass, rudder
+    m.box(-.8, .8, 0, .4, -.7, 1.2, PLANK, WARM, bev=.03)
+    for i in range(7):
+        m.box(-.7 + .2 * i, -.62 + .2 * i + .04, .4, .45, -.62, 1.12, PLANK, TAR, skip="b")
+    m.box(-1.2, 1.2, 0, 1.9, 5.0, 6.7, PLANK, lin("a89070"), bev=.03)
+    m.box(-1.35, 1.35, 1.9, 2.0, 4.85, 6.85, PLANK, TAR, bev=.02)
+    m.box(-.36, .36, .1, 1.62, 4.96, 5.0, PAINT, lin("2c5fa6"))
+    for s in (-1, 1):
+        m.box(s * .78 - .2, s * .78 + .2, 1.0, 1.4, 4.965, 5.0, GLASS, lin("a0b0b0"))
+        m.box(s * 1.2 - .02, s * 1.2 + .02, 1.0, 1.4, 5.5, 6.1, GLASS, lin("a0b0b0"))
+    with m.at(0, .42, -5.0, rz=90):
+        m.lathe([(.16, -.7), (.2, -.66), (.16, -.6), (.16, .6), (.2, .66), (.16, .7)], 10, PLANK, WARM)
+    for s in (-1, 1):
+        m.box(s * .78 - .07, s * .78 + .07, 0, .62, -5.12, -4.88, PLANK, TAR)
+    P = h.at(1, .1)
+    m.box(-.05, .05, -2.0, .55, P[2] + .06, P[2] + .62, PLANK, TAR, bev=.02)
+    for y in (-1.6, -.7, .1):
+        m.box(-.07, .07, y, y + .08, P[2] - .02, P[2] + .4, IRON)
+    # bowsprit, stays, anchor at the bow
+    m.tube([(0, 1.6, -7.6), (0, 3.0, -11.2)], [.13, .06], 8, PLANK, WARM)
+    for z1, y1 in ((-11.1, 12.6), (-9.6, 9.4)):
+        rope_(m, (0, 3.0 if z1 < -10 else 2.4, z1), (0, y1, -2.6), sag=.03)
+    rope_(m, (0, 3.0, -11.1), (0, -.3, -8.4), r=.022)
+    rope_(m, (0, 12.6, -2.6), (0, 11, 3))
+    rope_(m, (0, 11, 3), (0, 1.4, 7.4))
+    q = h.at(.13, .78)
+    with m.at(q[0] + .12, q[1] - .5, q[2], ry=24):
+        m.tube([(0, .6, 0), (0, -.45, 0)], .035, 6, IRON)
+        m.tube([(0, -.2, -.38), (0, -.42, -.22), (0, -.5, 0), (0, -.42, .22), (0, -.2, .38)], [.02, .04, .045, .04, .02], 6, IRON)
+        m.bar((-.3, .5, 0), (.3, .5, 0), .06, .06, PLANK, WARM)
+        m.tube([(.07 * np.cos(a), .67 + .07 * np.sin(a), 0) for a in np.linspace(0, 2 * np.pi, 9)], .014, 5, IRON, caps=False)
+    if not set_:  # working gear: coils, fenders, a cask
+        for x, z in ((1.55, -4.0), (-1.5, 1.9), (1.5, 4.2)):
+            m.tube([(x + .24 * np.cos(a), .03 + .1 * a / 25, z + .24 * np.sin(a)) for a in np.linspace(0, 25, 44)], .026, 5, ROPE)
+        for s in (-1, 1):
+            for t in (.34, .5, .66, .82):
+                a = h.at(t, .72)
+                with m.at(s * (a[0] + .13), a[1] - .1, a[2]):
+                    m.lathe([(0, -.32), (.1, -.26), (.13, 0), (.1, .26), (0, .32)], 8, ROPE, lin("c8b088"))
+                rope_(m, (s * (a[0] + .13), a[1] + .2, a[2]), (s * h.at(t, 1)[0], h.at(t, 1)[1], a[2]), r=.014)
 
 
 def ship():
     """15 m coaster, deck at y=0, two masts and a hatch."""
     m = M(2)
-    hull(m, 15, 4.6, 2.4)
-    for z, h in ((-2.6, 13.5), (3.0, 11.5)):
-        with m.at(0, 0, z):
-            mast_into(m, h)
-        for s in (-1, 1):
-            for dz in (-.8, 0, .8):
-                rope_(m, (0, h * .7, z), (s * 2.1, .85, z + dz))
-            for k in range(1, 12):  # ratlines
-                t = k / 13
-                rope_(m, (s * 2.1 * (1 - t), .85 + (h * .7 - .85) * t, z - .8 * (1 - t)), (s * 2.1 * (1 - t), .85 + (h * .7 - .85) * t, z + .8 * (1 - t)), r=.012)
-    m.box(-.8, .8, 0, .45, -.7, 1.2, PLANK, WARM, bev=.03)
-    m.box(-1.2, 1.2, 0, 1.9, 5.0, 6.7, PLANK, WARM, bev=.03)
-    m.box(-1.35, 1.35, 1.9, 2.0, 4.85, 6.85, PLANK, TAR, bev=.02)
-    m.tube([(0, 1.6, -7.6), (0, 3.0, -11.2)], [.13, .06], 8, PLANK, WARM)
-    rope_(m, (0, 3.0, -11.1), (0, 12.6, -2.6))
-    rope_(m, (0, 12.6, -2.6), (0, 11, 3))
+    ship_into(m)
+    return m
+
+
+def ship_out():
+    """The same coaster lying off with her sails set."""
+    m = M(2)
+    ship_into(m, True)
     return m
 
 
 def rowboat():
+    """4.4 m clinker boat; the water line is at y=-0.35 and the seats at 0.25."""
     m = M(3)
-    hull(m, 4.2, 1.5, .35, 4)
-    for z in (-.8, .4, 1.3):
-        m.box(-.6, .6, .28, .33, z - .13, z + .13, PLANK, WARM)
-    m.bar((.35, .36, -1.4), (.45, .4, 1.6), .05, .05, PLANK, WARM)
+    h = Hull(4.4, 1.7, .72, .42, sheer=.22, flat=2.1, rake=.45, stern=.62)
+    planked(m, h, 7, 16, -.30, .02, lin("2c5fa6"), inner=h.k_low(-.2))
+    for i in range(12):  # floorboards out to the sides
+        a, b = [h.at(t, h.k_at(t, -.16)) for t in (i / 12, (i + 1) / 12)]
+        m.quad([(-a[0], -.16, a[2]), (-b[0], -.16, b[2]), (b[0], -.16, b[2]), (a[0], -.16, a[2])], PLANK, lin("8a7058"), uv=[(a[2], -a[0]), (b[2], -b[0]), (b[2], b[0]), (a[2], a[0])])
+    for i in range(6):  # ribs
+        t = .2 + .13 * i
+        for s in (-1, 1):
+            P = [h.at(t, k) for k in np.linspace(h.k_at(t, -.16), .97, 6)]
+            m.tube([(s * max(.02, p[0] - .085), p[1], p[2]) for p in P], .022, 5, PLANK, WARM, caps=False)
+    for z, w in ((-.95, .0), (.2, .0), (1.35, .0)):
+        t = (z + 2.2) / 4.4
+        x = h.at(t, h.k_at(t, .22))[0] - .06
+        m.box(-x, x, .2, .25, z - .14, z + .14, PLANK, WARM, bev=.01)
+        m.bar((0, -.16, z), (0, .2, z), .05, .05, PLANK, WARM)
+    for s, z0 in ((-1, -1.5), (1, -1.3)):  # oars laid along the thwarts
+        m.tube([(s * .28, .29, z0), (s * .34, .3, z0 + 1.9)], .026, 6, PLANK, lin("d8c09a"))
+        m.box(s * .28 - .075, s * .28 + .075, .275, .3, z0 - .5, z0 + .02, PLANK, lin("d8c09a"), bev=.008)
+        a = h.at(.6, 1)
+        m.bar((s * (a[0] - .03), a[1], a[2]), (s * (a[0] - .03), a[1] + .13, a[2]), .03, .03, IRON)
+    m.tube([(.1 + .17 * np.cos(a), -.13 + .008 * a, -1.35 + .13 * np.sin(a)) for a in np.linspace(0, 19, 34)], .018, 5, ROPE)
+    m.lathe([(.1, -.16), (.13, .08), (.12, .08), (.09, -.14), (0, -.14)], 9, PLANK, TAR)
     return m
 
 
@@ -191,7 +370,10 @@ def pier_unit():
         m.box(-1.3 + o[0], 1.3 + o[1], -.06, m.r.uniform(-.008, .004), z + .008, z + .242, PLANK, tuple(np.array(WARM) * m.r.uniform(.75, 1.1)))
     for x in (-.95, .95):
         m.box(x - .09, x + .09, -.28, -.06, -1, 1, PLANK, TAR, skip="kf")
-        m.tube([(x * 1.18, -3.2, 0), (x * 1.18, .45, 0)], .13, 9, PLANK, TAR)
+        X = x * 1.18
+        m.tube([(X, -3.2, 0), (X * 1.01, -1.2, .01), (X, .4, 0), (X, .46, 0)], [.15, .14, .13, .1], 10, PLANK, TAR)
+        m.tube([(X + .145 * np.cos(a), .1 + .011 * a, .145 * np.sin(a)) for a in np.linspace(0, 6 * np.pi, 34)], .017, 4, ROPE, caps=False)
+        m.bar((x * 1.1, -.35, .08), (-x * .2, -1.75, .1), .08, .1, PLANK, TAR)
     return m
 
 
@@ -208,6 +390,17 @@ def fish_crate():
     return m
 
 
+def jug():
+    """Corked green bottle with a rolled letter in it, 0.3 m tall."""
+    m = M(10)
+    G = lin("4d7a52")
+    m.lathe([(0, .012), (.05, 0), (.062, .015), (.062, .16), (.05, .19), (.022, .22), (.02, .275), (.027, .28), (.027, .295), (.018, .3)], 14, GLASS, G)
+    m.lathe([(0, .285), (.019, .285), (.017, .325), (0, .327)], 8, PLANK, lin("c8a070"))
+    m.lathe([(.0625, .05), (.0632, .05), (.0632, .13), (.0625, .13)], 14, LINEN, lin("e8dcc0"))
+    m.tube([(.03 * np.cos(a), .212 + .003 * np.sin(a * 3), .03 * np.sin(a)) for a in np.linspace(0, 4 * np.pi, 22)], .005, 4, ROPE, caps=False)
+    return m
+
+
 def pieces():
-    return {"ship": ship(), "mast": mast(), "rowboat": rowboat(), "crane": crane(), "net": net(), "bollard": bollard(),
-            "rope_coil": rope_coil(), "pier": pier_unit(), "fish_crate": fish_crate()}
+    return {"ship": ship(), "ship_out": ship_out(), "mast": mast(), "rowboat": rowboat(), "crane": crane(), "net": net(), "bollard": bollard(),
+            "rope_coil": rope_coil(), "pier": pier_unit(), "fish_crate": fish_crate(), "jug": jug()}

@@ -21,7 +21,10 @@ var data := FRESH.duplicate(true)
 var recovered_from_backup := false
 var lost := false ## a save was there but neither copy could be read
 var from_newer := false ## written by a later version of the game
+var kept := false ## the file that could not be used was put aside
+var overtaken := false ## another running copy has saved here since; only loading helps
 var last_error := ""
+var _known := {} ## path -> what this process last read or wrote there
 
 
 func _ready() -> void:
@@ -32,6 +35,15 @@ func _ready() -> void:
 func _process(dt: float) -> void:
 	if not get_tree().paused and is_instance_valid(Game.player):
 		data.played += dt
+
+
+## Closing the window keeps what was learned since the last safe point.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_CLOSE_REQUEST or not data.started:
+		return
+	var here := get_tree().current_scene
+	if here != null and (here.scene_file_path.begins_with("res://hub/") or here.scene_file_path.begins_with("res://missions/")):
+		save_game()
 
 
 func _path(s := -1) -> String:
@@ -47,15 +59,22 @@ func use_slot(s: int) -> void:
 
 
 func load_game() -> void:
+	SafeFile.tidy(_path())
+	_known[_path()] = SafeFile.read(_path()).sha256_text()
 	var r := _load(_path())
 	data = r.data
 	recovered_from_backup = r.recovered
 	lost = r.lost
 	from_newer = r.newer
-	if (r.recovered or r.lost) and FileAccess.file_exists(_path()):
-		_keep(_path() + ".corrupt")
+	kept = false
+	overtaken = false
 	if r.newer:
-		_keep(_path() + ".newer")
+		var from := _path() + (".bak" if r.recovered else "")
+		kept = SafeFile.keep(from, ".newer") != ""
+	if r.recovered or r.lost:
+		## one that cannot be opened is moved aside by the next save instead
+		if FileAccess.file_exists(_path()) and not SafeFile.locked(_path()):
+			kept = SafeFile.keep(_path(), ".corrupt") != ""
 
 
 ## What a slot holds, without loading it.
@@ -67,8 +86,14 @@ func slot_info(s: int) -> Dictionary:
 		"recovered": r.recovered, "lost": r.lost}
 
 
-func save_game() -> bool:
+## `over`: whatever is in the slot was meant to go.
+func save_game(over := false) -> bool:
 	last_error = ""
+	overtaken = not over and _others()
+	if overtaken:
+		last_error = "Another copy of the game has saved in this slot. Nothing was saved here, so its progress is safe. Close one copy. To go on with the saved progress, go to the title and choose Carry on."
+		save_failed.emit(last_error)
+		return false
 	data.version = VERSION
 	data.started = true
 	data.stamp = int(Time.get_unix_time_from_system())
@@ -82,21 +107,38 @@ func save_game() -> bool:
 		last_error = "The game could not be saved. Check that the disk is not full or locked."
 		save_failed.emit(last_error)
 		return false
+	_known[_path()] = text.sha256_text()
 	return true
+
+
+## A good save is there that this process has neither read nor written.
+func _others() -> bool:
+	var p := _path()
+	if not _known.has(p):
+		return false
+	var there := SafeFile.read(p)
+	return there != "" and there.sha256_text() != _known[p] and _parse(there) != null
 
 
 ## Start this slot again. The old file stays on as the backup.
 func wipe() -> void:
 	data = FRESH.duplicate(true)
-	save_game()
+	if save_game(true):
+		_drop("ghost_%d_" % slot)
 
 
 func erase_slot(s: int) -> void:
-	for ext: String in ["", ".bak", ".tmp", ".corrupt", ".newer"]:
-		if FileAccess.file_exists(_path(s) + ext):
-			DirAccess.remove_absolute(_path(s) + ext)
+	_drop(_path(s).get_file())
+	_drop("ghost_%d_" % s)
+	_known.erase(_path(s))
 	if s == slot:
 		data = FRESH.duplicate(true)
+
+
+func _drop(prefix: String) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.begins_with(prefix):
+			DirAccess.remove_absolute(dir.path_join(f))
 
 
 static func count_done(d: Dictionary) -> int:
@@ -159,11 +201,6 @@ static func _parse(text: String) -> Variant:
 	if k.parse(body) != OK or not (k.data is Dictionary):
 		return null
 	return k.data
-
-
-func _keep(to: String) -> void:
-	if not FileAccess.file_exists(to):
-		DirAccess.copy_absolute(_path(), to)
 
 
 ## Bring an older file up to date, one version at a time.

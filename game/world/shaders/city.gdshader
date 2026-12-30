@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 // Walls, roofs, ground: merged per chunk. COLOR.rgb sRGB tint, COLOR.a wear,
 // UV2 = (layer + 32 * pattern, seed).
 #include "city_common.gdshaderinc"
+#include "shore.gdshaderinc"
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -10,6 +11,7 @@ varying flat int layer;
 varying flat int pat;
 varying flat float seed;
 varying flat vec4 tint;
+varying float worn; // turf only: smooth from corner to corner
 
 void vertex() {
 	int code = int(UV2.x + 0.5);
@@ -17,6 +19,7 @@ void vertex() {
 	pat = code / 32;
 	seed = UV2.y;
 	tint = vec4(pow(COLOR.rgb, vec3(2.2)), COLOR.a);
+	worn = COLOR.a;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = MODEL_NORMAL_MATRIX * NORMAL;
 }
@@ -30,10 +33,8 @@ void fragment() {
 		o = layer_surf(layer, UV, tint.rgb);
 		float big = texture(t_noise, wpos.xz / 23.0 + wpos.y * 0.05).r;
 		o.col *= mix(0.78, 1.12, big);
-		if (layer == 12 && pat > 0) { // turf: the soil's relief under a grass colour
-			float bl = texture(t_noise, UV * 1.7).a * 0.5 + texture(t_noise, UV / 1.3).g * 0.5;
-			o.col = mix(tint.rgb * 0.55, vec3(0.30, 0.27, 0.11), smoothstep(0.55, 0.85, big)) * (0.35 + 1.1 * bl);
-			o.rough = 0.95;
+		if (layer == 12 && pat > 0) {
+			o = turf_surf(UV, wpos, tint.rgb, worn);
 		} else if (layer == L_STONE) {
 			float s = texture(t_noise, vec2(UV.x / 2.6 + seed, UV.y / 6.0)).a;
 			o.col *= 1.0 - 0.32 * smoothstep(0.45, 0.85, s);
@@ -47,6 +48,7 @@ void fragment() {
 	} else {
 		o = special_surf(layer, UV, UV, tint.rgb, seed, pat, wpos);
 	}
+	tide(o, wpos);
 	if (wetness > 0.0) {
 		wet_surf(o, wpos, wn.y);
 	}
