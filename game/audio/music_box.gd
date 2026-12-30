@@ -21,6 +21,7 @@ var _still := 0.0
 var _duck := 0.0 ## dB, negative
 var _trim := 0.0
 var _duck_left := 0.0
+var _tripped := 0.0
 
 
 func play(track: String, fade := CROSS) -> void:
@@ -45,8 +46,15 @@ func duck(db: float, seconds: float) -> void:
 	_duck_left = maxf(_duck_left, seconds)
 
 
+## Ilo has stumbled: the running layer goes at once and has to be earned again.
+func trip() -> void:
+	_tripped = 1.6
+	speed = 0.0
+	duck(-4.0, 0.35)
+
+
 func layers() -> Dictionary:
-	var run := smoothstep(3.0, 6.6, speed)
+	var run := smoothstep(3.0, 6.6, speed) if _tripped <= 0.0 else 0.0
 	var hunted := alarm >= 2
 	var out := {
 		"bed": 0.8 if hunted else 1.0,
@@ -65,6 +73,7 @@ func layers() -> Dictionary:
 func advance(dt: float) -> void:
 	_still = _still + dt if speed < 0.4 else 0.0
 	_duck_left -= dt
+	_tripped -= dt
 	_trim = move_toward(_trim, _duck if _duck_left > 0.0 else 0.0, dt * (60.0 if _duck_left > 0.0 else 9.0))
 	for d: MusicDeck in old + ([deck] if deck else []):
 		d.trim_db = _trim
@@ -74,6 +83,8 @@ func advance(dt: float) -> void:
 			var up: bool = float(l.get(s, 1.0)) > deck.level(s)
 			var t := {"chase": 0.5, "suspicion": 1.2, "speed": 1.0}.get(s, 2.0) as float
 			deck.want(s, l.get(s, 1.0), t if up else t * 2.5)
+		if _tripped > 0.0:
+			deck.drop("speed", 0.3)
 		deck.advance(dt)
 	if _loading != "" and _ready_to_open(_loading):
 		_open(_loading)

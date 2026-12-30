@@ -3,6 +3,11 @@ on:
   push:
     branches: [main]
   pull_request:
+# A newer push to a pull request stops its older run. On main the run at work ends,
+# and only the newest commit waits behind it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   test:
     strategy:
