@@ -146,7 +146,7 @@ static func tick(r: MissionRunner, dt: float) -> void:
 	if r.flags.honk > 0.0 or r.talking() or g.global_position.distance_to(r.player.global_position) > 45.0 and not held:
 		return
 	r.flags.honk = HONK * (2.0 if held else 1.0)
-	Events.mission_event.emit(&"sound", {"name": "wings", "pos": r.player.global_position if held else g.global_position})
+	Events.mission_event.emit(&"sound", {"name": "goose_honk", "pos": r.player.global_position if held else g.global_position})
 	if held:
 		r.signs.say("Honk", "info", 1.2)
 		Game.suspicion.notice = minf(0.6, Game.suspicion.notice + 0.12)

@@ -102,6 +102,7 @@ var _leap := {}
 var _flown := false
 var _ground := Vector3.ZERO
 var _held := 0.0
+var _short_t := 0.0
 
 
 static func make(p_play: Play, route_id: String, level: StringName, seed_: int) -> ClumsyPlayer:
@@ -196,6 +197,7 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 	_turn_view(want, dt)
 	i.look = rig.forward()
 	_watch_stuck(p, want, dt)
+	_see_it_missed(p, dt)
 	if p.speed() > 0.5 or not _on_feet(p):
 		moving += dt
 
@@ -305,6 +307,16 @@ func _turn_view(want: Vector3, dt: float) -> void:
 	var off := angle_difference(rig.yaw, atan2(-want.x, -want.z))
 	if absf(off) > 0.8:
 		rig._look(Vector2(-signf(off) * minf(2.4, absf(off) * 2.0) * dt, 0.0) / float(Settings.get_v("look_sens")))
+
+
+## Down in the street with the roof far overhead: nobody keeps on at that jump.
+func _see_it_missed(p: Player, dt: float) -> void:
+	var s: Dictionary = _bot._step() if _bot != null and not _bot.done else {}
+	var short: bool = p.is_on_floor() and s.get("via", "") == "jump" and (s.to as Vector3).y - p.global_position.y > 3.0
+	_short_t = _short_t + dt if short else 0.0
+	if _short_t > 2.0:
+		_short_t = 0.0
+		_failed(p)
 
 
 func _watch_stuck(p: Player, want: Vector3, dt: float) -> void:

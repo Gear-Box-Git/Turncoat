@@ -140,7 +140,6 @@ static func _vane(day: int, where: String) -> Dictionary:
 static func used(r: MissionRunner, id: String) -> void:
 	if id == "flag":
 		_fly_flag(r)
-		Events.mission_event.emit(&"sound", {"name": "sheet_wind", "pos": FLAG})
 	elif id == "mail":
 		_blow(r)
 

@@ -29,6 +29,7 @@ var r: MissionRunner
 var planner: RoutePlanner
 var route := {}
 var plans := 0
+var _refetched := 0 ## times it went back for that, this stage
 var _held_i := -1 ## the goal that put something in its hands
 var _step_off := 0.0 ## seconds left of walking off something with no way down
 var _nowhere := 0 ## plans in a row without a way
@@ -103,6 +104,7 @@ func _restart(_pos := Vector3.ZERO) -> void:
 
 func _load_stage() -> void:
 	_restart()
+	_refetched = 0
 	_stage = r.index
 	var s := r.stage()
 	_note("stage %s" % s.get("id", "end"))
@@ -176,8 +178,9 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 		_gi = _need_i
 		_bot = null
 		_going = false
-	if p.carrying == &"" and _held_i >= 0 and _gi > _held_i and not _in_the_air(p): # left it behind on the way
+	if p.carrying == &"" and _held_i >= 0 and _gi > _held_i and _refetched < 2 and not _in_the_air(p): # left it behind on the way
 		_note("dropped it")
+		_refetched += 1
 		_gi = _held_i
 		_held_i = -1
 		_bot = null
