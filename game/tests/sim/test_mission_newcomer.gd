@@ -13,3 +13,15 @@ func _first(job: String, day: int, route: String) -> void:
 
 func test_first_wash_first() -> void:
 	await _first("first_wash", 0, "front")
+
+
+func test_before_noon_first() -> void:
+	await _first("before_noon", 0, "crowd")
+
+
+func test_swinging_crane_first() -> void:
+	await _first("swinging_crane", 0, "dockhand")
+
+
+func test_high_wind_first() -> void:
+	await _first("high_wind", 0, "gangplank")
