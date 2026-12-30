@@ -37,6 +37,9 @@ static func resume(r: MissionRunner, c: Dictionary) -> void:
 		if r.moments.has(id) or r.got.has(id) or was_goal:
 			t.finish(not t.data.get("stays", false))
 			t.done = true
+	for s: Dictionary in r.def.stages.slice(0, r.index):
+		if s.type == "tail":
+			r.cast.arrive(s.party)
 	r.player.warp(c.at)
 	r.player.coat.from_dict(c.get("coat", {}))
 	r.player.carrying = StringName(str(c.get("carrying", "")))
