@@ -81,24 +81,64 @@ static func _portal(o: Transform3D) -> void:
 
 ## Paving inlaid round the dome: each quarter's sign faces that quarter.
 static func _ring(o: Transform3D) -> void:
-	var n := 96
-	for band: Array in [[14.1, 14.3, CityShell.STONE, false], [14.3, 15.1, CityShell.FRIEZE, true], [15.1, 15.3, CityShell.STONE, false]]:
-		for i in n:
-			var a := TAU * i / n
-			var b := TAU * (i + 1) / n
-			var at := o * Vector3(sin(a) * 14.7, 0, cos(a) * 14.7)
-			# yellow lies south-east, green north-east, blue north-west, red south-west
-			var dye: int = SIGNS[i * 4 / n]
-			if band[3]:
-				m.shell.aim(at, false)
-				m.shell.ink(band[2], Dye.color(dye), 0.0, dye)
-			else:
-				m.shell.aim(at, false)
-				m.shell.ink(band[2], Color(0.84, 0.8, 0.72))
-			var y := 0.014
-			var p := func(t: float, r: float) -> Vector3: return o * Vector3(sin(t) * r, y, cos(t) * r)
-			m.shell.quad(p.call(a, band[1]), p.call(b, band[1]), p.call(b, band[0]), p.call(a, band[0]),
-				Vector2(a * 14.7, 0), Vector2(b * 14.7, 0), Vector2(b * 14.7, band[1] - band[0]), Vector2(a * 14.7, band[1] - band[0]))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 0.28
+	# kerb stones, each cut and worn by itself; a few are lost
+	for edge: float in [14.2, 15.2]:
+		for i in 110:
+			if rng.randf() < 0.13:
+				continue
+			var a := TAU * (i + 0.04) / 110
+			var b := TAU * (i + 0.96) / 110
+			var h := rng.randf_range(0.07, 0.11)
+			m.shell.aim(o * Vector3(sin(a) * 14.7, 0, cos(a) * 14.7), false)
+			m.shell.ink(CityShell.STONE, Color(0.72, 0.68, 0.6) * rng.randf_range(0.82, 1.08))
+			_flat(o, a, b, edge - h, edge + h, 0.012)
+	# paint, thin where the avenues cross it and gone in patches
+	for i in 4:
+		# yellow lies south-east, green north-east, blue north-west, red south-west
+		var dye: int = SIGNS[i]
+		var a0 := TAU * i / 4
+		_worn(60, 4, rng, func(u: float, v: float) -> Vector3:
+			var t := a0 + u * TAU / 4
+			var r := lerpf(14.31, 15.09, v)
+			return o * Vector3(sin(t) * r, 0.015, cos(t) * r),
+			Vector2(TAU / 4 * 14.7, 0.78), func(u: float, _v: float, at: Vector3) -> float:
+				return 0.62 - 0.4 * absf(u - 0.5) * 2.0 + 0.9 * noise.get_noise_2d(at.x, at.z), dye, false)
+
+
+static func _flat(o: Transform3D, a: float, b: float, r0: float, r1: float, y: float) -> void:
+	var p := func(t: float, r: float) -> Vector3: return o * Vector3(sin(t) * r, y, cos(t) * r)
+	m.shell.quad(p.call(a, r1), p.call(b, r1), p.call(b, r0), p.call(a, r0),
+		Vector2(a * 14.7, 0), Vector2(b * 14.7, 0), Vector2(b * 14.7, r1 - r0), Vector2(a * 14.7, r1 - r0))
+
+
+## Old paint: a sheet of small uneven pieces over the stone. `place` maps u, v (0 to 1) to a
+## point and `left` says how much paint is left there: below 0.25 it is bare, above 1 fresh.
+static func _worn(nu: int, nv: int, rng: RandomNumberGenerator, place: Callable, size: Vector2, left: Callable, dye: int, shadow := true) -> void:
+	var at: Array[Vector2] = []
+	for y in nv + 1:
+		for x in nu + 1:
+			var inner := Vector2(float(x > 0 and x < nu), float(y > 0 and y < nv))
+			at.append((Vector2(x, y) + inner * Vector2(rng.randf_range(-0.36, 0.36), rng.randf_range(-0.36, 0.36))) / Vector2(nu, nv))
+	var fresh := Dye.color(dye)
+	var dust := Color(0.74, 0.68, 0.58)
+	for y in nv:
+		for x in nu:
+			var k := y * (nu + 1) + x
+			for t: Array in [[k, k + nu + 2, k + 1], [k, k + nu + 1, k + nu + 2]]:
+				var c: Vector2 = (at[t[0]] + at[t[1]] + at[t[2]]) / 3.0
+				var mid: Vector3 = place.call(c.x, c.y)
+				var paint: float = left.call(c.x, c.y, mid) + rng.randf_range(-0.1, 0.1)
+				if paint < 0.25:
+					continue
+				m.shell.aim(mid, shadow)
+				m.shell.ink(CityShell.FRIEZE, fresh.lerp(dust, clampf(0.72 - paint * 0.6, 0.12, 0.62)), 0.0, dye)
+				var q: Array = [t[0], t[1], t[2]].map(func(n: int) -> Vector3: return place.call(at[n].x, at[n].y))
+				m.shell.tri(q[0], q[1], q[2], at[t[0]] * size, at[t[1]] * size, at[t[2]] * size)
 
 
 static func _hall(o: Transform3D) -> void:
@@ -178,36 +218,24 @@ static func _room(up: Transform3D) -> void:
 	m.ink(up.origin, CityShell.BRASS, GILT)
 	for e: Array in [[-0.82, -0.68, 0.0, 2.5], [0.68, 0.82, 0.0, 2.5], [-0.82, 0.82, 0.0, 0.14], [-0.82, 0.82, 2.36, 2.5]]:
 		m.shell.box(f, Vector3(e[0], e[2], -0.05), Vector3(e[1], e[3], 0.09), true)
-	_paint(f, Color("3b3327"), [Vector2(-0.7, 0.1), Vector2(0.7, 0.1), Vector2(0.7, 2.4), Vector2(-0.7, 2.4)], 0.0)
-	_paint(f, Color("6e5a3c"), [Vector2(-0.7, 0.1), Vector2(0.7, 0.1), Vector2(0.7, 0.62), Vector2(-0.7, 0.5)], 0.004)
-	_paint(f, Color("4a2378"), [Vector2(-0.56, 0.1), Vector2(0.56, 0.1), Vector2(0.44, 1.2), Vector2(0.2, 1.56), Vector2(-0.2, 1.56), Vector2(-0.44, 1.2)], 0.008)
-	_paint(f, Color("6d3aa6"), [Vector2(-0.12, 0.1), Vector2(0.34, 0.1), Vector2(0.12, 1.5), Vector2(-0.08, 1.5)], 0.012)
-	_paint(f, Color("ece2cc"), [Vector2(-0.2, 1.46), Vector2(0.0, 1.3), Vector2(0.2, 1.46), Vector2(0.14, 1.62), Vector2(-0.14, 1.62)], 0.016)
-	_paint(f, Color("b98a6c"), _oval(Vector2(0, 1.84), 0.17, 0.24), 0.02)
-	_paint(f, Color("8f6650"), [Vector2(0.0, 1.76), Vector2(0.07, 1.77), Vector2(0.02, 1.9)], 0.024)
-	_paint(f, Color("d9d4c8"), _oval(Vector2(0, 1.62), 0.1, 0.1), 0.024)
-	_paint(f, Color("2a1640"), [Vector2(-0.2, 1.95), Vector2(0.2, 1.95), Vector2(0.25, 2.16), Vector2(-0.25, 2.16)], 0.026)
-	for x: float in [-0.07, 0.07]:
-		_paint(f, Color("20160f"), _oval(Vector2(x, 1.87), 0.022, 0.014), 0.028)
-	_paint(f, Color("d8ac52"), _oval(Vector2(0, 1.2), 0.07, 0.07), 0.024)
-	_paint(f, Color("f0e8d6"), [Vector2(0.3, 0.72), Vector2(0.56, 0.78), Vector2(0.52, 0.96), Vector2(0.26, 0.9)], 0.024)
-
-
-static func _paint(f: Transform3D, c: Color, pts: Array, z: float) -> void:
-	m.ink(f.origin, CityShell.PLAIN, c)
-	for i in range(1, pts.size() - 1):
-		m.shell.tri(f * _at(pts[0], z), f * _at(pts[i], z), f * _at(pts[i + 1], z), pts[0], pts[i], pts[i + 1])
+	var q := QuadMesh.new()
+	q.size = Vector2(1.4, 2.3)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_texture = load("res://assets/city/tex/portrait.png")
+	paint.roughness = 0.5
+	paint.metallic_specular = 0.35
+	q.material = paint
+	var canvas := MeshInstance3D.new()
+	canvas.name = "Portrait"
+	canvas.mesh = q
+	canvas.transform = f * Transform3D(Basis(), Vector3(0, 1.25, 0.012))
+	canvas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	canvas.visibility_range_end = 40.0
+	m.city.add_child(canvas)
 
 
 static func _at(p: Vector2, z: float) -> Vector3:
 	return Vector3(p.x, p.y, z + 0.01)
-
-
-static func _oval(c: Vector2, rx: float, ry: float) -> Array:
-	var out := []
-	for i in 14:
-		out.append(c + Vector2(cos(TAU * i / 14) * rx, sin(TAU * i / 14) * ry))
-	return out
 
 
 # --- the square ---------------------------------------------------------------
@@ -226,16 +254,31 @@ static func square(city: City, props: CityProps) -> void:
 
 
 static func _pillar(f: Transform3D, dye: int) -> void:
-	m.ink(f.origin, CityShell.STONE, STONE)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(f.origin)
+	var old := STONE * rng.randf_range(0.8, 0.9)
+	m.ink(f.origin, CityShell.STONE, old.darkened(0.16))
 	m.block(f, Vector3(1.3, 0.4, 1.3))
-	m.block(f * Transform3D(Basis(), Vector3(0, 0.4, 0)), Vector3(0.9, 3.3, 0.9))
+	# four drums, never quite in line
+	for i in 4:
+		var turn := Basis(Vector3.UP, rng.randf_range(-0.03, 0.03))
+		m.ink(f.origin, CityShell.STONE, old * rng.randf_range(0.9, 1.06))
+		m.block(f * Transform3D(turn, Vector3(rng.randf_range(-0.012, 0.012), 0.4 + i * 0.825, rng.randf_range(-0.012, 0.012))), Vector3(0.9, 0.825, 0.9))
+	m.ink(f.origin, CityShell.STONE, old)
 	m.block(f * Transform3D(Basis(), Vector3(0, 3.7, 0)), Vector3(1.2, 0.22, 1.2))
-	m.ink(f.origin, CityShell.FRIEZE, Dye.color(dye), 0.0, dye)
+	# the sign, painted long ago: rain takes it from the top, hands and coats from below
 	for i in 4:
 		var g := f * Transform3D(Basis(Vector3.UP, i * PI * 0.5), Vector3.ZERO)
-		m._face(g, -0.33, 0.33, 1.0, 3.3, 0.465)
+		var off := rng.randf() * 40.0
+		var noise := FastNoiseLite.new()
+		noise.seed = rng.randi() % 999
+		noise.frequency = 0.9
+		_worn(8, 22, rng, func(u: float, v: float) -> Vector3: return g * Vector3(lerpf(-0.36, 0.36, u), lerpf(3.42, 0.95, v), 0.481),
+			Vector2(0.72, 2.47), func(u: float, v: float, _at: Vector3) -> float:
+				var rim := minf(minf(u, 1.0 - u) * 4.0, minf(v * 6.0, (1.0 - v) * 2.6))
+				return minf(1.0, 0.28 + rim) * 0.95 + 1.0 * noise.get_noise_2d(u * 0.72 + off, v * 2.47), dye)
 	m.cap(f * Transform3D(Basis(), Vector3(0, 3.92, 0)), 0.68, 0.68, 0.7, dye)
-	m.ink(f.origin, CityShell.BRASS, GILT)
+	m.ink(f.origin, CityShell.BRASS, GILT.darkened(0.38).lerp(Color("5f7a68"), 0.3), 0.6)
 	m.lathe(f * Transform3D(Basis(), Vector3(0, 4.5, 0)), PackedVector2Array([Vector2(0.05, 0), Vector2(0.06, 0.15), Vector2(0.2, 0.3), Vector2(0.24, 0.45), Vector2(0.17, 0.62), Vector2(0, 0.7)]), 12)
 
 
