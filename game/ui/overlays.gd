@@ -102,6 +102,7 @@ func controller_lost() -> void:
 	_lost = preload("res://ui/controller_lost.tscn").instantiate()
 	_lost.closed.connect(_resume)
 	_top.add_child(_lost)
+	_lost.set_modal(_lost)
 
 
 ## The game stays paused behind the pause menu if one is wanted; here it only
@@ -109,6 +110,8 @@ func controller_lost() -> void:
 func _resume() -> void:
 	if _lost == null:
 		return
+	_lost.set_modal(null)
+	_top.remove_child(_lost)
 	_lost.queue_free()
 	_lost = null
 	get_tree().paused = _was_paused

@@ -63,8 +63,8 @@ Surf wall_surf(vec2 uv, vec3 tint, float wear, float seed) {
 	p.col = mix(p.col, p.col * vec3(1.05, 0.98, 0.88), n.g);
 	// hairline cracks run out from every bare patch
 	float near = smoothstep(t - 0.16, t - 0.02, m);
-	float crack = smoothstep(0.35, 0.9, texture(t_noise, uv / 2.3 + seed).b) * near;
-	p.col *= 1.0 - 0.55 * crack;
+	float crack = smoothstep(0.75, 1.0, texture(t_noise, uv / 2.3 + seed).b) * near;
+	p.col *= 1.0 - 0.35 * crack;
 	float lip = smoothstep(t - 0.03, t - 0.004, m) * (1.0 - bare);
 	p.col = mix(p.col, vec3(0.62, 0.55, 0.45) * mix(vec3(1.0), tint, 0.3), lip * 0.6);
 	if (bare < 0.001) {
@@ -133,7 +133,7 @@ void wet_surf(inout Surf o, vec3 wpos, float up) {
 	o.col *= mix(1.0, 0.58, w * o.porous);
 	o.rough = mix(o.rough, min(o.rough, mix(0.42, 0.16, clamp(up, 0.0, 1.0))), w);
 	vec2 r = vec2(0.0);
-	float flat_up = smoothstep(0.8, 0.97, up) * rain;
+	float flat_up = smoothstep(0.6, 0.85, up) * rain;
 	if (flat_up > 0.01) {
 		// every drop lands: a ring in the puddles, a bright crown for an instant on stone
 		vec2 fw = fwidth(wpos.xz);
@@ -147,6 +147,12 @@ void wet_surf(inout Surf o, vec3 wpos, float up) {
 			o.col += vec3(0.30, 0.34, 0.38) * smoothstep(0.035, 0.0, abs(d - t * 0.5)) * smoothstep(0.35, 0.0, t) * near * flat_up;
 			o.n = normalize(o.n + vec3(r.x, -r.y, 0.0) * 0.14 * flat_up);
 		}
+	}
+	if (flat_up > 0.01) {
+		// from further off the splashes run together into a pale mist that drifts over roofs and stone
+		vec2 m = wpos.xz * 0.45 + vec2(TIME * 0.35, TIME * 0.11);
+		float mist = texture(t_noise, m).g * texture(t_noise, m * 2.3 - TIME * 0.4).g;
+		o.col += vec3(0.22, 0.25, 0.28) * smoothstep(0.2, 0.55, mist) * flat_up * 0.7;
 	}
 	if (pool > 0.01) {
 		r *= rain * 0.35;

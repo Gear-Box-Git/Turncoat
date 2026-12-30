@@ -23,6 +23,7 @@ class Brace extends SkeletonModifier3D:
 class GripPose extends SkeletonModifier3D:
 	const FINGERS: Array[String] = ["Index", "Middle", "Ring", "Pinky"]
 	var bend := Vector3.ZERO
+	var above := Vector3.ZERO ## world: hands come down on their holds from this side, never up through them
 	var turned: Array[bool] = [false, false]
 	var reach: Array[Vector3] = [] ## rest direction wrist to knuckles
 	var palm: Array[Vector3] = [] ## rest direction out of the palm
@@ -68,6 +69,13 @@ class GripPose extends SkeletonModifier3D:
 			c = sk.get_bone_global_pose(end).origin
 		_swing(sk, root, Quaternion((c - a).normalized(), (to - a).normalized()))
 
+	## Where the wrist goes at weight w: on the way to `to`, but over `up`'s side of it.
+	func _reach(sk: Skeleton3D, wrist: int, to: Vector3, w: float, up: Vector3) -> Vector3:
+		var at := sk.get_bone_global_pose(wrist).origin.lerp(to, w)
+		if up == Vector3.ZERO:
+			return at
+		return at + up * maxf(0.0, 0.05 * (1.0 - w) - (at - to).dot(up))
+
 	func _swing(sk: Skeleton3D, bone: int, by: Quaternion) -> void:
 		var up := sk.get_bone_global_pose(sk.get_bone_parent(bone)).basis.get_rotation_quaternion()
 		sk.set_bone_pose_rotation(bone, (up.inverse() * by * up * sk.get_bone_pose_rotation(bone)).normalized())
@@ -80,7 +88,9 @@ class GripPose extends SkeletonModifier3D:
 			if w > 0.001 and turned[i]:
 				var want := (home * _v._hand_target[i].global_basis.orthonormalized()).get_rotation_quaternion()
 				var a := _arm[i]
-				_settle(sk, sk.get_bone_parent(a[0]), a[0], a[2], sk.to_local(_v._hand_target[i].global_position), w)
+				_settle(sk, sk.get_bone_parent(a[0]), a[0], a[2], _reach(sk, a[2], sk.to_local(_v._hand_target[i].global_position), w, home * above), 1.0)
+				if above != Vector3.ZERO:
+					w = minf(1.0, w * 3.0) # flat before it lands
 				var rel := sk.get_bone_global_pose(a[0]).basis.get_rotation_quaternion().inverse() * want
 				# The forearm takes half of the turn, or the wrist would wring.
 				var turn := Quaternion(_axis[i], 0.55 * wrapf(2.0 * atan2(Vector3(rel.x, rel.y, rel.z).dot(_axis[i]), rel.w), -PI, PI))
@@ -102,6 +112,7 @@ class GripPose extends SkeletonModifier3D:
 
 ## Blinks and small eye movements, which is most of what makes a face look awake.
 class FaceLife extends SkeletonModifier3D:
+	const TOE_IN := 1.2 ## degrees; eyes that run parallel look through you
 	var _t := randf() * 3.0
 	var _next := 2.0
 	var _gaze := Vector2.ZERO
@@ -121,7 +132,7 @@ class FaceLife extends SkeletonModifier3D:
 		_shift -= delta
 		if _shift < 0.0:
 			_shift = randf_range(0.4, 2.2)
-			_gaze_to = Vector2(randf_range(-7.0, 7.0), randf_range(-3.0, 2.0))
+			_gaze_to = Vector2(randf_range(-4.0, 4.0), randf_range(-2.0, 1.5))
 		_gaze = _gaze.move_toward(_gaze_to, delta * 160.0)
 		if _t > _next + 0.17:
 			_t = 0.0
@@ -130,7 +141,7 @@ class FaceLife extends SkeletonModifier3D:
 		var shut := sin(PI * sqrt(x)) * 30.0 + maxf(-_gaze.y, 0.0) * 0.6
 		for i in 2:
 			sk.set_bone_pose_rotation(_ids[i], sk.get_bone_pose_rotation(_ids[i]) * Quaternion(Vector3.RIGHT, deg_to_rad(-shut)))
-			sk.set_bone_pose_rotation(_ids[i + 2], Quaternion.from_euler(Vector3(deg_to_rad(_gaze.y), deg_to_rad(_gaze.x), 0.0)))
+			sk.set_bone_pose_rotation(_ids[i + 2], Quaternion.from_euler(Vector3(deg_to_rad(_gaze.y), deg_to_rad(_gaze.x + (TOE_IN if i == 1 else -TOE_IN)), 0.0)))
 
 
 ## Takes the coat along when foot IK lifts a thigh; the clips cannot know of it.

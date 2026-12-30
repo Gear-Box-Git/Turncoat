@@ -20,3 +20,12 @@ func build() -> void:
 	v.add_child(UiKit.label("Controller lost", "Title"))
 	v.add_child(UiKit.label("The game is waiting. Plug the controller back in or wake it up, and you carry on where you were."))
 	v.add_child(UiKit.button("Carry on with keyboard and mouse", func() -> void: closed.emit()))
+
+
+## The pause button counts as an answer too; it is what a player reaches for.
+func _unhandled_input(e: InputEvent) -> void:
+	if awake() and e.is_action_pressed("pause") and not e.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		back()
+		return
+	super._unhandled_input(e)

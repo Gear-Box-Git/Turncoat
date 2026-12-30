@@ -44,6 +44,7 @@ def ilo():
         q.uv2 = q.uv * [0.08, 1]
         o.add(q, "leather", (0.12, 0.07, 0.04))
     o.scarf(CREAM)
+    o.fold(2.0)
     line = H.hairline(0.62, 0.56, 0.08, -0.08, -0.72)
     thick = lambda a, e: 0.014 + 0.018 * smoothstep(-0.5, 0.8, e)
     look = dict(
@@ -51,7 +52,7 @@ def ilo():
         skin=dict(tone=(0.170, 0.078, 0.043), lips=(0.185, 0.078, 0.062), brow=(0.010, 0.006, 0.004), blush=0.7, brow_full=1.5, beard=0.05),
         hair_mesh=H.afro(f, line, thick),
         curl_mesh=H.curls(f, line, 0.013, 760, 0.030, spread=0.7, start=thick, wobble=0.05, ear=(-0.002, 0.024)),
-        budget=[dict(head=6400, hands=3000, cloth=10500, hair=1500, curls=3040, eyes=504),
+        budget=[dict(head=6400, hands=3000, cloth=21000, hair=1500, curls=3040, eyes=504),
                 dict(head=1600, hands=700, cloth=3600, hair=500, curls=800, eyes=120),
                 dict(head=260, hands=100, cloth=900, hair=120)])
     return f, o, look

@@ -87,7 +87,7 @@ Metres, X east, Z south, ground at y 0. A floor is 3.2 m. Sides: `0` south (+z),
 
 | Quality | Shadows | Adds |
 | --- | --- | --- |
-| 0 low | 45 m, hard | 900 rain streaks |
+| 0 low | 45 m, hard | 1,600 rain streaks |
 | 1 medium | 75 m | contact shadows (SSAO) |
 | 2 high | 110 m, room lamps cast | glow; screen reflections, only while it is wet |
 | 3 ultra | 160 m | reflections always, bounced light, volumetric haze |

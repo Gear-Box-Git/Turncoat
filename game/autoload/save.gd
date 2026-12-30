@@ -4,13 +4,14 @@ extends Node
 
 signal save_failed(reason: String)
 
-const VERSION := 2
+const VERSION := 3
 const SLOTS := 3
 const JOBS := 10
 const FRESH := {
 	"version": VERSION, "unlocked": 1, "seen_intro": false, "delivered": [],
 	"tools": [], "mixes": [], "jobs": {}, "checkpoint": {}, "coat_lesson": false,
 	"played": 0.0, "stamp": 0, "started": false, "heard": [],
+	"coat": Dye.YELLOW, "flask": Dye.YELLOW, ## what was last chosen at the vats
 }
 const TOOLS := ["flask", "hook", "wax"]
 
@@ -174,6 +175,7 @@ static func migrate(d: Dictionary, from: int) -> Dictionary:
 		var jobs: Variant = d.get("jobs")
 		d.started = (jobs is Dictionary and not jobs.is_empty()) or _yes(d.get("seen_intro")) \
 				or _int(d.get("unlocked"), 1) > 1
+	## v2 had no `coat` or `flask`; sanitise() gives both their first value.
 	d.version = VERSION
 	return d
 
@@ -186,6 +188,10 @@ static func sanitise(d: Dictionary) -> Dictionary:
 		out[k] = _yes(d.get(k))
 	out.played = maxf(0.0, _num(d.get("played"), 0.0))
 	out.stamp = maxi(0, _int(d.get("stamp"), 0))
+	var coat := _int(d.get("coat"), Dye.YELLOW)
+	out.coat = coat if coat == Dye.NONE or Dye.is_primary(coat) else Dye.YELLOW
+	var flask := _int(d.get("flask"), Dye.YELLOW)
+	out.flask = flask if Dye.is_primary(flask) else Dye.YELLOW
 	out.delivered = _strings(d.get("delivered"))
 	out.heard = _strings(d.get("heard"))
 	for t in _strings(d.get("tools")):

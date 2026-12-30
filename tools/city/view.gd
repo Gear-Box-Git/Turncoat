@@ -7,6 +7,7 @@ extends SceneTree
 ## `sheets`: "wet" or "dry" hangs all six dyes in a row at `to`.
 ## `people`: [[x, z], ...] stands dummies there for a sheet to fall on.
 ## `cut` cuts every line within that many metres of `to`, then waits `after` frames.
+## `awning`: "runner" drops somebody three metres on to the awning nearest `to`, "cut" cuts it; then waits `after` frames.
 ## Prints draw calls (seen + shadow) and triangles for each.
 ## With "perches": quality instead of "shots", only counts, four ways from every perch, worst first.
 
@@ -76,6 +77,23 @@ func _run() -> void:
 					l.cut()
 			for i in int(s.get("after", 60)):
 				await physics_frame
+		if s.has("awning"):
+			var near: Node3D = null
+			for a: Node3D in get_nodes_in_group(&"awning"):
+				if near == null or a.global_position.distance_to(_v(s.to)) < near.global_position.distance_to(_v(s.to)):
+					near = a
+			if s.awning == "cut":
+				near.call(&"cut")
+			else:
+				var who: Node3D = load("res://player/player.gd").new()
+				who.position = near.call(&"centre") + Vector3.UP * 3.0
+				root.add_child(who)
+				shown.append(who)
+				cam.make_current()
+			for i in int(s.get("after", 60)):
+				await physics_frame
+			for w in shown:
+				print("runner is %.2f m over the canvas" % (w.position.y - near.call(&"centre").y))
 		root.disable_3d = false
 		for i in int(s.get("frames", 3)):
 			await process_frame

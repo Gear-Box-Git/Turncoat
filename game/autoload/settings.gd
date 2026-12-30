@@ -24,8 +24,10 @@ const DEFAULTS := {
 	"invert_y": false, "look_sens": 1.0, "vibration": true, "hud_labels": true, "route_lines": false,
 	"pad_glyphs": 0, # 0 automatic, 1 Xbox, 2 PlayStation
 	"save_slot": 0,
+	"set_up": false, # the first-run page has been seen
 	"bindings": {},
 }
+const KEEP := ["save_slot", "set_up"] ## not choices, so never put back
 const RANGES := {
 	"difficulty": [0, 2], "quality": [0, 3], "render_scale": [0.5, 1.0], "fov": [55.0, 100.0],
 	"brightness": [0.6, 1.5], "vol_master": [0.0, 1.0], "vol_music": [0.0, 1.0],
@@ -113,7 +115,7 @@ func save_file() -> bool:
 
 func reset_all(keys: Array = []) -> void:
 	for k: String in (DEFAULTS.keys() if keys.is_empty() else keys):
-		if k != "save_slot":
+		if not k in KEEP:
 			set_v(k, DEFAULTS[k])
 
 
