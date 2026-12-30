@@ -53,6 +53,7 @@ var _word: StringName = &"" ## what act() was asked for
 var _way := 0
 var _way_left := 0.0
 var _washing: MeshInstance3D
+var _dyed := 0
 var _model: Node3D
 var _meshes: Array[MeshInstance3D] = []
 var _springs: SpringBoneSimulator3D
@@ -415,8 +416,8 @@ func _hold_washing(dist: float) -> void:
 		var sheet := PlaneMesh.new()
 		sheet.orientation = PlaneMesh.FACE_Z
 		sheet.size = Vector2.ONE
-		sheet.subdivide_width = 14
-		sheet.subdivide_depth = 5
+		sheet.subdivide_width = 31
+		sheet.subdivide_depth = 13
 		_washing.mesh = sheet
 		if not _mats.has("washing"):
 			var m := ShaderMaterial.new()
@@ -425,8 +426,8 @@ func _hold_washing(dist: float) -> void:
 		_washing.material_override = _mats["washing"]
 		_washing.custom_aabb = AABB(Vector3(-1, -1.5, -1), Vector3(2, 2, 2))
 		skeleton.add_child(_washing)
-		var c := TINTS[_act.number % TINTS.size()] * 0.55
-		_washing.set_instance_shader_parameter(&"colour", c)
+		_washing.set_instance_shader_parameter(&"linen", float(_act.number % 3 == 0))
+		_dye_washing()
 	_washing.visible = on
 	if not on:
 		return
@@ -438,6 +439,7 @@ func _hold_washing(dist: float) -> void:
 	var z := x.cross(Vector3.UP).normalized()
 	_washing.transform = Transform3D(Basis(x * maxf(wide, 0.14), z.cross(x), z), (l + r) * 0.5)
 	# Folded once when the hands have met, and again on the way down.
+	_washing.set_instance_shader_parameter(&"wide", maxf(wide, 0.14))
 	var t := player.current_animation_position / player.current_animation_length
 	var fresh := smoothstep(0.84, 0.97, t) # takes up the next one
 	var once := smoothstep(0.36, 0.5, t) * (1.0 - fresh)
@@ -446,6 +448,11 @@ func _hold_washing(dist: float) -> void:
 	var cloth := lerpf(0.72, 0.36, once)
 	_washing.set_instance_shader_parameter(&"sag", 0.5 * sqrt(maxf(cloth * cloth - wide * wide, 0.0004)))
 	_washing.set_instance_shader_parameter(&"drop", lerpf(0.62, 0.3, twice) * (1.0 - laid * 0.8))
+
+
+func _dye_washing() -> void:
+	_washing.set_instance_shader_parameter(&"colour", Dye.color(_dyed))
+	_washing.set_instance_shader_parameter(&"pattern", _dyed)
 
 
 func _fingers(side: String) -> Vector3:
@@ -617,6 +624,7 @@ func _material(slot: String, far: bool) -> ShaderMaterial:
 				mat.set_shader_parameter("weave_tex", load(DIR + "weave.webp"))
 				mat.set_shader_parameter("far_model", far)
 				mat.set_shader_parameter("split_front", 1.0 if info.get("split", false) else 0.0)
+				mat.set_shader_parameter("cuts", info.get("cuts", false))
 		"hair":
 			mat.shader = HAIR
 			mat.set_shader_parameter("hair_tex", load(DIR + "hair.webp"))
@@ -686,6 +694,13 @@ func vary(n: int) -> void:
 			bits |= 1 << 7
 	if info.shawl and _spread(n, 0.569840) < 0.4:
 		bits |= 1 << 4
+	if info.get("cuts", false):
+		if _spread(n, 0.445042) < 0.5:
+			bits |= 1 << 8
+		else:
+			bits = bits & ~(1 << 5) | 1 << 9 # the bib goes with the first cut's apron
+		if _spread(n, 0.285714) < 0.34:
+			bits |= 1 << 10 # a waistcoat over shirt sleeves
 	var tint := TINTS[(n * 4 + n / 7) % TINTS.size()]
 	if character == "warden":
 		tint = Vector3.ONE # a uniform
@@ -707,6 +722,9 @@ func set_dye(from: int, to: int, soak := 1.0) -> void:
 	_instance_param(&"pattern_from", from)
 	_instance_param(&"pattern_to", to)
 	_instance_param(&"soak", clampf(soak, 0.0, 1.0))
+	_dyed = to
+	if _washing:
+		_dye_washing()
 
 
 func set_wet(amount: float) -> void:
