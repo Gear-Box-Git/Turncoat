@@ -2,9 +2,10 @@ class_name Benchmark
 extends Node3D
 ## Ninety seconds through the busiest places of the city, always the same way, to
 ## find out how fast this computer draws it. Started from the settings, or with
-##   Turncoat --benchmark          (from source: godot --path game -- --benchmark)
-## `--bench-seconds=20` makes it shorter, `--bench-quit` ends the game afterwards,
-## `--bench-cold` leaves out the warm-up, to see what it saves.
+##   Turncoat --measure          (from source: godot --path game -- --measure)
+## Not `--benchmark`: the engine has an option of that name and keeps it to itself.
+## `--measure-seconds=20` makes it shorter, `--measure-quit` ends the game afterwards,
+## `--measure-cold` leaves out the warm-up, to see what it saves.
 ## Runs at the quality and sharpness that are set, without waiting for the screen.
 ## BenchReport holds the outcome. Escape or B leaves.
 
@@ -50,9 +51,14 @@ var _waited := 0
 var _made := 0
 
 
-## Was the game started with --benchmark?
+## Was the game started with --measure?
 static func asked() -> bool:
-	return "--benchmark" in OS.get_cmdline_args() or "--benchmark" in OS.get_cmdline_user_args()
+	return "--measure" in _words() or "--benchmark" in _words()
+
+
+## What the game was started with, before and after a lone `--`.
+static func _words() -> PackedStringArray:
+	return OS.get_cmdline_args() + OS.get_cmdline_user_args()
 
 
 ## Runs it, then shows the results page, or opens `back_to` if there is none.
@@ -65,11 +71,11 @@ static func start(back_to: String) -> void:
 func _ready() -> void:
 	if _started == 0:
 		_started = Time.get_ticks_msec()
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--bench-seconds="):
+	for a in _words():
+		if a.begins_with("--measure-seconds="):
 			length = clampf(float(a.get_slice("=", 1)) / 90.0, 0.02, 1.0)
-		quit_after = quit_after or a == "--bench-quit"
-		cold = cold or a == "--bench-cold"
+		quit_after = quit_after or a == "--measure-quit"
+		cold = cold or a == "--measure-cold"
 	_build()
 
 

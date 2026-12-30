@@ -4,15 +4,17 @@ The target is 60 frames a second at 1920 x 1080 on a mid-range PC, with room to 
 
 ## Measuring
 
-`Turncoat --benchmark` (from source: `godot --path game -- --benchmark`) runs about ninety seconds along a fixed way through the market, over the roofs, the harbour, rain, the lanterns at night and the Red Dome, with 76 townsfolk and 10 wardens about their day. It uses the quality and sharpness that are set, without waiting for the screen.
+`Turncoat --measure` (from source: `godot --path game -- --measure`) runs about ninety seconds along a fixed way through the market, over the roofs, the harbour, rain, the lanterns at night and the Red Dome, with 76 townsfolk and 10 wardens about their day. It uses the quality and sharpness that are set, without waiting for the screen.
+
+The option is not called `--benchmark` because the engine has one of that name and does not pass it on.
 
 It reports the average, the 1% low (the slowest hundredth of the frames, averaged), the worst frame, the loading time, the graphics card, the driver, the picture size and the quality. The same text goes to `benchmark.txt` in the game's data folder. It names the hardware, never the owner or a path.
 
-| Option after `--` | What it does |
+| Option | What it does |
 | --- | --- |
-| `--bench-seconds=20` | a shorter run |
-| `--bench-quit` | ends the game afterwards |
-| `--bench-cold` | leaves out the warm-up, to see what it saves |
+| `--measure-seconds=20` | a shorter run |
+| `--measure-quit` | ends the game afterwards |
+| `--measure-cold` | leaves out the warm-up, to see what it saves |
 
 The first six frames after each jump of the view are left out, because the game never jumps like that. The suggested quality takes the time that nine heavy frames in ten keep under, and scales it by `Quality.COST`. Those factors are estimates. Replace them once there are runs from real cards at two or more levels.
 
@@ -85,6 +87,22 @@ Only the crowd was changed; the other rows moved by chance. Two things made the 
 ## Keeping it at 60
 
 With `hold_60` on, `FrameKeeper` looks at how long the graphics card took over 24 frames. If it falls behind, the city is drawn at 10 or 20% less sharpness, never below 50% or above the player's own setting. After four calm seconds it goes up a step if there is room. Text and menus stay sharp. It is off by default. When the processor is the slow part it cannot help.
+
+## The freeze on a first run
+
+Godot 4.7.2 can lock up for good when new shaders first arrive on several kinds of mesh in one frame. The main thread holds a shader and waits for the worker threads to compile it, while every worker waits for the same shader. All threads then sleep and the picture never changes. It needs an empty shader cache, so it strikes on a player's first run or after an update, and fewer cores make it likelier.
+
+`FirstShaders`, called by `boot.gd`, shows every 3D shader once on one plain mesh, one a frame, before the city or anybody is made. **Do not remove it, and build nothing in 3D before it.** `test_first_shaders.gd` fails if a shader lies outside its folders.
+
+Seen with a project of 60 lines and none of our code: six new shaders, each on fifteen kinds of mesh, empty caches, software renderer, four cores.
+
+| | Froze | Finished |
+| --- | --- | --- |
+| All in one frame | 5 of 5 | 0 |
+| Materials made two frames earlier, nothing drawn | 2 of 2 | 0 |
+| Each shader alone for a frame first | 0 of 3 | 3, one of them with two worker threads |
+
+It has not been seen on a real graphics card.
 
 ## Stutter
 

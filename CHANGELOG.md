@@ -20,7 +20,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - People with expressions: eyes turn before heads, faces suit the moment, and there are gestures for calling, folding, pointing, gasping and catching.
 - Cut sheets that billow down and drape over whoever is below.
 - The Red Dome from inside: sun through its windows, a dark gallery, a lamp in the crown and an eye of sky over the Purple Room table.
-- A benchmark, `--benchmark`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
+- A benchmark, `Turncoat --measure`: ninety seconds through the busiest places, then frame rates, a saved text file and the quality that suits the computer. "Keep it at 60" lowers the sharpness for a moment when the picture falls behind.
 - Low and Medium quality ask much less of the graphics card and look nearly the same, with patches of shade under people and shadowed streets below the roofs.
 - The bottle with the letter in "High Wind" can be seen.
 - Awnings and stall canopies lie on their frames, dip under a landing and swing down when they give way.
