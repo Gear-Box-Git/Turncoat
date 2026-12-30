@@ -30,7 +30,8 @@ var planner: RoutePlanner
 var route := {}
 var plans := 0
 var _refetched := 0
-var _late := 0 ## times it went back for that, this stage
+var _late := 0
+var _hot := 0 ## times it went back for that, this stage
 var _held_i := -1 ## the goal that put something in its hands
 var _step_off := 0.0 ## seconds left of walking off something with no way down
 var _nowhere := 0 ## plans in a row without a way
@@ -107,6 +108,7 @@ func _load_stage() -> void:
 	_restart()
 	_refetched = 0
 	_late = 0
+	_hot = 0
 	_stage = r.index
 	var s := r.stage()
 	_note("stage %s" % s.get("id", "end"))
@@ -228,9 +230,10 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 	elif g.has("until") and not g.has("steps"):
 		_limit -= dt
 		_in_their_coat = _in_their_coat + dt if Game.suspicion.matches(p.coat.dye) else 0.0
-		if _ask(g.until) and not Game.suspicion.matches(p.coat.dye):
+		if _ask(g.until) and (_hot >= 3 or not Game.suspicion.matches(p.coat.dye)): # hot whatever he wears: off, then
 			_next()
-		elif _in_their_coat > 10.0: # nobody waits with a warden underneath
+		elif _in_their_coat > 10.0 and _hot < 3: # nobody waits with a warden underneath
+			_hot += 1
 			_note("too hot here")
 			_restart()
 			if not _goals[0].has("hot"):

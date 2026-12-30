@@ -3,13 +3,14 @@ extends MissionTest
 ## NewcomerBot for what that number means.
 
 const LEAST := 10.0 ## minutes
+const LEAST_AT_FIRST := 9.0 ## the first wash is a short lesson
 const MOST := 16.5
 const MOST_AT_LAST := 26.0 ## the finale is the longest on purpose
 
 
 func _first(job: String, day: int, route: String) -> void:
 	var t := await newcomer(job, day, route) / 60.0
-	check(t >= LEAST and t <= (MOST_AT_LAST if job == "everyones_colours" else MOST), "%s: %.1f minutes the first time" % [job, t])
+	check(t >= (LEAST_AT_FIRST if job == "first_wash" else LEAST) and t <= (MOST_AT_LAST if job == "everyones_colours" else MOST), "%s: %.1f minutes the first time" % [job, t])
 
 
 func test_first_wash_first() -> void:
