@@ -52,6 +52,7 @@ func _run() -> void:
 	var f := FileAccess.open(opt.out, FileAccess.WRITE)
 	f.store_string(JSON.stringify({"ok": problems.is_empty(), "problems": problems.slice(0, 40), "facts": facts}, "\t"))
 	f.close()
+	print("PROBE LEAVES") # smoke.py reads what the log says after this
 	_leave()
 
 

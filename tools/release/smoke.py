@@ -127,9 +127,12 @@ def main():
                     code = "timed out"
             rep = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {"ok": False, "problems": ["no report"], "facts": {}}
             bad = list(rep["problems"])
-            if phase == "quit":  # what matters comes after the report is written
-                said = (reports / "quit.log").read_text(encoding="utf-8", errors="replace").splitlines()
-                bad += [x.strip() for x in said if "ERROR" in x or "did not finish" in x][:10]
+            text = (reports / f"{phase}.log").read_text(encoding="utf-8", errors="replace")
+            if phase == "quit":
+                # What came before is in the report, but for the engine trying
+                # one graphics driver after another, which is no fault.
+                after = text.partition("PROBE LEAVES")[2].splitlines()
+                bad += [x.strip() for x in after if "ERROR" in x or "did not finish" in x][:10]
             if code != 0:
                 bad.append(f"exit {code}")
             f = rep["facts"]
@@ -140,7 +143,7 @@ def main():
             print(f"{'FAIL' if bad else 'ok  '} {phase} {way}{' ' if way else ''}({time.time() - t0:.0f} s) {json.dumps(f)}", flush=True)
             if bad:
                 failed.append(f"{phase} {way}".strip() + ": " + "\n    ".join(bad))
-                print((reports / f"{phase}.log").read_text(encoding="utf-8", errors="replace")[-3000:])
+                print("\n".join(x for x in text.splitlines() if not x.strip().startswith("VK_"))[-4000:])
         # Again as it ships: past the first-run pages now, so it reaches the title.
         hook.unlink()
         as_shipped("played before")
