@@ -122,7 +122,7 @@ static func looks_away(r: MissionRunner) -> bool:
 
 
 static func _lamp(id: String, on: int, at: Vector3, stand: Variant = null) -> Dictionary:
-	var d := {"id": id, "days": [on], "at": at, "look": "lantern", "hangs": true, "scale": 1.5, "text": "Put out the lamp", "stage": "lamps", "stays": true}
+	var d := {"id": id, "days": [on], "at": at, "look": "lantern", "hangs": true, "reach": 0.75, "scale": 1.5, "text": "Put out the lamp", "stage": "lamps", "stays": true}
 	if stand != null:
 		d.stand = stand
 	return d
