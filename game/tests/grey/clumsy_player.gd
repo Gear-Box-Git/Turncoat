@@ -282,7 +282,7 @@ func _free_hands(i: PlayerIntent, p: Player, dt: float) -> void:
 		_held = 0.0
 	if _held > (0.8 if p.state == &"swing" else (3.0 if via == "climb" else 2.0)) + _react: # pushed up long enough: not here
 		_held = 0.0
-		if via == "climb":
+		if via == "climb" or (via == "jump" and _far_below(p)):
 			_failed(p)
 		i.jump = p.state == &"swing"
 		i.let_go = p.state == &"hang"
@@ -311,14 +311,18 @@ func _turn_view(want: Vector3, dt: float) -> void:
 		rig._look(Vector2(-signf(off) * minf(2.4, absf(off) * 2.0) * dt, 0.0) / float(Settings.get_v("look_sens")))
 
 
-## Down in the street, or on some low ledge, with the roof far overhead: nobody keeps on at that jump.
+## Down in the street with the roof far overhead: nobody keeps on at that jump.
 func _see_it_missed(p: Player, dt: float) -> void:
 	var s: Dictionary = _bot._step() if _bot != null and not _bot.done else {}
-	var short: bool = (p.is_on_floor() or p.state == &"hang") and s.get("via", "") == "jump" and (s.to as Vector3).y - p.global_position.y > 3.0
+	var short: bool = p.is_on_floor() and s.get("via", "") == "jump" and _far_below(p)
 	_short_t = _short_t + dt if short else 0.0
 	if _short_t > 2.0:
 		_short_t = 0.0
 		_failed(p)
+
+
+func _far_below(p: Player) -> bool:
+	return (_bot._step().to as Vector3).y - p.global_position.y > 3.0
 
 
 func _watch_stuck(p: Player, want: Vector3, dt: float) -> void:

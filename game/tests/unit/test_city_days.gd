@@ -72,6 +72,16 @@ func test_streets_and_spots_stay_clear_every_day() -> void:
 				continue
 			q.transform = Transform3D(Basis(), p + Vector3.UP * 0.9)
 			check(space.intersect_shape(q, 1).is_empty(), "day %d: street blocked at %s" % [i, p])
+		var chest := PhysicsPointQueryParameters3D.new()
+		chest.collision_mask = 1
+		for e in c.streets.edge_count(): # people walk along these, and through whatever stands there
+			if c.streets.kind[e] != StreetGraph.Kind.STREET:
+				continue
+			var a := c.streets.pos[c.streets.edge_a[e]]
+			var b := c.streets.pos[c.streets.edge_b[e]]
+			for k in 21:
+				chest.position = a.lerp(b, k / 20.0) + Vector3.UP
+				check(space.intersect_point(chest, 1).is_empty(), "day %d: something stands in the way at %s" % [i, chest.position])
 		for s: Dictionary in c.spots():
 			if s.quarter in [Quarter.YELLOW, Quarter.RED] and s.kind in ["stall", "sweep"]:
 				q.transform = Transform3D(Basis(), s.pos + Vector3.UP * 0.9)

@@ -22,8 +22,8 @@ const SHOTS := {
 		"eye": Vector3(50.0, 2.6, 34.5), "to": Vector3(50.0, 1.0, 42.0), "fov": 60.0},
 	"hunt": {"job": "running_orange", "coat": Dye.BLUE, "from": Vector3(-30.6, 0.1, 50.0), "way": Vector3(-1, 0, 0), "after": [3.0, 3.6, 4.8], "at": 0.9,
 		"eye": Vector3(-40.5, 1.5, 48.3), "to": Vector3(-33.0, 1.1, 49.7), "fov": 44.0},
-	"finale": {"job": "everyones_colours", "stages": ["red", "blue", "green", "end"], "from": Vector3(-2.5, 0.1, 25.0), "look": Vector3(-7, 0, 17), "at": 0.5,
-		"eye": Vector3(-1.2, 2.0, 29.5), "to": Vector3(-6.0, 2.7, 16), "fov": 62.0},
+	"finale": {"job": "everyones_colours", "stages": ["first", "rest", "end"], "from": Vector3(-2.5, 0.1, 25.0), "look": Vector3(-7, 0, 17), "at": 0.5,
+		"eye": Vector3(-1.3, 3.1, 28.7), "to": Vector3(-4.4, 1.5, 17), "fov": 62.0},
 	"play": {"job": "running_orange", "route": "messenger", "at": 20.0},
 }
 
@@ -86,6 +86,11 @@ func _city() -> void:
 	for id: String in spec.get("stages", []): # the town answers each letter in turn
 		play.runner.enter(play.def.stages.find_custom(func(e: Dictionary) -> bool: return e.id == id))
 		await _wait(14.0)
+	if spec.has("stages"): # by now a warden has walked him out of the quarter
+		play.crowd.hunt.give_up()
+		play.crowd.immune_until = INF
+		p.warp(Transform3D(Basis.looking_at(way), spec.from))
+		await _wait(3.0)
 	if spec.has("after"):
 		_chase(p, way)
 		await _wait(0.6)

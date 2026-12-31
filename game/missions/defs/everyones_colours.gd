@@ -211,7 +211,7 @@ static func _gather(r: MissionRunner, centre: Vector3, radius: float, count: int
 		if out.size() >= count or folk.is_empty():
 			break
 		var p := centre + Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * rng.randf_range(4.2 if there else 2.4, radius)
-		if r.city.occupied(p, 0.7) or Array(taken).any(func(q: Vector3) -> bool: return q.distance_to(p) < 0.9) or Vector2(p.x + 8.0, p.z - 8.0).length() < 12.5:
+		if r.city.occupied(p, 0.7) or not r.crowd.refill.is_free(p) or Array(taken).any(func(q: Vector3) -> bool: return q.distance_to(p) < 0.9) or Vector2(p.x + 8.0, p.z - 8.0).length() < 12.5:
 			continue
 		var n: Npc = folk.pop_front()
 		taken.append(p)

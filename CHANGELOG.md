@@ -4,6 +4,18 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-31
+
+The whole game: ten jobs, each on three washing days and with at least three ways in, one of them without any colour. Story, Replay, Time Trial and Practice, three difficulties, and the laundry to come home to.
+
+A save from 0.2.0-alpha.1 still works. The jobs have more parts now, so you may come back a little earlier in a job than where you left it.
+
+An automatic test player finishes every job on every day by every way in, and long runs of many hours have found no crash. What it can't tell is how the game runs and sounds on your machine:
+
+- **Speed.** Start the game with `--measure`, let it run for a minute and a half, and share the `benchmark.txt` it leaves in your save folder. It names your hardware, not you.
+- **Macs, sound and gamepads.** They pass our automatic tests, but nobody has yet told us how they feel from start to end.
+- **Anything odd.** Please [open an issue](https://github.com/Gear-Box-Git/Turncoat/issues).
+
 ### Added
 - More to do in all ten jobs: look the place over from a roof, ask people, run errands in any order, follow somebody unnoticed, shake off a hunt. Places, people and guards move with the washing day.
 - Hints that come only when somebody is stuck, and leave the colours to be worked out.
@@ -25,10 +37,9 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 
 ### Changed
 - In the first two jobs a warden's first grabs slip off the wet coat, and in the first the hunt starts later. On the gentle setting the first two grabs miss in every job.
-- People with a name have the same face, hat and clothes on every day, not only the same build.
 - Nothing in a job hangs in the air or sticks out of a wall, things are carried on open palms, and what is handed over stands at that person's feet.
 - With the view pressed against a wall, Ilo and passers-by turn see-through instead of filling the picture.
-- People with a name look the same in every job, and the way their lines describe them.
+- People with a name have the same face, hat and clothes in every job and on every day, and look the way their lines describe them.
 - In the Purple Room the goal sign leads through the front door and up the stairs.
 - Errands done within a part of a job stay done when you close the game or go back to the last safe point.
 - Whoever is caught twice in the same place is let out on the side of the goal.
@@ -40,6 +51,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Hanging cloth falls in deep, close folds, at rest and when somebody runs through it.
 
 ### Fixed
+- Nobody stands inside a pillar on the square any more, or walks through a pile of crates, a cypress or the corner of a house on the way to a ladder.
 - When you look a place over, the goal sign goes on to the next lookout once this one has nothing left to show. In Running orange the first lookout shows enough on its own.
 - On the second day of The letter-writer the pen case lies on a crate, not inside it.
 - Dark blots on headscarves, and white specks in the hems of deep yellow clothes.
