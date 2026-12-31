@@ -316,11 +316,11 @@ static func _on_day(k: LayoutKit, day: int) -> void:
 			k.stall("cloth", -27.0, 50.6, 180.0)
 			k.prop("cart", -52.8, 76.0, 0.0, 5.0)
 			k.prop("bench", -65.2, 20.4, 0.0, 90.0)
-			_queue(k, Vector2(-69.6, 17.9), Vector2(1.8, 0.2), 3)
+			_queue(k, Vector2(-77.0, 17.9), Vector2(1.8, 0.2), 3)
 			k.spot("sweep", Vector3(-73.0, 0, 70.0))
 			k.patrol([Vector2(-71, 68.4), Vector2(-62, 66), Vector2(-62, 50), Vector2(-80, 50), Vector2(-80, 66)])
 			k.patrol([Vector2(-34, 50), Vector2(-34, 80), Vector2(-20, 80.5), Vector2(-19, 52)])
-			k.patrol([Vector2(-78, 18), Vector2(-64, 18), Vector2(-52, 18)])
+			k.patrol([Vector2(-78, 18), Vector2(-68, 22), Vector2(-68, 34), Vector2(-79, 26)]) # not through the lane where orange is mixed
 		2: # tax money, long queues, washing left out late over the south streets
 			k.swing("r17", "r23", 60.2, 4.0)
 			k.cross("r12", "r4", 22.0, "mid", [[B, [2]], [R]])
