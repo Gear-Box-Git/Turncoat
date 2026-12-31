@@ -36,6 +36,8 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Hanging cloth falls in deep, close folds, at rest and when somebody runs through it.
 
 ### Fixed
+- When you look a place over, the goal sign goes on to the next lookout once this one has nothing left to show. In Running orange the first lookout shows enough on its own.
+- On the second day of The letter-writer the pen case lies on a crate, not inside it.
 - Whatever Ilo hands over leaves his hands: the pears, the goose, the snuffer. He used to walk on with it in his arms.
 - Tamsin no longer walks through crates on her way out of the jail.
 - On the second day of Running orange no warden walks through the lane where orange is mixed.

@@ -84,7 +84,7 @@ static func data() -> Dictionary:
 			{"id": "tower_c", "at": Vector3(-57.6, 16.5, 23.4), "look": "basket_cloth", "text": "Wave a tablecloth", "stage": "eyes", "seconds": 1.4,
 				"lines": [["Ilo", "Lovely view of the courts! Come and see! Take your time!"]]},
 			{"id": "pens", "at": Vector3(-37.4, 10.0, 77.0), "look": "shelf", "scale": 0.4, "text": "Take the pen case", "stage": "pens", "days": [0], "stand": Vector3(-38.4, 9.6, 76.2), "lines": PENS},
-			{"id": "pens", "at": Vector3(-23.4, 16.4, 76.6), "look": "shelf", "scale": 0.4, "text": "Take the pen case", "stage": "pens", "days": [1], "stand": Vector3(-24.4, 16.0, 75.8), "lines": PENS},
+			{"id": "pens", "at": Vector3(-23.4, 16.85, 76.6), "look": "shelf", "scale": 0.4, "text": "Take the pen case", "stage": "pens", "days": [1], "stand": Vector3(-24.4, 16.0, 75.8), "lines": PENS},
 			{"id": "pens", "at": Vector3(-90.6, 10.0, 30.8), "look": "shelf", "scale": 0.4, "text": "Take the pen case", "stage": "pens", "days": [2], "stand": Vector3(-89.6, 9.6, 30.0), "lines": PENS},
 			{"id": "pip", "on": "pip", "text": "Look where Pip is looking", "stage": "eyes", "again": true,
 				"lines": [["Pip", "My kite's on top of there. And my shoe. The shoe was to get the kite."], ["Ilo", "By this ladder?"], ["Pip", "Well, not by the stairs. Mum's on the stairs."]]},
