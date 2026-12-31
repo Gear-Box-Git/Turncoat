@@ -106,6 +106,7 @@ func _build() -> void:
 	for q: int in 4:
 		crowd.exits[q] = city.marker(["yellow", "red", "blue", "green"][q] + "_edge").origin
 	crowd.add_sealed_room(&"purple", Transform3D(Basis(), Vector3(-8, 12.4, 8)), Vector3(16.6, 5.6, 16.6))
+	crowd.hunt.slips = int(Game.tune("slips"))
 	var wardens: int = cfg.get("wardens", 0 if practice else int(day.get("wardens", 10)))
 	crowd.spawner.populate(int(cfg.get("crowd", 30 if practice else int(def.get("crowd", PEOPLE)))), wardens)
 	await _step(0.85)

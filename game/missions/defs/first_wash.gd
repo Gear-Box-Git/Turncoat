@@ -11,7 +11,7 @@ static func data() -> Dictionary:
 	return {
 		"id": "first_wash", "title": "First wash", "quarter": Quarter.YELLOW,
 		"blurb": "Merchant Pell keeps a ledger upstairs in the market house. Somebody is paying for forged letters, and Pell writes everything down.",
-		"start": "home_yellow", "start_at": [Vector3(28.0, 6.45, 9.4), Vector3(31.0, 6.45, 11.1)], # the wet sheet hangs on the way to the first goal
+		"slips": 3, "start": "home_yellow", "start_at": [Vector3(28.0, 6.45, 9.4), Vector3(31.0, 6.45, 11.1)], # the wet sheet hangs on the way to the first goal
 		"brief": [["Oda", "Pell's ledger. Upstairs desk, market house."], ["Ilo", "And if they ask what I'm doing there?"],
 			["Oda", "Look first. From high up, people are mostly hats and habits."]],
 		"closing": [["Oda", "Forty letters. Ink, paper, wax. Paid by the Chancellor."], ["Ilo", "Mordant bought forty letters from himself?"],
@@ -26,7 +26,7 @@ static func data() -> Dictionary:
 			{"id": "pock", "model": "warden", "name": "Doorman Pock", "at": Vector3(72.0, 0, 39.0), "days": [1], "turns": [["gallery", 6.0], ["hall_east", 9.0], ["hall_west", 7.0]]},
 			{"id": "second", "model": "warden", "name": "Warden", "at": Vector3(63.8, 0, 38.4), "days": [1], "turns": [["hall_west", 10.0], ["market_house", 5.0]]},
 			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(30.4, 6.4, 12.4), "face": Vector3(34, 6.4, 8), "wears": Dye.NONE},
-			{"id": "greta", "model": "folk_b", "name": "Marguerite", "at": Vector3(46.4, 0, 40.9), "face": Vector3(49, 0, 38), "wears": Y},
+			{"id": "greta", "model": "folk_e", "name": "Marguerite", "at": Vector3(46.4, 0, 40.9), "face": Vector3(49, 0, 38), "wears": Y},
 		],
 		"parties": [
 			{"id": "porters", "name": "Porter", "count": 4, "wears": Y, "wait": 12.0, "path": [Vector3(77.8, 0, 52.2), Vector3(78.8, 0, 47.6), Vector3(79.4, 0, 37.6), Vector3(79.2, 0, 36.0), Vector3(76.6, 0, 36.0),
@@ -79,7 +79,7 @@ static func data() -> Dictionary:
 			{"id": "ledger", "type": "take", "main": true, "thing": "ledger", "title": "Pell's ledger", "text": "Take the ledger from the upstairs desk in the market house", "hint": "Upstairs desk",
 				"say": [["Ilo", "One building, more doors than sense."]],
 				"nudges": [["Ilo", "A door that minds coats. A door that minds nothing. And a roof."], ["Ilo", "Yellow, and something in my hands. Or nobody's hands at all, from above."], ["Ilo", "The hatch is open. It's been open the whole time."]]},
-			{"id": "shake", "type": "shake", "person": "pock", "shout": "The ledger! It was that coat!", "at": Vector3(70.0, 6.6, 45.0), "title": "That coat", "text": "They are after a coat, not a face. Lose them, or lose the colour", "hint": "Out of sight",
+			{"id": "shake", "type": "shake", "lead": 8.0, "person": "pock", "shout": "The ledger! It was that coat!", "at": Vector3(70.0, 6.6, 45.0), "title": "That coat", "text": "They are after a coat, not a face. Lose them, or lose the colour", "hint": "Out of sight",
 				"say": [["Ilo", "He can count after all."]],
 				"nudges": [["Ilo", "They're shouting about a colour. I don't have to keep it."], ["Ilo", "Round a corner, through something wet, and out again as nobody they know."]]},
 			_page(0, "the flat roof west of the hall", [["Ilo", "The last page is gone. There, over the hall, flapping like a gull."]]),

@@ -2,7 +2,7 @@ extends Node
 ## Plays jobs with the ClumsyPlayer and writes one line of JSON per run.
 ##   godot --headless --fixed-fps 60 --path game res://tests/grey/clumsy_run.tscn --
 ##       --out=/tmp/a.jsonl [--jobs=first_wash,high_wind] [--days=0] [--skills=new,used]
-##       [--seeds=1,2] [--routes=front] [--shard=0/4] [--limit=600] [--trace]
+##       [--seeds=1,2] [--routes=front] [--shard=0/4] [--limit=600] [--trace] [--difficulty=0..2]
 ## With --first=bold,careful,climber it is a FirstTimer who plays instead, once
 ## per job, day, temper and seed; routes do not matter then.
 ## Sum up with tools/feel/clumsy.py. Seeds repeat exactly.
@@ -18,6 +18,7 @@ func _ready() -> void:
 	Save.data = Save.FRESH.duplicate(true)
 	Game.mode = Game.Mode.STORY
 	Settings.values = Settings.DEFAULTS.duplicate(true)
+	Settings.values["difficulty"] = int(_opt.get("difficulty", 1))
 	if _opt.has("first"):
 		_opt.skills = _opt.first
 	var f := FileAccess.open(_opt.out, FileAccess.WRITE)

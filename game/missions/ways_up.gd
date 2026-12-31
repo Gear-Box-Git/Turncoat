@@ -3,12 +3,14 @@ extends RefCounted
 ## Where the way up begins to every goal that is high above the street: the foot
 ## of the ladder or trellis, and where to go on from up there. The goal sign
 ## stands there until the player has got that far. The ways into a job's main
-## target are not in here: finding those is the job.
+## target are not in here: finding those is the job. But for the purple room,
+## where the job itself has shown the front door.
 ## Made with game/missions/dev/ways.gd, by place, so that a goal which moves
 ## without its way simply has none. test_mission_defs.gd asks for the rest.
 
 const LOW := 3.0 ## metres below the goal that count as not up there yet
 const NEAR := 16.0 ## from a roof this near one can see the way oneself
+const STAIRS := 5.0 ## less than a roof above the last foot of the way: already on the stairs
 const NEXT := 13.0 ## metres from which the next ladder up counts as the next one
 
 const FEET := {
@@ -23,6 +25,7 @@ const FEET := {
 	Vector3i(-52, 11, -73): [Vector3(-59, 0, -68)], # everyones_colours double
 	Vector3i(-57, 17, 59): [Vector3(-61, 0, 57)], # everyones_colours double
 	Vector3i(19, 6, 33): [Vector3(27, 0, 35)], # everyones_colours look/0
+	Vector3i(-8, 10, 11): [Vector3(-8, 0, 19.5), Vector3(-4.2, 0, 14.6)], # purple_room seal: the front door, which the late judge has just shown
 	Vector3i(-15, 10, 34): [Vector3(-15, 0, 32)], # everyones_colours look/1, purple_room look/1
 	Vector3i(0, 19, 17): [Vector3(-19, 0, 8), Vector3(-16, 9.6, 13)], # everyones_colours tie_east
 	Vector3i(30, 7, 12): [Vector3(27, 0, 35)], # first_wash home
@@ -101,6 +104,8 @@ static func next(goal: Vector3, from: Vector3, climbing: bool) -> Vector3:
 		if from.y > (way[k] as Vector3).y - 1.0 and Vector2(way[k].x - from.x, way[k].z - from.z).length() < NEXT:
 			i = k
 	var at: Vector3 = way[i]
+	if i == way.size() - 1 and from.y > at.y + 1.2 and from.y < at.y + STAIRS and Vector2(at.x - from.x, at.z - from.z).length() < NEXT:
+		return goal
 	if climbing or Vector2(at.x - from.x, at.z - from.z).length() < 2.6 and absf(at.y - from.y) < 1.8:
 		return way[i + 1] if i + 1 < way.size() else goal
 	return at

@@ -24,6 +24,7 @@ func tune(key: String) -> float:
 	var t: Dictionary = {
 		"wet_time": [14.0, 10.0, 8.0], "drain": [0.7, 1.0, 1.2], "notice": [0.6, 1.0, 1.35],
 		"warden_speed": [0.88, 1.0, 1.1], "seen_limit": [4.0, 3.0, 3.0], "reaction": [1.4, 1.0, 0.8],
+		"slips": [2.0, 0.0, 0.0],
 	}
 	return t[key][clampi(int(Settings.get_v("difficulty")), 0, 2)]
 

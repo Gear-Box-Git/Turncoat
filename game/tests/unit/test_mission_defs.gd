@@ -82,6 +82,18 @@ func test_stages_and_things_fit() -> void:
 
 
 ## Subtitles hold about two short lines.
+## Whoever has a name looks the same in every job.
+func test_one_name_one_figure() -> void:
+	var seen := {}
+	for d: Dictionary in MissionDef.all():
+		for e: Dictionary in d.people + d.get("parties", []):
+			if str(e.get("name", "")) in ["", "Warden", "Docker"] or not e.has("model"):
+				continue
+			var key := "%s as %s" % [e.name, e.model]
+			check(seen.get(e.name, key) == key, "%s, but %s in %s" % [seen.get(e.name, ""), key, d.id])
+			seen[e.name] = key
+
+
 func test_lines_are_short() -> void:
 	for d: Dictionary in MissionDef.all():
 		var all: Array = d.brief + d.closing
@@ -178,6 +190,8 @@ func test_the_way_up_is_known() -> void:
 			if s.type == "scout":
 				high.append_array(s.at)
 			for t: Dictionary in d.things:
+				if t.id == "chalk":
+					continue # goes round on the crane
 				if t.id == s.get("thing", "") or t.id in s.get("of", []):
 					high.append(t.get("stand", t.get("at", "")))
 			for at: Variant in high:

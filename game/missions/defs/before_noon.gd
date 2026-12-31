@@ -1,6 +1,7 @@
 extends RefCounted
 ## 2. A forged notice to swap on the board by the well before the bell rings.
-## Paper and paste come first, in no hurry; the bell starts with the swap. Late
+## Paper, paste and something that will pass for a seal come first, in no hurry:
+## the finer the seal, the longer the crier waits; the bell starts with the swap. Late
 ## is not lost: then the crier has the notice in his hand. What he reads out
 ## afterwards sends the whole market after a goose, who is somewhere else each day.
 
@@ -9,6 +10,7 @@ const GOOSE := [["Ilo", "There is a goose in this basket. A grey one."], ["Ilo",
 const NIB := [["Scribe Nib", "Blank? People generally want something on it."], ["Ilo", "I'll do that part myself."], ["Scribe Nib", "Hm. That's how it starts."]]
 const PASTE := [["Ilo", "Flour, water, and a little of yesterday's bun. That will hold."]]
 const HONK := 7.0
+const SEALS := {"seal_button": 0.0, "seal_pear": 60.0, "seal_roof": 150.0} ## seconds more before the bell
 ## what the bot does in the parts that are the same by every way
 const ERRANDS := {"errand": [{"dye": Y}, {"use": "sheet", "pace": "walk"}, {"use": "paste", "pace": "walk", "days": [1, 2]}], "reading": [{"dye": Y}, {"to": Vector3(50.0, 0, 61.0), "pace": "walk"}], "goose": [{"dye": Y, "left": 60.0}, {"use": "goose", "pace": "walk"}],
 	"fenn": [{"use": "goose", "skip": "has_goose"}, {"use": "fenn", "pace": "walk"}], "away": [{"to": "edge_yellow", "pace": "walk", "end": true}], "letter": [{"use": "joss", "pace": "walk"}]}
@@ -39,9 +41,9 @@ static func data() -> Dictionary:
 			{"id": "nib", "model": "folk_a", "name": "Scribe Nib", "at": Vector3(29.5, 0, 52.8), "face": Vector3(30, 0, 49), "wears": Y, "days": [0]},
 			{"id": "nib", "model": "folk_a", "name": "Scribe Nib", "at": Vector3(47.9, 0, 18.4), "face": Vector3(50, 0, 19), "wears": Y, "days": [1]},
 			{"id": "nib", "model": "folk_a", "name": "Scribe Nib", "at": Vector3(75.0, 0, 53.0), "face": Vector3(74, 0, 50), "wears": Y, "days": [2]},
-			{"id": "greta", "model": "folk_b", "name": "Marguerite", "at": Vector3(46.4, 0, 40.9), "face": Vector3(49, 0, 38), "wears": Y},
-			{"id": "joss", "model": "folk_d", "name": "Joss", "at": Vector3(-30.2, 0, -8.6), "face": "blue_start", "wears": Dye.BLUE},
-			{"id": "goose_man", "model": "folk_f", "name": "Old Fenn", "at": Vector3(40.2, 0, 63.4), "face": Vector3(46, 0, 62), "wears": Y},
+			{"id": "greta", "model": "folk_e", "name": "Marguerite", "at": Vector3(46.4, 0, 40.9), "face": Vector3(49, 0, 38), "wears": Y},
+			{"id": "joss", "model": "folk_b", "name": "Joss", "at": Vector3(-30.2, 0, -8.6), "face": "blue_start", "wears": Dye.BLUE},
+			{"id": "goose_man", "model": "folk_c", "name": "Old Fenn", "at": Vector3(40.2, 0, 63.4), "face": Vector3(46, 0, 62), "wears": Y},
 		],
 		"zones": [
 			{"id": "board", "guard": "crier", "boxes": [[Vector3(50, 1.6, 54.7), Vector3(5.6, 3.4, 2.6)]], "pass": [{"dye": Y, "walk": true}, {"dye": Y, "blend": true}],
@@ -52,6 +54,11 @@ static func data() -> Dictionary:
 			{"id": "paste", "at": Vector3(22.0, 9.6, 60.6), "look": "vat", "scale": 0.45, "text": "Borrow some paste", "stage": "errand", "days": [0], "lines": PASTE},
 			{"id": "paste", "at": Vector3(57.4, 6.4, 74.0), "look": "vat", "scale": 0.45, "text": "Borrow some paste", "stage": "errand", "days": [1], "lines": PASTE},
 			{"id": "paste", "at": Vector3(85.6, 6.4, 61.4), "look": "vat", "scale": 0.45, "text": "Borrow some paste", "stage": "errand", "days": [2], "lines": PASTE},
+			{"id": "seal_button", "at": "yellow_well", "look": "", "reach": 0.7, "text": "Fish out a button for a seal", "stage": "seal", "seconds": 1.0,
+				"lines": [["Ilo", "One button, four holes. From far off, that's a crest."]]},
+			{"id": "seal_pear", "on": "greta", "text": "Borrow the pear stamp", "stage": "seal",
+				"lines": [["Marguerite", "My pear stamp? What for?"], ["Ilo", "Something official."], ["Marguerite", "Well, it's a very official pear."]]},
+			_seal(0, Vector3(57.4, 6.4, 74.0)), _seal(1, Vector3(22.0, 9.6, 60.6)), _seal(2, Vector3(57.4, 6.4, 74.0)),
 			{"id": "notice", "at": "notice", "look": "letter", "scale": 1.7, "yaw": 0.0, "text": "Swap the notice", "stand": "notice_front", "from": "swap",
 				"lines": [["Ilo", "Lost, one goose. There. And what are you, tucked in behind?"], ["Ilo", "\"Dear Joss, I am sorry about the boat...\" This is the real one."]]},
 			{"id": "copy", "on": "crier", "text": "Swap the crier's paper", "seconds": 0.8, "from": "never",
@@ -83,11 +90,12 @@ static func data() -> Dictionary:
 			_errand(0, "a scribe by the west road, and paste cooling on the high roof behind him", [["Ilo", "Paper first. Then something to make it stay."]]),
 			_errand(1, "a scribe up the market street, and paste cooling on the flat roof south-east of the well", [["Ilo", "Paper first. The scribe has moved up the street, away from the warden."]]),
 			_errand(2, "a scribe by the east road, and paste cooling on the wide flat roof above her", [["Ilo", "Paper first. Everybody has moved east, to make room for everybody."]]),
+			_stamp(0, "on the flat roof south-east of here"), _stamp(1, "on the high roof by the west road"), _stamp(2, "on the flat roof south-east of the well"),
 			{"id": "swap", "type": "swap", "main": true, "thing": "notice", "title": "The notice", "text": "Swap the forged notice by the well before the bell", "hint": "Notice board",
 				"say": [["Ilo", "One board, one crier, one line of washing right above it. Hello, washing."]],
 				"nudges": [["Ilo", "He only minds people who don't look like readers. And only when he's looking."], ["Ilo", "He turns round, regularly. Or something could come down between us."],
 					["Ilo", "Yellow, at a walk. Or down the plank from the south roof, and cut the line from the stand."]],
-				"clock": {"seconds": 240.0, "thing": "copy", "text": "The crier has the notice. Swap the paper in his hand",
+				"clock": {"seconds": 150.0, "thing": "copy", "text": "The crier has the notice. Swap the paper in his hand",
 					"say": [["Crier Bottom", "Hear ye, hear ye! In a moment. Where are my glasses?"], ["Ilo", "Plan B, then."]]}},
 			_reading(0, [["A reader", "Where's the bit about the harbour? There's always a bit about the harbour."], ["Crier Bottom", "There's a smudge. That may be the harbour. No. That's jam."]]),
 			_reading(1, [["A reader", "Is the harbour behind it?"], ["Crier Bottom", "Behind a goose? You don't get behind a goose, madam. Not twice."]]),
@@ -97,7 +105,7 @@ static func data() -> Dictionary:
 			_goose(2, "the narrow lane at the south end, behind the last houses", [["Ilo", "I made him up. I'm almost sure I made him up."], ["Ilo", "Everybody is looking where everybody is. He'd go where nobody is. I would."]]),
 			{"id": "fenn", "type": "deliver", "thing": "fenn", "title": "Bernard goes home", "text": "Carry Bernard to Old Fenn, south-west of the well. No jumping", "hint": "Old Fenn",
 				"nudges": [["Ilo", "If I jump, he goes back to his basket. He's that kind of goose."], ["Ilo", "Fenn stands where he always stands, by the square's south-west corner."]]},
-			{"id": "away", "type": "escape", "title": "Away", "text": "Leave the market and cross the square to the harbour", "at": "edge_yellow", "r": 5.0, "hint": "The square", "say": [["Ilo", "One goose down. One letter to go."]]},
+			{"id": "away", "type": "escape", "title": "Away", "text": "Leave the market and cross the square to the harbour", "at": "edge_yellow", "r": 8.0, "hint": "The square", "say": [["Ilo", "One goose down. One letter to go."]]},
 			{"id": "letter", "type": "deliver", "thing": "joss", "title": "Seven years late", "text": "Bring Marguerite's letter to her brother Joss at the harbour gate", "hint": "Joss",
 				"done": [{"event": "letter_delivered", "data": {"quarter": Quarter.YELLOW}}]},
 		],
@@ -116,6 +124,18 @@ static func data() -> Dictionary:
 static func _errand(day: int, where: String, say: Array) -> Dictionary:
 	return {"id": "errand", "days": [day], "type": "gather", "of": ["sheet", "paste"], "title": "Paper and paste", "text": "Fetch what a notice needs: %s." % where, "hint": "Paper, or paste", "say": say,
 		"nudges": [["Ilo", "Scribes sit where people have complaints. Bakers cool things where nobody can reach."], ["Ilo", "Paper down in the street, paste up on the roof. Two errands, any order."]]}
+
+
+## The far one is the good one.
+static func _seal(day: int, at: Vector3) -> Dictionary:
+	return {"id": "seal_roof", "days": [day], "at": at, "look": "vat", "scale": 0.35, "text": "Press the baker's crest into some dough", "stage": "seal",
+		"lines": [["Ilo", "A lion, a crown and a loaf. That's grander than the real one."]]}
+
+
+static func _stamp(day: int, where: String) -> Dictionary:
+	return {"id": "seal", "days": [day], "type": "gather", "of": ["seal_button", "seal_pear", "seal_roof"], "need": 1, "title": "It needs a seal", "text": "Pick a seal: a button out of the well, Marguerite's pear stamp, or the baker's crest %s. The bell starts after that" % where, "hint": "Something like a seal",
+		"say": [["Ilo", "Anything from the Chancellor has a seal on it. Mine has a bun crumb."], ["Ilo", "Quick and shabby, or far and grand. He'd wait for his good hat, for grand."]],
+		"nudges": [["Ilo", "Round, and flat, and pressed in hard. It needn't be a crest. It need only be a dent."], ["Ilo", "The finer the seal, the longer he'll fuss before he rings that bell."]]}
 
 
 ## Everybody has a line of their own on the day; the goose is always the goose.
@@ -164,11 +184,19 @@ static func _before_the_bell(r: MissionRunner) -> void:
 
 
 ## Old Fenn has a yard to talk about until the market has a goose to look for.
-static func entered(r: MissionRunner, _id: String) -> void:
+static func entered(r: MissionRunner, id: String) -> void:
+	if id == "swap":
+		r._stage_t = -float(r.flags.get("wait", 0.0))
 	if r.index >= r.stage_index("reading"):
 		r.thing("yard").enabled = false
 	else:
 		r.thing("fenn").enabled = false
+
+
+static func used(r: MissionRunner, id: String) -> void:
+	if SEALS.has(id):
+		r.flags["wait"] = SEALS[id]
+		r.signs.say({"seal_button": "A button. The crier won't wait long", "seal_pear": "A pear. The crier will comb his hair first", "seal_roof": "A crest! The crier will send for his good hat"}[id], "gold", 3.5)
 
 
 static func has_goose(r: MissionRunner) -> bool:

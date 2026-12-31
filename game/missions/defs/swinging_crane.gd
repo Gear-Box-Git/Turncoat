@@ -3,7 +3,9 @@ extends RefCounted
 ## not stop. It hangs at the loft roof, over the water by the arm, and low at
 ## the quay, always in that order and back. Three dockers know why; each of the
 ## two that Ilo asks makes one of those stops longer. Then the manifest's marks
-## have to be found on three real crates, which stand elsewhere each day.
+## have to be found on three real crates, which stand elsewhere each day. Last,
+## the crate needs a chalk mark, and it no longer stops where it was robbed: one of
+## the other two stops it is.
 
 const B := Dye.BLUE
 const LOFT := Vector3(-59.3, 6.25, -26.0)
@@ -36,8 +38,8 @@ static func data() -> Dictionary:
 			{"name": "Evening shift", "wet": [B, Dye.RED], "weather": "Dusk", "wind": 0.5, "wardens": 12, "patrols": "A warden under the crane"},
 		],
 		"people": [
-			{"id": "foreman", "model": "folk_d", "name": "Foreman Hobb", "at": "foreman", "wears": B, "days": [0, 1], "turns": [[Vector3(-62, 0, -40), 9.0], [Vector3(-60, 0, -52), 6.0], [Vector3(-72, 0, -44), 5.0]]},
-			{"id": "foreman", "model": "folk_d", "name": "Foreman Hobb", "at": Vector3(-60.4, 0, -37.4), "wears": B, "days": [2], "turns": [[Vector3(-62, 0, -42), 8.0], [Vector3(-64, 0, -30), 7.0]]},
+			{"id": "foreman", "model": "folk_c", "name": "Foreman Hobb", "at": "foreman", "wears": B, "days": [0, 1], "turns": [[Vector3(-62, 0, -40), 9.0], [Vector3(-60, 0, -52), 6.0], [Vector3(-72, 0, -44), 5.0]]},
+			{"id": "foreman", "model": "folk_c", "name": "Foreman Hobb", "at": Vector3(-60.4, 0, -37.4), "wears": B, "days": [2], "turns": [[Vector3(-62, 0, -42), 8.0], [Vector3(-64, 0, -30), 7.0]]},
 			{"id": "mate", "model": "folk_a", "name": "Docker", "at": Vector3(-63.4, 0, -45.2), "wears": B, "days": [1], "turns": [[Vector3(-62, 0, -41), 7.0], [Vector3(-70, 0, -47), 7.0]]},
 			{"id": "under", "model": "warden", "name": "Warden", "at": Vector3(-62.6, 0, -30.6), "days": [2], "turns": [[Vector3(-60, 0, -36), 8.0], [Vector3(-60, 0, -20), 8.0]]},
 			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(-30.6, 0, -10.6), "face": "blue_start", "wears": Dye.NONE},
@@ -48,9 +50,9 @@ static func data() -> Dictionary:
 			_docker("pim", "folk_e", "Hoister Pim", 0, Vector3(-73.4, 0.05, -20.6), Vector3(-66, 0, -20)),
 			_docker("pim", "folk_e", "Hoister Pim", 1, Vector3(-59.6, 0, -27.0), Vector3(-63, 0, -28)),
 			_docker("pim", "folk_e", "Hoister Pim", 2, Vector3(-78.0, 0.05, -47.6), Vector3(-70, 0, -47)),
-			_docker("kees", "folk_f", "Old Kees", 0, Vector3(-72.4, 0.05, -47.6), Vector3(-66, 0, -47)),
-			_docker("kees", "folk_f", "Old Kees", 1, Vector3(-59.8, 0, -67.6), Vector3(-64, 0, -68)),
-			_docker("kees", "folk_f", "Old Kees", 2, Vector3(-59.6, 0, -10.0), Vector3(-63, 0, -11)),
+			_docker("kees", "folk_c", "Old Kees", 0, Vector3(-72.4, 0.05, -47.6), Vector3(-66, 0, -47)),
+			_docker("kees", "folk_c", "Old Kees", 1, Vector3(-59.8, 0, -67.6), Vector3(-64, 0, -68)),
+			_docker("kees", "folk_c", "Old Kees", 2, Vector3(-59.6, 0, -10.0), Vector3(-63, 0, -11)),
 		],
 		"zones": [
 			{"id": "quay", "guard": "foreman", "boxes": [[Vector3(-62.4, 1.5, -41.2), Vector3(6.4, 3.4, 5.6)]], "pass": [{"dye": B, "walk": true}],
@@ -77,6 +79,8 @@ static func data() -> Dictionary:
 			{"id": "proof", "on": "wren", "text": "Show Wren the paper", "stage": "proof",
 				"lines": [["Pilot Wren", "That's our paper. Harbour paper. I've a drawer full."], ["Ilo", "Somebody has two hundred reams, and writes to your neighbours on it."],
 					["Pilot Wren", "Signed as us? ...Then what have they been getting in OUR name?"], ["Ilo", "Fish jokes, mostly. Not good ones."]]},
+			{"id": "chalk", "at": LOFT + Vector3(0.45, 0.85, 0), "look": "", "text": "Chalk the pilots' mark on the crate", "sound": "scrape", "stage": "fate", "reach": 0.9, "seconds": 0.5,
+				"lines": [["Ilo", "One little anchor. Return to sender, and the sender is on the quay with folded arms."]]},
 			{"id": "home", "on": "oda", "text": "Give Oda the manifest", "from": "home"},
 		],
 		"sights": [
@@ -102,6 +106,9 @@ static func data() -> Dictionary:
 			_marks(2, "the end of the mole, the north pier, the flat roof by the harbour gate"),
 			{"id": "proof", "type": "deliver", "thing": "proof", "title": "Whose paper?", "text": "Show a sheet of it to Pilot Wren, on the quay north of the middle pier", "hint": "Pilot Wren", "say": [["Ilo", "Fine paper, with a little anchor in it. A pilot would know that anchor."]],
 				"nudges": [["Ilo", "Wren will be looking at the water. Wren is always looking at the water."]]},
+			{"id": "fate", "type": "take", "thing": "chalk", "title": "Return to sender", "text": "Chalk Wren's mark on the crate. It no longer stops where you robbed it: pick another of its stops", "hint": "The crate",
+				"say": [["Pilot Wren", "There's more of it going round on our own crane? Put our mark on that crate. It'll come to me."], ["Ilo", "Jop has noticed, though. He won't stop there again. So: one of the other two."]],
+				"nudges": [["Ilo", "Roof, arm, quay. Take away the one I know. What did the dockers say about the others?"], ["Ilo", "For the quay, the coat they count. For the arm, good shoes. For the roof, a cat's patience."]]},
 			{"id": "shake", "type": "shake", "person": "foreman", "shout": "Forty-one coats! There should be forty! That one!", "at": "home_blue", "title": "Forty-one", "text": "The foreman has counted. Lose him, or lose the coat", "hint": "Out of sight",
 				"say": [["Ilo", "Oh. He's counting out loud now."]],
 				"nudges": [["Ilo", "He's one coat over. It needn't be this one."], ["Ilo", "Off the quay, through something wet, and be somebody else by the next corner."]]},
@@ -109,11 +116,11 @@ static func data() -> Dictionary:
 		],
 		"routes": [
 			{"id": "dockhand", "name": "As a dockhand", "plain": false, "hint": "In blue, wait for it at the quay", "gate": [{"at": "crane_quay", "r": 3.5}, {"dye": B}],
-				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "manifest": [{"dye": B}, {"to": "crane_quay", "pace": "walk"}, {"until": "at_quay", "limit": 80.0}, {"use": "*", "stand": "crane_quay", "pace": "walk"}]}},
+				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "fate": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}], "manifest": [{"dye": B}, {"to": "crane_quay", "pace": "walk"}, {"until": "at_quay", "limit": 80.0}, {"use": "*", "stand": "crane_quay", "pace": "walk"}]}},
 			{"id": "rigging", "name": "Out along the crane", "plain": true, "hint": "The arm reaches over the water, and so does the crate", "gate": [{"at": "crane_tip", "r": 2.0}],
-				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "manifest": [{"to": "crane_tip", "by": "roof"}, {"until": "at_tip", "limit": 80.0}, {"use": "*", "stand": "crane_tip"}]}},
+				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "fate": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}], "manifest": [{"to": "crane_tip", "by": "roof"}, {"until": "at_tip", "limit": 80.0}, {"use": "*", "stand": "crane_tip"}]}},
 			{"id": "loft", "name": "From the net loft", "plain": true, "hint": "It swings right past the loft roof", "gate": [{"at": "crane_loft", "r": 3.2}],
-				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "manifest": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}]}},
+				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "fate": [{"dye": B}, {"to": "crane_quay", "pace": "walk"}, {"until": "at_quay", "limit": 80.0}, {"use": "*", "stand": "crane_quay", "pace": "walk"}], "manifest": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}]}},
 		],
 		"letter": -1, "tool": "", "reward": "",
 	}
@@ -140,7 +147,9 @@ static func _marks(day: int, where: String) -> Dictionary:
 
 
 ## What a docker promised still holds after a rest.
-static func entered(r: MissionRunner, _id: String) -> void:
+static func entered(r: MissionRunner, id: String) -> void:
+	if id == "fate" and r.flags.has("shut"):
+		_shut(r, int(r.flags["shut"]))
 	for who: String in FAVOUR:
 		if r.flags.has("slow_" + who):
 			_slow(r, who)
@@ -151,10 +160,25 @@ static func used(r: MissionRunner, id: String) -> void:
 		r.flags["slow_" + id] = true
 		_slow(r, id)
 		r.signs.say(["The crane will linger at the loft", "The crane will linger over the water", "The crane will linger at the quay"][FAVOUR[id][0]], "gold", 3.5)
+	elif id == "manifest":
+		var l := _load(r)
+		var at := r.thing("manifest").global_position
+		var near: Array = [0, 1, 2].map(func(i: int) -> float: return (l.stops[i].at as Vector3).distance_to(at))
+		r.flags["shut"] = near.find(near.min())
+
+
+## Where it was robbed it doesn't stop again.
+static func _shut(r: MissionRunner, at: int) -> void:
+	for i: int in 4:
+		if i == at or i == 3 and at == 1:
+			_load(r).stops[i].seconds = 0.0
+	r.signs.say(["It still stops over the water and at the quay", "It still stops at the loft and at the quay", "It still stops at the loft and over the water"][at], "info", 3.5)
 
 
 static func _slow(r: MissionRunner, who: String) -> void:
 	for i: int in FAVOUR[who]:
+		if _load(r).stops[i].seconds == 0.0:
+			continue
 		_load(r).stops[i].seconds = STAY[Game.day_index] + LINGER
 
 
@@ -165,9 +189,10 @@ static func setup(r: MissionRunner) -> void:
 	r.city.add_child(l)
 	r.play.add_mover(l)
 	r.flags_node["load"] = l
-	var t := r.thing("manifest")
-	t.reparent(l)
-	t.position = Vector3(0, SwingLoad.SIZE.y * 0.5 + 0.12, 0)
+	for id: String in ["manifest", "chalk"]:
+		var t := r.thing(id)
+		t.reparent(l)
+		t.position = Vector3(0.0 if id == "manifest" else 0.45, SwingLoad.SIZE.y * 0.5 + 0.12, 0)
 
 
 static func _load(r: MissionRunner) -> SwingLoad:
