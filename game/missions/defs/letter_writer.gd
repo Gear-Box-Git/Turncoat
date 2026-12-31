@@ -67,7 +67,7 @@ static func data() -> Dictionary:
 			{"id": "latch", "at": "cell_latch", "look": "", "reach": 0.7, "text": "Open the cell", "stand": "cell_front", "from": "free", "seconds": 0.8,
 				"lines": [["Tamsin", "You are not the bread."], ["Ilo", "I'm Oda's. Take the streets. I'll give them something else to look at."], ["Tamsin", "In that coat? I believe you."],
 					["Tamsin", "They took my pens up to the guards' loft. I can't write sorry without a pen."]]},
-			{"id": "bread", "at": Vector3(-66.2, 0.5, 71.4), "look": "basket_cloth", "text": "Pick up the bread basket", "carry": "basket", "again": true},
+			{"id": "bread", "at": Vector3(-66.9, 0.5, 71.4), "look": "basket_bread", "text": "Pick up the bread basket", "carry": "basket", "again": true},
 			{"id": "order", "at": Vector3(-75.6, 0.55, 69.6), "look": "letter", "scale": 1.4, "text": "Take a blank release form", "carry": "order", "again": true},
 			{"id": "hatch", "at": "jail_hatch", "reach": 0.9, "text": "Drop through the skylight", "passage": "jail_floor", "again": true, "stand": Vector3(-68.9, 9.6, 59.4)},
 			{"id": "up", "at": Vector3(-66.6, 1.4, 58.4), "look": "", "reach": 0.9, "text": "Climb back out through the skylight", "passage": "jail_roof", "again": true, "from": "eyes", "stand": Vector3(-67.4, 0, 59.4)},
@@ -83,14 +83,14 @@ static func data() -> Dictionary:
 				"lines": [["Ilo", "Up here! No, up! Further than that!"]]},
 			{"id": "tower_c", "at": Vector3(-57.6, 16.5, 23.4), "look": "basket_cloth", "text": "Wave a tablecloth", "stage": "eyes", "seconds": 1.4,
 				"lines": [["Ilo", "Lovely view of the courts! Come and see! Take your time!"]]},
-			{"id": "pens", "at": Vector3(-37.4, 10.0, 77.0), "look": "shelf", "scale": 0.4, "text": "Take the pen case", "stage": "pens", "days": [0], "stand": Vector3(-38.4, 9.6, 76.2), "lines": PENS},
-			{"id": "pens", "at": Vector3(-23.4, 16.4, 76.6), "look": "shelf", "scale": 0.4, "text": "Take the pen case", "stage": "pens", "days": [1], "stand": Vector3(-24.4, 16.0, 75.8), "lines": PENS},
-			{"id": "pens", "at": Vector3(-90.6, 10.0, 30.8), "look": "shelf", "scale": 0.4, "text": "Take the pen case", "stage": "pens", "days": [2], "stand": Vector3(-89.6, 9.6, 30.0), "lines": PENS},
+			{"id": "pens", "at": Vector3(-37.4, 10.0, 77.0), "look": "pen_case", "scale": 1.3, "text": "Take the pen case", "stage": "pens", "days": [0], "stand": Vector3(-38.4, 9.6, 76.2), "lines": PENS},
+			{"id": "pens", "at": Vector3(-23.4, 17.2, 76.6), "look": "pen_case", "scale": 1.3, "text": "Take the pen case", "stage": "pens", "days": [1], "stand": Vector3(-24.4, 16.0, 75.8), "lines": PENS},
+			{"id": "pens", "at": Vector3(-90.6, 10.0, 30.8), "look": "pen_case", "scale": 1.3, "text": "Take the pen case", "stage": "pens", "days": [2], "stand": Vector3(-89.6, 9.6, 30.0), "lines": PENS},
 			{"id": "pip", "on": "pip", "text": "Look where Pip is looking", "stage": "eyes", "again": true,
 				"lines": [["Pip", "My kite's on top of there. And my shoe. The shoe was to get the kite."], ["Ilo", "By this ladder?"], ["Pip", "Well, not by the stairs. Mum's on the stairs."]]},
 			{"id": "wil", "on": "wil", "text": "Look where Wil is looking", "stage": "eyes", "again": true,
 				"lines": [["Wil", "Best view in the courts. Fifty rungs. I counted forty-nine and then it was tea."]]},
-			_slip("a", 0, Vector3(-62.4, 0.1, 52.6)), _slip("b", 0, Vector3(-52.8, 0.1, 47.2)), _slip("c", 0, Vector3(-84.0, 9.7, 71.6)),
+			_slip("a", 0, Vector3(-62.4, 0.1, 52.6)), _slip("b", 0, Vector3(-52.2, 0.1, 47.2)), _slip("c", 0, Vector3(-84.0, 9.7, 71.6)),
 			_slip("a", 1, Vector3(-66.6, 0.1, 69.6)), _slip("b", 1, Vector3(-70.6, 0.1, 31.8)), _slip("c", 1, Vector3(-85.0, 9.7, 77.4)),
 			_slip("a", 2, Vector3(-62.4, 0.1, 52.6)), _slip("b", 2, Vector3(-70.6, 0.1, 31.8)), _slip("c", 2, Vector3(-56.0, 12.9, 44.0)),
 			{"id": "to_gran", "on": "gran", "text": "Give Widow Ash the letter", "stage": "true",
@@ -151,7 +151,7 @@ static func data() -> Dictionary:
 
 
 static func _slip(which: String, day: int, at: Vector3) -> Dictionary:
-	return {"id": "slip_" + which, "days": [day], "at": at, "look": "basket", "reach": 0.8, "text": "Look under the crumbs", "stage": "slips", "stays": true, "lines": SLIPS[which]}
+	return {"id": "slip_" + which, "days": [day], "at": at, "look": "basket_crumbs", "reach": 0.8, "text": "Look under the crumbs", "stage": "slips", "stays": true, "lines": SLIPS[which]}
 
 
 static func _slips(day: int, where: String) -> Dictionary:

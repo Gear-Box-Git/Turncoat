@@ -66,16 +66,16 @@ static func data() -> Dictionary:
 				"lines": [["Ilo", "From out here the walls between the quarters are about as thick as a thread."]]},
 			{"id": "flag", "at": FLAG + Vector3(0, 1.2, 0), "look": "", "reach": 1.4, "text": "Hoist the storm flag", "stage": "flag",
 				"lines": [["Ilo", "There. Officially a storm."], ["Ilo", "...I only meant it as a suggestion, wind."]]},
-			_loose("a", 0, Vector3(-64.8, 9.9, -47.5)), _loose("b", 0, Vector3(-65.2, 7.6, -33.0)), _loose("c", 0, Vector3(-37.0, 7.5, -47.0)),
-			_loose("a", 1, Vector3(-66.0, 3.3, -69.0)), _loose("b", 1, Vector3(-61.4, 7.3, -58.3)), _loose("c", 1, Vector3(-37.0, 12.6, -56.0)),
-			_loose("a", 2, Vector3(-37.0, 12.6, -86.0)), _loose("b", 2, Vector3(-28.5, 7.5, -70.0)), _loose("c", 2, Vector3(-66.0, 3.3, -28.0)),
+			_loose("a", 0, Vector3(-64.8, 9.9, -47.08)), _loose("b", 0, Vector3(-64.6, 7.6, -32.5)), _loose("c", 0, Vector3(-37.0, 7.5, -47.0)),
+			_loose("a", 1, Vector3(-66.0, 3.3, -69.0)), _loose("b", 1, Vector3(-61.4, 7.3, -58.3)), _loose("c", 1, Vector3(-37.0, 12.6, -55.4)),
+			_loose("a", 2, Vector3(-36.4, 12.6, -86.0)), _loose("b", 2, Vector3(-28.5, 7.5, -70.0)), _loose("c", 2, Vector3(-66.0, 3.3, -28.0)),
 			{"id": "vane", "on": "vane", "text": "Talk to Captain Vane", "stage": "vane",
 				"lines": [["Captain Vane", "That was my mail you took down."], ["Ilo", "You were paid to lose it."], ["Captain Vane", "I'm a sailor. I don't lose things. I hung it where I'd see it."],
 					["Ilo", "For seven years?"], ["Captain Vane", "Every morning. Here, the envelope. Tell the gardens it was never the weather."]]},
 			_rope("near", "trader_deck", [["Ilo", "Round twice and under. It looks like a knot. It's behaving like a knot."]]),
 			_rope("far", "vane_deck", [["Bosun Tarr", "Who taught you to tie that?"], ["Ilo", "A washing line."], ["Bosun Tarr", "Hm. It'll hold, then."]]),
 			_rope("spar", "mail_spar", [["Ilo", "There. Now the crane has a ship again, and the ship has a crane."]]),
-			{"id": "tray", "at": Vector3(7.8, 0.1, -25.2), "look": "basket_cloth", "text": "Pick up the seedlings", "carry": "seedlings", "again": true, "stage": "tray", "lines": [["Ilo", "Forty small beans, all leaning on each other."]]},
+			{"id": "tray", "at": Vector3(7.8, 0.1, -25.2), "look": "seedlings", "text": "Pick up the seedlings", "carry": "seedlings", "again": true, "stage": "tray", "lines": [["Ilo", "Forty small beans, all leaning on each other."]]},
 			{"id": "joss", "on": "joss", "text": "Hand over the seedlings", "stage": "tray", "needs": {"carry": "seedlings"}, "refuse": [["Joss", "Beans? Where? You've got soil on you, and no beans."]],
 				"lines": [["Joss", "Seedlings, from the gardens? I sail past them every week. Nobody ever hands me anything."], ["Ilo", "There's room between the herring. It's in writing."], ["Joss", "Then they'll sit up front, with me."]]},
 			{"id": "moss", "on": "moss", "text": "Give Moss the pilots' letter", "from": "letter"},
@@ -210,6 +210,7 @@ static func _shy(r: MissionRunner, dt: float) -> void:
 	t.rotation.y = k * 9.0
 	t.enabled = k >= 1.0
 	if t.enabled:
+		t.settle()
 		r.nudge.moved()
 
 

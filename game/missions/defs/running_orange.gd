@@ -53,7 +53,7 @@ static func data() -> Dictionary:
 			{"id": "refusal", "at": "refusal", "look": "letter", "scale": 1.5, "text": "Take the clerks' refusal", "stand": Vector3(-57.3, 0, 25.7), "from": "refusal",
 				"lines": [["Ilo", "\"We will not sign.\" Underlined. Twice."]]},
 			{"id": "sill", "at": Vector3(-64.3, 10.2, 28.8), "reach": 0.8, "text": "In through the balcony door", "passage": "registry_back", "again": true, "stand": "registry_sill"},
-			{"id": "papers", "at": Vector3(-71.2, 0.6, 34.2), "look": "basket", "text": "Pick up the file tray", "carry": "papers", "again": true},
+			{"id": "papers", "at": Vector3(-71.2, 0.6, 34.2), "look": "file_tray", "text": "Pick up the file tray", "carry": "papers", "again": true},
 			{"id": "ada", "on": "ada", "stand": Vector3(-71.0, 0, 32.0), "text": "Ask who signed", "moment": true, "found": "A new friend",
 				"lines": [["Clerk Ada", "Nobody. We all went home and baked instead."], ["Ilo", "The law says you all signed."], ["Clerk Ada", "The law can't bake, either."]]},
 			{"id": "bell", "at": Vector3(-59.0, 16.7, 25.5), "look": "", "reach": 1.8, "text": "Look over the courts", "moment": true, "found": "The view from the red tower",
@@ -136,7 +136,7 @@ static func _sack(on: int, where: String) -> Dictionary:
 
 
 static func _bell(which: String, at: Vector3, lines: Array) -> Dictionary:
-	return {"id": "bell_" + which, "at": at + Vector3(0, 0.6, 0), "look": "", "stand": at, "reach": 1.2, "text": "Muffle the bell", "sound": "bow_rustle", "stage": "bells", "seconds": 1.0, "stays": true, "lines": lines}
+	return {"id": "bell_" + which, "at": at + Vector3(0, 0.6, 0), "look": "alarm_bell", "after": "alarm_bell_muffled", "upright": true, "stand": at, "reach": 1.2, "text": "Muffle the bell", "sound": "bow_rustle", "stage": "bells", "seconds": 1.0, "stays": true, "lines": lines}
 
 
 static func _run(on: int, where: String) -> Dictionary:

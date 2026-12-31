@@ -155,8 +155,8 @@ static func _under_glass(k: LayoutKit, _day: int) -> Dictionary:
 static func _hidden_book(k: LayoutKit, day: int) -> Dictionary:
 	for at: Vector2 in [[Vector2(20.6, -62.6), Vector2(28.4, -62.8), Vector2(16.2, -60.6)], [Vector2(23.4, -65.2), Vector2(16.4, -57.0), Vector2(33.0, -58.4)], [Vector2(28.4, -62.8), Vector2(23.4, -65.2), Vector2(33.0, -58.4)]][day]:
 		k.prop("pole", at.x, at.y, 0.0, 0.0, {"h": 1.7})
-	k.marker("brick", Vector3(25.6, 1.25, -60.12), PI)
-	k.marker("brick_front", Vector3(25.6, 0, -61.2), 0.0)
+	k.marker("brick", Vector3(24.27, 1.25, -60.02), PI)
+	k.marker("brick_front", Vector3(24.3, 0, -61.2), 0.0)
 	k.marker("hale", Vector3(31.4, 0, -61.6), PI * 0.5)
 	k.marker("lamp_lane", Vector3(17.0, 0, -62.4), 0.0)
 	k.marker("wall_top", Vector3(24.0, 2.3, -64.0), PI)

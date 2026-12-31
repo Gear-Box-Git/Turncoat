@@ -14,6 +14,14 @@ const FORGIVE := 90.0 ## calm seconds until one seen change is forgotten
 const LIE_LOW := 12.0 ## out of sight this long and they are shaken off, whatever the coat
 const EDGES := ["yellow_edge", "red_edge", "blue_edge", "green_edge", "edge_yellow", "edge_red", "edge_blue", "edge_green"] ## where somebody can be put out of a quarter
 const HOLD_FAR := 3.4 ## m; the button shows from up to about 3
+const HELD := { ## on Ilo's open palms, 1.1 m up and 0.3 m in front; whatever is not here is held like a basket
+	"basket": Transform3D(Basis.IDENTITY, Vector3(0, 1.04, -0.36)),
+	"basket_goose": Transform3D(Basis.FLIP_X * Basis.FLIP_Z, Vector3(0, 1.04, -0.36)), # looks where they are going
+	"seedlings": Transform3D(Basis.IDENTITY, Vector3(0, 1.13, -0.4)),
+	"file_tray": Transform3D(Basis.IDENTITY, Vector3(0, 1.13, -0.4)),
+	"letter": Transform3D(Basis.IDENTITY, Vector3(0, 1.14, -0.36)),
+	"snuffer": Transform3D(Basis(Vector3(0.1, 0.995, 0), Vector3(-0.995, 0.1, 0), Vector3.BACK), Vector3(0.14, 1.0, -0.36)),
+}
 const LINE := 4.2 ## seconds for a line of conversation
 
 var play: Play
@@ -61,6 +69,7 @@ var _speech: Array = []
 var _speech_t := 0.0
 var _in_hand: Node3D
 var _in_hand_of: MissionThing
+var _settled := false
 
 
 func begin(p_play: Play, p_def: Dictionary, p_day: Dictionary) -> void:
@@ -235,6 +244,11 @@ func goal_thing() -> String:
 # --- stages --------------------------------------------------------------------
 
 func enter(i: int, fresh := true) -> void:
+	if not _settled: # the city has to stand before anything can rest on it
+		_settled = true
+		for id: String in things:
+			if (things[id] as MissionThing).get_parent() == city:
+				(things[id] as MissionThing).settle()
 	index = i
 	_stage_t = 0.0
 	_caught_here = 0
@@ -506,6 +520,7 @@ func _done_with(t: MissionThing) -> void:
 			Save.data.heard.append(key)
 		signs.say("%s  %d of %d" % [t.data.get("found", "A small thing found"), moments.size(), moment_count()], "gold", 3.0)
 	if t.data.get("needs", {}).has("carry"): # handed over: out of the hands for good
+		_put_down_by(t)
 		player.carrying = &""
 		_in_hand_of = null
 		if _in_hand != null:
@@ -528,13 +543,27 @@ func _done_with(t: MissionThing) -> void:
 		pass_stage()
 
 
+## Whoever is given a goose has a goose: it stands at their feet from then on.
+func _put_down_by(t: MissionThing) -> void:
+	if not t.data.has("on") or not is_instance_valid(_in_hand_of) or str(_in_hand_of.data.get("look", "")) == "letter":
+		return
+	var n := cast.person(t.data.on)
+	var at: Vector3 = n.global_position + (player.global_position - n.global_position).normalized().rotated(Vector3.UP, 0.9) * 0.65
+	var floor_ := MissionThing.floor_under(n.get_world_3d().direct_space_state, at + Vector3.UP * 0.3)
+	if floor_.is_empty():
+		return
+	var gift := KitNode.make(_in_hand_of.data.look, _in_hand_of.data.get("color", Color.WHITE), _in_hand_of.data.get("scale", 1.0))
+	city.add_child(gift)
+	gift.global_position = floor_.position
+
+
 ## What is carried, in front of the chest; gone when it is dropped.
 func hold_up(t: MissionThing) -> void:
 	if _in_hand != null:
 		_in_hand.queue_free()
-	_in_hand = KitNode.make(t.data.get("look", "basket"), t.data.get("color", Color.WHITE), 0.72 * float(t.data.get("scale", 1.0)))
+	_in_hand = KitNode.make(t.data.get("look", "basket"), t.data.get("color", Color.WHITE), 0.72 * minf(float(t.data.get("scale", 1.0)), 1.0))
 	player.add_child(_in_hand)
-	_in_hand.position = Vector3(0, 0.86, -0.4)
+	_in_hand.transform = HELD.get(str(t.data.get("look", "")), HELD.basket)
 	if is_instance_valid(_in_hand_of):
 		_in_hand_of.taken = false
 	_in_hand_of = t

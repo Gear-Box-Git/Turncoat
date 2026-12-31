@@ -120,7 +120,7 @@ static func _follow(on: int, where: String, say: String) -> Dictionary:
 
 
 static func _label(id: String, on: int, at: Vector3, stand: Variant = null) -> Dictionary:
-	var d := {"id": id, "days": [on], "at": at, "look": "letter", "scale": 1.3, "text": "Read the seed label", "stage": "labels", "lines": LABELS[id]}
+	var d := {"id": id, "days": [on], "at": at, "look": "seed_label", "scale": 1.5, "text": "Read the seed label", "stage": "labels", "lines": LABELS[id]}
 	if stand != null:
 		d.stand = stand
 	return d

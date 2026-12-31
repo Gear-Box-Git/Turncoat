@@ -64,7 +64,7 @@ static func data() -> Dictionary:
 			{"id": "seal_pear", "on": "greta", "text": "Borrow the pear stamp", "stage": "seal",
 				"lines": [["Marguerite", "My pear stamp? What for?"], ["Ilo", "Something official."], ["Marguerite", "Well, it's a very official pear."]]},
 			_seal(0, Vector3(57.4, 6.4, 74.0)), _seal(1, Vector3(22.0, 9.6, 60.6)), _seal(2, Vector3(57.4, 6.4, 74.0)),
-			{"id": "notice", "at": "notice", "look": "letter", "scale": 1.7, "yaw": 0.0, "text": "Swap the notice", "stand": "notice_front", "from": "swap",
+			{"id": "notice", "at": "notice", "look": "notice", "after": "notice", "pin": 0.05, "scale": 1.5, "text": "Swap the notice", "stand": "notice_front", "from": "swap",
 				"lines": [["Ilo", "Lost, one goose. There. And what are you, tucked in behind?"], ["Ilo", "\"Dear Joss, I am sorry about the boat...\" This is the real one."]]},
 			{"id": "copy", "on": "crier", "text": "Swap the crier's paper", "seconds": 0.8, "from": "never",
 				"lines": [["Crier Bottom", "Ah! My glasses were on my head. Thank you, whoever you are."], ["Ilo", "Don't mention it. And this was folded up behind it: \"Dear Joss...\""]]},
@@ -169,11 +169,11 @@ static func _goose() -> Dictionary:
 
 
 static func _bernard(day: int) -> Dictionary:
-	return {"id": "goose", "at": BASKETS[day], "look": "basket", "scale": 1.2, "text": "Look in the basket", "carry": "goose", "again": true, "from": "goose", "days": [day], "lines": GOOSE}
+	return {"id": "goose", "at": BASKETS[day], "look": "basket_goose", "scale": 1.2, "text": "Look in the basket", "carry": "goose", "again": true, "from": "goose", "days": [day], "lines": GOOSE}
 
 
 static func _empty(day: int, i: int) -> Dictionary:
-	return {"id": "empty_a" if i == (1 if day == 0 else 0) else "empty_b", "at": BASKETS[i], "look": "basket", "scale": 1.2, "text": "Look in the basket", "stage": "goose", "stays": true, "days": [day], "lines": NO_GOOSE[i]}
+	return {"id": "empty_a" if i == (1 if day == 0 else 0) else "empty_b", "at": BASKETS[i], "look": ["basket_onions", "basket_lunch", "basket_cat"][i], "scale": 1.2, "text": "Look in the basket", "stage": "goose", "stays": true, "days": [day], "lines": NO_GOOSE[i]}
 
 
 static func _roofer(day: int) -> Dictionary:

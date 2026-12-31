@@ -5,7 +5,7 @@ extends RefCounted
 
 signal reads(seconds: float) ## something is about to be read aloud
 
-const LOOKS := {"letter": "letter", "basket": "basket", "basket_cloth": "basket", "sack": "basket", "brick": "scrape", "jug": "glasshouse", "lantern": "lamp_out", "shelf": "basket"}
+const LOOKS := {"letter": "letter", "basket": "basket", "basket_cloth": "basket", "sack": "basket", "brick": "scrape", "jug": "glasshouse", "lantern": "lamp_out", "pen_case": "basket", "wax_box": "basket", "ledger": "letter", "loose_brick": "scrape"}
 ## Said before looks: the same crate can be opened or carried off.
 const WORDS := {"put out": "lamp_out", "hoist": "flag_hoist", "lift the lid": "lid", "look under": "lid", "wave": "dry_flap", "shake": "slosh", "paste": "slosh"}
 const NOT_PAPER: Array[String] = ["stone", "wall"] ## read with the eyes, nothing to unfold
