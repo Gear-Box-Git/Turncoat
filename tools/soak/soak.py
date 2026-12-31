@@ -87,6 +87,8 @@ def main():
         j = json.loads((out / "soak.json").read_text())
         print("rounds:", ", ".join(f"{k} {v}" for k, v in sorted(j["counts"].items())))
         print("jobs:", ", ".join(f"{k} {v:.0f} s" for k, v in sorted(j["jobs"].items())))
+        print("difficulty:", ", ".join(f"{['gentle', 'standard', 'sharp'][int(k)]} {v:.0f} s" for k, v in sorted(j["grades"].items())))
+        print("left and taken up again:", ", ".join(f"{k} {v}" for k, v in sorted(j["left"].items())) or "never")
         bad += j["problems"] + [f"{n} x {e}" for e, n in j["errors"].items() if not e.startswith("warning: ")]
     elif code == 0:
         bad.append("it did not get to the end")

@@ -11,6 +11,9 @@ const PLAY := "res://missions/play.tscn"
 const PATIENCE := 60 * 60 * 3 ## frames for a scene to come up
 const LONGEST := 1200.0 ## seconds of one job
 const LONGEST_DRAWN := 25.0 ## the same when a processor does the drawing
+## When a job is left to be taken up again, and the jobs that have such a moment (none: any).
+const WHEN := {"any": [], "carrying": ["first_wash", "before_noon", "hidden_book", "high_wind", "letter_writer", "running_orange"],
+	"following": ["first_wash", "running_orange", "under_glass", "purple_room", "everyones_colours"], "gathering": [], "helmet": [], "cloth": ["everyones_colours"]}
 const COLUMNS := ["round", "played_s", "wall_s", "what", "job", "mem_mb", "rss_mb", "objects", "nodes", "orphans", "resources",
 	"links", "video_mb", "frame_p50_ms", "frame_p95_ms", "frame_max_ms", "errors"]
 
@@ -46,6 +49,9 @@ var same_job := "" ## and always this job (not --job, which Play itself reads)
 var draw := 0 ## with a picture: draws the city in one frame out of so many
 var played := 0.0
 var returns := 0
+var returns_tried := 0
+var left := {} ## kind of moment -> how often left there
+var grades := {} ## difficulty -> seconds played
 var jobs := {} ## what was really played -> seconds
 var _job_played := ""
 var lost_s := 0.0 ## the most play anybody had to do again
@@ -112,6 +118,8 @@ func _physics_process(dt: float) -> void:
 		if p.runner != null and p.ready_to_play:
 			_job_played = "%s/%d" % [p.def.id, Game.day_index]
 			jobs[_job_played] = float(jobs.get(_job_played, 0.0)) + dt
+			var grade := str(Settings.get_v("difficulty"))
+			grades[grade] = float(grades.get(grade, 0.0)) + dt
 
 
 func _run() -> void:
@@ -132,7 +140,7 @@ func _run() -> void:
 
 
 func _choose() -> String:
-	var bag := ["job", "job", "job", "job", "job", "trial", "practice", "wild", "retry", "return", "return", "return", "leave_early", "again", "title", "menus", "settings"]
+	var bag := ["job", "job", "job", "job", "job", "trial", "practice", "wild", "retry", "return", "return", "return", "return", "return", "return", "leave_early", "again", "title", "menus", "settings"]
 	return bag[rng.randi() % bag.size()]
 
 
@@ -188,14 +196,19 @@ func _retry() -> void:
 ## Left at any moment of any part, by the safe point or by closing the game, and
 ## taken up again. It must come back as it was saved, and still be possible to finish.
 func _return() -> void:
-	var p := await _set_out(Game.Mode.STORY)
+	var when: String = WHEN.keys()[returns_tried % WHEN.size()] # each kind in turn
+	returns_tried += 1
+	var p := await _set_out(Game.Mode.STORY, WHEN[when])
 	if p == null:
 		return
 	_drive(p)
 	for turn in rng.randi_range(1, 4):
-		if not await _to_part(p, rng.randi_range(p.runner.index, p.def.stages.size() - 1)):
+		if when == "any":
+			if not await _to_part(p, rng.randi_range(p.runner.index, p.def.stages.size() - 1)):
+				break
+			await frames(rng.randi_range(0, [1500, 7200][rng.randi() % 2]))
+		elif not await _to_moment(p, when):
 			break
-		await frames(rng.randi_range(0, [1500, 7200][rng.randi() % 2]))
 		if _over(p):
 			break
 		var c: Dictionary = Save.data.checkpoint.duplicate(true)
@@ -221,6 +234,8 @@ func _return() -> void:
 			await frames(3)
 			part += ", closed"
 		returns += 1
+		left[when] = int(left.get(when, 0)) + 1
+		part += ", " + when
 		_same(c, Save.data.checkpoint, part)
 		if _over(p):
 			_problem("over on coming back: " + part)
@@ -228,6 +243,37 @@ func _return() -> void:
 		_drive(p)
 		print("       back: %s, %.0f s of play again" % [part, again])
 	await _watch(p, false)
+
+
+## Plays on until the player is in the middle of just that.
+func _to_moment(p: Play, when: String) -> bool:
+	var part: int = p.runner.index + 1 if when == "helmet" and rng.randf() < 0.7 else 0
+	if part > 0 and not await _to_part(p, mini(part, p.def.stages.size() - 1)):
+		return false
+	while not _over(p) and not _is_now(p, when):
+		if p.bot.gave_up != "" or p.runner.time > LONGEST:
+			return false
+		await get_tree().physics_frame
+	if _over(p):
+		return false
+	if when == "helmet": # a sheet comes down on the nearest warden: off it goes, and he fetches it again
+		p.crowd.nearest_warden(p.player.global_position).bury(1.0)
+	await frames(rng.randi_range(5, 240))
+	return not _over(p)
+
+
+func _is_now(p: Play, when: String) -> bool:
+	match when:
+		"carrying":
+			return p.player.carrying != &""
+		"following":
+			var b: RouteBot = p.bot
+			return b._going and b._gi < b._goals.size() and (b._goals[b._gi].has("follow") or b._goals[b._gi].has("tail"))
+		"gathering":
+			return p.runner.stage().type == "gather" and p.runner.gathered() > 0
+		"cloth":
+			return p.runner.stage().id in ["print", "rag", "chase", "climb", "tie"] and p.runner._stage_t > 2.0 and rng.randf() < 0.002
+	return true
 
 
 ## Plays on until that part has begun.
@@ -295,11 +341,18 @@ func _menus() -> void:
 		await _close(hub.ui)
 	for q: int in [rng.randi_range(0, 3), rng.randi_range(0, 3), 2]:
 		Settings.set_v("quality", q)
-		Settings.set_v("text_scale", [1.0, 1.2, 1.4, 1.6][rng.randi() % 4])
+		if not _late():
+			Settings.set_v("text_scale", [1.0, 1.2, 1.4, 1.6][rng.randi() % 4])
 		hub.ui.open_child(SettingsScreen.new())
 		await frames(5)
 		await _close(hub.ui)
 	Settings.set_v("text_scale", 1.0)
+
+
+## Growth is judged in the second half, and there new text sizes would look like
+## it: their letters stay in memory, some 50 MB for all of them, and then no more.
+func _late() -> bool:
+	return played > limit / 2.0 or Time.get_ticks_msec() - _t0 > wall * 500.0
 
 
 ## Every setting to any value it may have, while a job is being played.
@@ -323,7 +376,8 @@ func _settings() -> void:
 			if d is bool:
 				Settings.set_v(k, rng.randf() < 0.5)
 			elif k == "text_scale": # as the slider has it: every new size keeps its letters in memory
-				Settings.set_v(k, 1.0 + 0.1 * rng.randi_range(0, 10))
+				if not _late():
+					Settings.set_v(k, 1.0 + 0.1 * rng.randi_range(0, 10))
 			elif Settings.RANGES.has(k):
 				var r: Array = Settings.RANGES[k]
 				Settings.set_v(k, rng.randi_range(r[0], r[1]) if d is int else [r[0], r[1], lerpf(r[0], r[1], rng.randf())][rng.randi() % 3])
@@ -367,12 +421,15 @@ func _press(act: StringName, down: bool) -> void:
 
 # --- a job -------------------------------------------------------------------
 
-func _set_out(mode: int) -> Play:
+func _set_out(mode: int, among: Array = []) -> Play:
 	var hub := get_tree().current_scene as Laundry
 	if hub == null:
 		return null
-	Game.job_id = same_job if same_job != "" else MissionDef.IDS[rng.randi() % MissionDef.IDS.size()]
+	if among.is_empty():
+		among = MissionDef.IDS
+	Game.job_id = same_job if same_job != "" else among[rng.randi() % among.size()]
 	Game.day_index = rng.randi() % 3
+	Settings.set_v("difficulty", rng.randi() % 3)
 	hub.dye_coat([Dye.NONE, Dye.RED, Dye.YELLOW, Dye.BLUE][rng.randi() % 4])
 	hub.set_out(mode)
 	return await _playing(null)
@@ -546,7 +603,7 @@ func _problem(s: String) -> void:
 
 func _finish() -> void:
 	var f := FileAccess.open(out + ".json", FileAccess.WRITE)
-	f.store_string(JSON.stringify({"done": true, "played": played, "rounds": rounds, "returns": returns, "jobs": jobs, "again_s": lost_s, "counts": counts,
+	f.store_string(JSON.stringify({"done": true, "played": played, "rounds": rounds, "returns": returns, "left": left, "grades": grades, "jobs": jobs, "again_s": lost_s, "counts": counts,
 		"problems": problems, "errors": _errors.seen}, "\t"))
 	f.close()
 	for n in Node.get_orphan_node_ids().slice(0, 10):
