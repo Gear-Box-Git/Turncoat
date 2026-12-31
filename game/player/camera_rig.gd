@@ -55,6 +55,7 @@ var _kick := 0.0
 var _kick_v := 0.0
 var _rush := 0.0 ## the view opens for a moment after a well-timed move
 var _thinned := {} ## Cloth -> how far it has faded
+var _sheer := 0.0 ## the same for the runner himself
 var _shade := ColorRect.new()
 var _ball := SphereShape3D.new()
 
@@ -282,7 +283,16 @@ func _place(dt: float) -> void:
 	_tilt = clampf(_tilt + _tilt_v * minf(dt, 0.033), 0.0, 0.9)
 	camera.global_transform = Transform3D(b, focus + back * maxf(_dist, 0.25))
 	_thin_cloth(dt)
-	player.set_meta(&"camera_near", _dist < 0.9) # visuals may fade out
+	_thin_runner()
+
+
+## With the view pressed against a wall and into the runner, he turns sheer and is
+## then left out, or the back of his head is all there is to see. His shadow stays.
+func _thin_runner() -> void:
+	var sheer := CharacterVisual.sheer(camera.global_position, player.global_position)
+	if sheer != _sheer:
+		_sheer = sheer
+		CharacterVisual.thin(player, sheer) # with all he carries
 
 
 ## A wall crowds the view from behind: which way round is there more room?

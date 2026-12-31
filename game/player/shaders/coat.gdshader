@@ -142,7 +142,7 @@ void fragment() {
 		float all_over = max(patterns_boost, look_hair.a - 1.0);
 		float big = id == 0 ? 0.0 : dye_pattern(id, m / 0.13) * all_over * (1.0 - band);
 		float faint = id == 0 ? 0.0 : dye_pattern(id, m / 0.075) * 0.022 * (1.0 - all_over) * (1.0 - band);
-		dye = mix(dye, dye_thread(dye), clamp(mark * 0.9 + big * 0.8 + faint, 0.0, 1.0));
+		dye = mix(dye, dye_thread(dye, mix(c0, c1, in_dye) * dye_wool(id)), clamp(mark * 0.9 + big * 0.8 + faint, 0.0, 1.0));
 		col = mix(col, a.rgb * dye, takes);
 		// Dries from the shoulders down; the tails stay dark and shining longest.
 		wet = clamp(wetness * 1.7 - hem_h * 0.7, 0.0, 1.0) * takes * (soak > 0.0 && soak < 1.0 ? mix(0.15, 1.0, in_dye) : 1.0);

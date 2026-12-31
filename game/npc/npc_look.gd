@@ -56,7 +56,7 @@ var fitted := false ## false: CrowdFigures has to choose the clothes again
 var dressed := false ## false: CrowdFigures has to write the colours again
 var carrying := false
 var armed := false ## a warden with a bucket at the ready
-var sheet := false ## helps to carry one, so no basket
+var sheet := false ## holds something else than a basket: a big sheet with a friend, a tray
 var eating := false ## the apple he bought
 var pinned := false ## needs a real figure however far off
 var _rng := RandomNumberGenerator.new()
@@ -88,6 +88,8 @@ func _exit_tree() -> void:
 
 func play(word: StringName, speed := 1.0) -> void:
 	clip_speed = speed
+	if sheet and carrying and word != &"carry_walk":
+		word = &"carry_idle" # hands stay under what they hold
 	if word == doing and clip != &"":
 		return
 	doing = word

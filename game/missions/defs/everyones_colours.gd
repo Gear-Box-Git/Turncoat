@@ -90,7 +90,7 @@ static func data() -> Dictionary:
 				"lines": [["Gardener Fern", "We don't go to the square. There's a hedge."], ["Ilo", "You could walk round the hedge."], ["Gardener Fern", "Huh. So you could."]]},
 			{"id": "nerves", "on": "oda", "text": "Ask Oda if she's nervous", "from": "first", "moment": true, "found": "Old friends",
 				"lines": [["Oda", "I've been nervous for twenty years. Today I'm only busy."]]},
-			{"id": "goose", "at": Vector3(16.0, 6.5, 40.0), "look": "basket", "text": "Look in the basket", "moment": true, "found": "Bernard, again",
+			{"id": "goose", "at": Vector3(16.0, 6.5, 40.0), "look": "basket_goose", "text": "Look in the basket", "moment": true, "found": "Bernard, again",
 				"lines": [["Ilo", "You have the best seat in the house."]]},
 			{"id": "coat", "at": Vector3(16.6, 0.8, -1.4), "look": "", "reach": 1.0, "text": "Read the stone by the fountain", "from": "first", "moment": true, "found": "A small old thing",
 				"lines": [["Ilo", "\"Selvedge: the edge that keeps a cloth from coming apart.\" Huh."]]},

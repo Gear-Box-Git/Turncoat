@@ -34,6 +34,7 @@ var _late := 0
 var _too_hot := 0 ## times it went back for that, this stage
 var _held_i := -1 ## the goal that put something in its hands
 var _step_off := 0.0 ## seconds left of walking off something with no way down
+var _again := 0 ## times this stage has been begun again because nothing came of it
 var _nowhere := 0 ## plans in a row without a way
 var gave_up := ""
 var peer := Vector3.INF ## what the bot is looking at from up high
@@ -109,6 +110,7 @@ func _load_stage() -> void:
 	_refetched = 0
 	_late = 0
 	_too_hot = 0
+	_again = 0
 	_stage = r.index
 	var s := r.stage()
 	_note("stage %s" % s.get("id", "end"))
@@ -197,6 +199,9 @@ func fill(i: PlayerIntent, node: Node3D, dt: float) -> void:
 		_after += dt
 		if _after > (45.0 if r.stage().get("type", "") in ["listen", "escort"] else 9.0):
 			_note("stage still open, once more")
+			_again += 1
+			if _again > 1: # reaching from on top of a wall, say, where nothing is in reach
+				_step_off = 0.7
 			_restart()
 		return
 	var g: Dictionary = _goals[_gi]

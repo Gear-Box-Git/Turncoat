@@ -204,6 +204,8 @@ func draw(dt: float) -> void:
 				_place(l)
 				if l.actor:
 					l.actor.global_transform = now
+			if l.actor:
+				l.actor.seen_from(eye)
 			var s := l.strip
 			s[12] = l.row()
 			s[13] = l.before

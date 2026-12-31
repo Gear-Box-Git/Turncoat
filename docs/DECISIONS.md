@@ -7,3 +7,4 @@
 5. **One connected city, always loaded.** Four dense quarters of about 90 m each around one square, so the view from a roof is the real level, not a backdrop.
 6. **Mission routes are data that a bot can run.** Solvability is then a test in real physics, not an opinion.
 7. **Sprint is "run held".** Gentle stick walks, full stick jogs, run held sprints; that maps the three drain rates onto two inputs.
+8. **The name stays *Turncoat*.** It is an ordinary word and says what the game is about. A search of stores and game lists (30 December 2026) found *Turncoat Chronicle*, a strategy game on Steam, and several small games called *Turncoat* or *Turncoat* with a second word, none of them a parkour or colour game. That was a web search, not a trademark search: before the game is ever sold, somebody should make one. The search found no game that uses Selvedge or Chancellor Mordant.

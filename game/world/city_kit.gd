@@ -5,7 +5,7 @@ extends RefCounted
 ## it is big enough to earn a shadow.
 
 const DIR := "res://assets/city/kit/"
-const FILES := ["openings", "roof", "street", "market", "harbour", "garden", "landmark", "scenes", "foot"]
+const FILES := ["openings", "roof", "street", "market", "harbour", "garden", "landmark", "scenes", "foot", "jobs"]
 const NEAR := 44.0
 const LEVEL_EDGE := [0.03, 0.1] ## metres that must shrink to a pixel before the next level shows: about 20 and 65 m at 1080p
 

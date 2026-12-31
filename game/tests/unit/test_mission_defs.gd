@@ -145,12 +145,28 @@ func test_places_exist_and_can_be_reached() -> void:
 		await get_tree().process_frame
 
 
+## What is to be found lies on things, not in them: a pen case inside a crate is
+## within reach, and nobody would ever know.
+func _in_the_open(c: City, d: Dictionary, day: int) -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var q := PhysicsPointQueryParameters3D.new()
+	q.collision_mask = 1
+	for e: Dictionary in d.things:
+		if not e.has("at") or str(e.get("look", "")) == "" or not day in e.get("days", [0, 1, 2]):
+			continue
+		var at: Vector3 = e.at if e.at is Vector3 else c.marker(e.at).origin
+		q.position = at + Vector3.UP * 0.25
+		check(c.get_world_3d().direct_space_state.intersect_point(q, 1).is_empty(), "%s day %d: %s at %s is inside something" % [d.id, day, e.id, at])
+
+
 ## Every colour a way in asks for can be put on, on every day, from the start.
 func test_needed_colours_hang_wet_every_day() -> void:
 	for d: Dictionary in MissionDef.all():
 		for i in 3:
 			var c := City.build({"backdrop": false, "wash": d.days[i].wet, "wind": 0.0, "job": d.id, "index": i})
 			add_child(c)
+			await _in_the_open(c, d, i)
 			await get_tree().physics_frame
 			await get_tree().physics_frame
 			var plan := RoutePlanner.new(c)

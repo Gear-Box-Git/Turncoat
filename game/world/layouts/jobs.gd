@@ -61,7 +61,7 @@ static func _first_wash(k: LayoutKit, _day: int) -> Dictionary:
 		k.prop("pole", x, 35.5, 0.0, 0.0, {"h": 3.1})
 	for e: Array in [[74.0, 36.5], [74.0, 35.9]]:
 		k.prop("pole", e[0], e[1], 0.0, 0.0, {"h": 3.1})
-	_box(k, Vector3(75.4, 3.6, 32.2), Vector3(1.7, 0.8, 0.8), CityShell.PLANK, Color(0.5, 0.36, 0.26))
+	k.prop("desk", 75.4, 32.2, 3.2)
 	k.prop("chair", 75.4, 31.6 + 1.5, 3.2, 180.0)
 	k.prop("shelf", 72.6, 31.6, 3.2)
 	k.prop("sack", 63.4, 32.2, 3.2)
@@ -141,7 +141,7 @@ static func _high_wind(k: LayoutKit, _day: int) -> Dictionary:
 ## A trellis to the ridge of the great glasshouse and a pane that opens.
 static func _under_glass(k: LayoutKit, _day: int) -> Dictionary:
 	k.d.climbs.append({"kind": "trellis", "pos": Vector3(77.55, 0, -70.0), "side": E, "size": Vector2(1.8, 3.15), "green": "vine_a"})
-	_box(k, Vector3(74, 0.42, -58.6), Vector3(1.6, 0.84, 0.8), CityShell.PLANK, Color(0.55, 0.5, 0.4))
+	k.prop("desk", 74.0, -58.6)
 	k.marker("minutes", Vector3(74, 0.9, -58.6), 0.0)
 	k.marker("glass_ridge", Vector3(74.4, 4.75, -63.4), 0.0)
 	k.marker("glass_pane", Vector3(74.7, 4.6, -68.0), 0.0)
@@ -155,8 +155,8 @@ static func _under_glass(k: LayoutKit, _day: int) -> Dictionary:
 static func _hidden_book(k: LayoutKit, day: int) -> Dictionary:
 	for at: Vector2 in [[Vector2(20.6, -62.6), Vector2(28.4, -62.8), Vector2(16.2, -60.6)], [Vector2(23.4, -65.2), Vector2(16.4, -57.0), Vector2(33.0, -58.4)], [Vector2(28.4, -62.8), Vector2(23.4, -65.2), Vector2(33.0, -58.4)]][day]:
 		k.prop("pole", at.x, at.y, 0.0, 0.0, {"h": 1.7})
-	k.marker("brick", Vector3(25.6, 1.25, -60.12), PI)
-	k.marker("brick_front", Vector3(25.6, 0, -61.2), 0.0)
+	k.marker("brick", Vector3(24.27, 1.25, -60.02), PI)
+	k.marker("brick_front", Vector3(24.3, 0, -61.2), 0.0)
 	k.marker("hale", Vector3(31.4, 0, -61.6), PI * 0.5)
 	k.marker("lamp_lane", Vector3(17.0, 0, -62.4), 0.0)
 	k.marker("wall_top", Vector3(24.0, 2.3, -64.0), PI)
@@ -180,14 +180,15 @@ static func _running_orange(k: LayoutKit, _day: int) -> Dictionary:
 	for x: float in [-0.95, 0.95]:
 		k.d.boxes.append({"at": Vector3(-65.37 + x, 10.85, 32.15), "size": Vector3(0.08, 2.0, 3.7), "basis": Basis.looking_at(along), "layer": CityShell.PLANK, "tint": Color(0.72, 0.34, 0.26), "surface": &"wood"})
 	k.d.paths.append([Vector3(-67.0, 10.6, 38.0), Vector3(-66.4, 9.95, 36.3), Vector3(-65.7, 9.87, 33.4), Vector3(-65.0, 9.78, 30.6), Vector3(-64.8, 9.6, 29.2)])
-	_box(k, Vector3(-56.0, 0.42, 26.0), Vector3(0.8, 0.84, 2.0), CityShell.PLANK, Color(0.45, 0.28, 0.2))
+	k.prop("desk", -56.0, 26.0, 0.0, 90.0)
 	k.prop("shelf", -58.5, 20.55, 0.0)
 	k.prop("shelf", -60.6, 20.55, 0.0)
 	k.prop("shelf", -58.5, 30.45, 0.0, 180.0)
 	k.prop("shelf", -60.6, 30.45, 0.0, 180.0)
 	k.prop("chair", -55.0, 26.0, 0.0, 90.0)
 	## a rack of files: whoever comes in by the balcony has time to look round it
-	_box(k, Vector3(-59.3, 1.1, 28.3), Vector3(3.2, 2.2, 0.4), CityShell.PLANK, Color(0.5, 0.36, 0.26))
+	for x: float in [-60.2, -58.3]:
+		k.prop("shelf", x, 28.3, 0.0)
 	k.marker("refusal", Vector3(-56.1, 0.88, 25.7), 0.0)
 	k.marker("registry_in", Vector3(-62.0, 0, 25.5), -PI * 0.5)
 	k.marker("registry_door", Vector3(-65.6, 0, 25.5), -PI * 0.5)

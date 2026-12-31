@@ -52,8 +52,9 @@ float dye_wool(int id) {
 	return id == 0 ? 0.92 : (id == 2 ? 0.68 : 0.62);
 }
 
-// Thread colour that shows on the dye in shade as well as sun.
-vec3 dye_thread(vec3 dye) {
-	float l = dot(dye, vec3(0.3, 0.59, 0.11));
+// Thread colour that shows on the dye in shade as well as sun. Light or dark thread
+// goes by the plain dye: by the shaded one, a deep fold turned single dots white.
+vec3 dye_thread(vec3 dye, vec3 plain) {
+	float l = dot(plain, vec3(0.3, 0.59, 0.11));
 	return mix(mix(dye, vec3(0.88, 0.80, 0.62), 0.78), dye * vec3(0.30, 0.22, 0.20), step(0.30, l));
 }

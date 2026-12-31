@@ -311,10 +311,10 @@ func _turn_view(want: Vector3, dt: float) -> void:
 		rig._look(Vector2(-signf(off) * minf(2.4, absf(off) * 2.0) * dt, 0.0) / float(Settings.get_v("look_sens")))
 
 
-## Down in the street with the roof far overhead: nobody keeps on at that jump.
+## Down in the street, or on some low ledge, with the roof far overhead: nobody keeps on at that jump.
 func _see_it_missed(p: Player, dt: float) -> void:
 	var s: Dictionary = _bot._step() if _bot != null and not _bot.done else {}
-	var short: bool = p.is_on_floor() and s.get("via", "") == "jump" and (s.to as Vector3).y - p.global_position.y > 3.0
+	var short: bool = (p.is_on_floor() or p.state == &"hang") and s.get("via", "") == "jump" and (s.to as Vector3).y - p.global_position.y > 3.0
 	_short_t = _short_t + dt if short else 0.0
 	if _short_t > 2.0:
 		_short_t = 0.0

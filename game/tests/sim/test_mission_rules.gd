@@ -174,3 +174,29 @@ func test_near_misses() -> void:
 			check(p.crowd.immune_until > p.crowd.now + 3.0, "a moment to be gone")
 		await end(p)
 	Settings.values["difficulty"] = 1
+
+
+## A lookout with nothing left to show gives the sign up to the next.
+func test_the_sign_leaves_a_lookout_that_is_done() -> void:
+	var p := await begin("first_wash", 0, "")
+	await _still(p, Vector3(38.0, 6.7, 41.0))
+	check(p.runner.goal().distance_to(Vector3(38.0, 6.6, 41.0)) < 0.5, "the nearest first: %s" % p.runner.goal())
+	p.runner.noted["pock"] = true
+	p.runner.noted["hatch"] = true
+	check(p.runner.goal().distance_to(Vector3(66.0, 11.8, 54.0)) < 0.5, "then the one that shows the porters: %s" % p.runner.goal())
+	p.runner.noted["porters"] = true
+	check(p.runner.goal().is_finite(), "and somewhere at all")
+	await end(p)
+
+
+## A lamp out of reach from the wall above it: the test walker gets down and tries again.
+func test_the_walker_gets_down_from_a_wall_top() -> void:
+	var p := await begin("hidden_book", 0, "walls")
+	p.crowd.immune_until = INF
+	p.player.coat.set_dry(Dye.GREEN)
+	p.runner.enter(p.runner.stage_index("lamps"))
+	p.runner._on_used(p.runner.thing("lamp_a"))
+	p.player.warp(Transform3D(Basis(), Vector3(27.5, 2.35, -63.9)))
+	await until(p, func() -> bool: return p.runner.stage().id != "lamps", 90.0)
+	check(p.runner.stage().id != "lamps", "still there, at %s\n%s" % [p.player.global_position, "\n".join(p.bot.trace.slice(-8))])
+	await end(p)

@@ -8,7 +8,7 @@ extends RefCounted
 ##          act (animation while standing), hidden}
 ## parties: {id, name, count, wears, path [Vector3 or marker, ...], wait (s at
 ##          the ends), pace, model, load (their hands are full, true),
-##          mood, held (waits for the job), once (does not come back)}
+##          mood, holds (a kit piece), held (waits for the job), once (does not come back)}
 
 const BESIDE := 2.6
 
@@ -80,6 +80,7 @@ func add(d: Dictionary) -> Npc:
 	var at := place(d.at)
 	var n := crowd.spawner.add_special(d.get("model", "folk_a"), d.get("name", "Local"), at, d.get("wears", Dye.NONE))
 	n.quarter = d.get("quarter", Quarter.at(at))
+	n.look.number = _number(n.person_name)
 	people[d.id] = n
 	info[d.id] = d
 	n.set_meta(&"home", at)
@@ -99,6 +100,15 @@ func add(d: Dictionary) -> Npc:
 	if d.has("turns"):
 		_turn[d.id] = [0, 0.0]
 	return n
+
+
+## The same face, hat and clothes whenever somebody of this name comes along, on
+## any day and in any job; two of a name in one place differ.
+func _number(who: String) -> int:
+	var k := hash(who) % 4096
+	while people.values().any(func(o: Variant) -> bool: return is_instance_valid(o) and (o as Npc).look.number == k):
+		k += 1
+	return k
 
 
 func person(id: String) -> Npc:
@@ -151,6 +161,13 @@ func add_party(d: Dictionary) -> Party:
 		var n := crowd.spawner.add_special(d.get("model", NpcLook.FOLK[(i * 2 + hash(d.id)) % NpcLook.FOLK.size()]), d.get("name", "Porter"), p.path[0] + _slot(i), d.get("wears", Dye.NONE))
 		n.wears = d.get("wears", Dye.NONE)
 		p.folk.append(n)
+		if d.has("name"):
+			n.look.number = _number(n.person_name) + i
+		if d.has("holds"): # his own thing, not a basket
+			n.look.sheet = true
+			var held := KitNode.make(d.holds)
+			held.position = Vector3(0, 1.1, -0.4)
+			n.add_child(held)
 		if d.get("load", true) and n.look != null:
 			n.look.carry(true)
 		if d.has("mood") and n.look != null:
