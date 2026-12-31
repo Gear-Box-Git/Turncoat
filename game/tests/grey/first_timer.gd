@@ -329,6 +329,8 @@ func _load_stage() -> void:
 	_closest_t = 0.0
 	_tried.clear()
 	_stops.clear()
+	_rest_at = Vector3.INF # where the last goal stood says nothing about this one
+	_rest_t = 0.0
 	_doing = ""
 	_dressed = false
 	_watched = 0.0

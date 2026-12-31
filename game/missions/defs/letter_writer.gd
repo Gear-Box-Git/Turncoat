@@ -8,6 +8,13 @@ const R := Dye.RED
 const O := Dye.ORANGE
 const PENS := [["Ilo", "Nine pens and a very small ruler. And a biscuit. The biscuit is mine."]]
 
+## A word each, for whoever looks: one for every way in.
+const SLIPS := {
+	"a": [["Ilo", "\"Loaf.\" One word, on a crust. So bread goes in and words come out."]],
+	"b": [["Ilo", "\"Form.\" On the back of a form. That's a word, or a very short complaint."]],
+	"c": [["Ilo", "\"Up.\" That's all it says. Up. I like her already."]],
+}
+
 
 static func data() -> Dictionary:
 	return {
@@ -83,6 +90,9 @@ static func data() -> Dictionary:
 				"lines": [["Pip", "My kite's on top of there. And my shoe. The shoe was to get the kite."], ["Ilo", "By this ladder?"], ["Pip", "Well, not by the stairs. Mum's on the stairs."]]},
 			{"id": "wil", "on": "wil", "text": "Look where Wil is looking", "stage": "eyes", "again": true,
 				"lines": [["Wil", "Best view in the courts. Fifty rungs. I counted forty-nine and then it was tea."]]},
+			_slip("a", 0, Vector3(-62.4, 0.1, 52.6)), _slip("b", 0, Vector3(-52.8, 0.1, 47.2)), _slip("c", 0, Vector3(-84.0, 9.7, 71.6)),
+			_slip("a", 1, Vector3(-66.6, 0.1, 69.6)), _slip("b", 1, Vector3(-70.6, 0.1, 31.8)), _slip("c", 1, Vector3(-85.0, 9.7, 77.4)),
+			_slip("a", 2, Vector3(-62.4, 0.1, 52.6)), _slip("b", 2, Vector3(-70.6, 0.1, 31.8)), _slip("c", 2, Vector3(-56.0, 12.9, 44.0)),
 			{"id": "to_gran", "on": "gran", "text": "Give Widow Ash the letter", "stage": "true",
 				"lines": [["Widow Ash", "\"Thank you for the bread. The seeds were the best part.\" Oh. So it was her."], ["Ilo", "She asks if you'll have tea."], ["Widow Ash", "I'll bring a loaf."]]},
 			{"id": "to_sorrel", "on": "sorrel", "text": "Give Sorrel the letter", "stage": "true",
@@ -108,6 +118,7 @@ static func data() -> Dictionary:
 			{"id": "ask", "type": "gather", "of": ["gran", "sorrel", "bram"], "need": 2, "title": "The regulars", "text": "Ask the people who come and go at the jail: a widow, a runner, a tiler.", "hint": "One of the regulars",
 				"say": [["Ilo", "Somebody goes in there every day. I'd like to be somebody."]],
 				"nudges": [["Ilo", "One brings bread, one brings paper, one mends the roof."], ["Ilo", "The tiler will be up where the tiles are."]]},
+			_slips(0, "two in the street east of the jail, one on the roof west of its yard"), _slips(1, "one in the jail yard, one in the lane by the red tower, one on the roof west of the yard"), _slips(2, "one in the street east of the jail, one in the lane by the red tower, one on the roof across from it"),
 			{"id": "free", "type": "take", "main": true, "thing": "latch", "title": "Tamsin Quill", "text": "Open Tamsin's cell in the jail", "hint": "The cell",
 				"say": [["Ilo", "One door, one skylight, one jailer with a loaf-shaped weakness."]],
 				"nudges": [["Ilo", "He lets in bread and he lets in paper. He never looks up."], ["Ilo", "A visitor's coat with a loaf, or a runner's coat with a form. Or no coat at all, from above."], {"mix": O}]},
@@ -137,6 +148,16 @@ static func data() -> Dictionary:
 		],
 		"exit": Vector3(-27.0, 0, 16.2), "letter": -1, "tool": "", "reward": "",
 	}
+
+
+static func _slip(which: String, day: int, at: Vector3) -> Dictionary:
+	return {"id": "slip_" + which, "days": [day], "at": at, "look": "basket", "reach": 0.8, "text": "Look under the crumbs", "stage": "slips", "stays": true, "lines": SLIPS[which]}
+
+
+static func _slips(day: int, where: String) -> Dictionary:
+	return {"id": "slips", "days": [day], "type": "gather", "of": ["slip_a", "slip_b", "slip_c"], "need": 2, "title": "Under the crumbs", "text": "Search two of the bread baskets that came back out of the jail: %s." % where, "hint": "An empty basket",
+		"say": [["Ilo", "Bread goes in. Baskets come out. Baskets that somebody has been alone with."]],
+		"nudges": [["Ilo", "She writes for a living. She'd write on a crumb, if it held still."], ["Ilo", "Three baskets, and each will have an opinion about how to get in."]]}
 
 
 static func _pens(day: int, where: String, say: Array) -> Dictionary:

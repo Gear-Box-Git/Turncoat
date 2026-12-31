@@ -18,8 +18,8 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Sounds for the new jobs: lamps put out, a flag run up, a crane that rattles before it moves off, letters fluttering over the roofs, rain heard from a dry doorway and a crowd that shuffles aside.
 - Ivy hangs from some eaves, and weeds have taken root where roof tiles broke.
 - If the graphics driver is too old to show the colours right, the title says so and what helps.
-
 - One more decision in five jobs: a seal for the notice, a second visit to a crane that has grown wary, ropes to tie in the storm, a place for Oda's ribbons, and somebody to hear the last letter first.
+- Five jobs have one more thing to do: overhear a merchant with two prices, muffle alarm bells before a theft, look for words under bread crumbs, listen to two neighbours at a gate by night, and carry seedlings across the square.
 
 ### Changed
 - In the first job a warden's first grabs slip off the wet coat, and the hunt starts later. On the gentle setting the first two grabs miss in every job.
@@ -35,6 +35,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Hanging cloth falls in deep, close folds, at rest and when somebody runs through it.
 
 ### Fixed
+- On the second day of Running orange no warden walks through the lane where orange is mixed.
 - Wardens' helmets, townspeople's hair and long skirts hold up from every side, close by and through the spyglass: no scalp through hair, no skirt through a coat, no crumpled brass.
 - A warden who loses his helmet under a falling sheet walks over, picks it up and puts it on. It used to fly back and hang in the air beside his head.
 - A lost helmet stops at the edge of the quay or a roof, and never rests inside a step. It used to fall for ever.

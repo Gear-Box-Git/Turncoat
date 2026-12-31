@@ -105,7 +105,7 @@ func test_late_dispatches_are_still_delivered() -> void:
 		p.runner._on_used(p.runner.thing("usher"))
 		eq(p.runner.stage().id, "run", "one to go")
 		p.runner._on_used(p.runner.thing("cook"))
-		eq(p.runner.stage().id, "refusal", "late %s: on to the registry" % late)
+		eq(p.runner.stage().id, "bells", "late %s: on to the bells" % late)
 		await seconds(6.0)
 		eq("Both before the bell" in shown, not late, "praise only when in time")
 		Events.callout.disconnect(see)

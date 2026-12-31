@@ -26,6 +26,8 @@ static func data() -> Dictionary:
 			{"id": "pock", "model": "warden", "name": "Doorman Pock", "at": Vector3(72.0, 0, 39.0), "days": [1], "turns": [["gallery", 6.0], ["hall_east", 9.0], ["hall_west", 7.0]]},
 			{"id": "second", "model": "warden", "name": "Warden", "at": Vector3(63.8, 0, 38.4), "days": [1], "turns": [["hall_west", 10.0], ["market_house", 5.0]]},
 			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(30.4, 6.4, 12.4), "face": Vector3(34, 6.4, 8), "wears": Dye.NONE},
+			{"id": "pell", "model": "folk_f", "name": "Merchant Pell", "at": Vector3(56.0, 0, 44.2), "face": Vector3(54.0, 0, 44.8), "wears": Y, "sight": 0.0},
+			{"id": "buyer", "model": "folk_b", "name": "A buyer", "at": Vector3(54.2, 0, 44.8), "face": Vector3(56.0, 0, 44.2), "wears": Y, "sight": 0.0},
 			{"id": "greta", "model": "folk_e", "name": "Marguerite", "at": Vector3(46.4, 0, 40.9), "face": Vector3(49, 0, 38), "wears": Y},
 		],
 		"parties": [
@@ -76,6 +78,10 @@ static func data() -> Dictionary:
 				"nudges": [["Ilo", "South from here, along the ridge. The big hall is the one everybody goes into."], ["Ilo", "Stand still, look closer. The town does the rest."]]},
 			{"id": "pears", "type": "deliver", "thing": "greta", "title": "Somebody's pears", "text": "Carry the pears by the north stall down the market street to Marguerite", "hint": "Marguerite", "say": [["Ilo", "Before all that: somebody has left her pears in the middle of the street."]],
 				"nudges": [["Ilo", "A basket, on the street, all by itself. North end of the market."], ["Ilo", "If I run, I'll drop them. Gently does it."]]},
+			{"id": "price", "type": "listen", "at": Vector3(55.0, 0, 44.4), "r": 8.0, "dy": 7.5, "title": "Two prices", "text": "Hear Merchant Pell out, by the well. Stand close, and don't get stared at", "hint": "Merchant Pell",
+				"say": [["Marguerite", "Leave that coat alone, it carried my pears! ...Pell's by the well again, love. Go and listen to him."]],
+				"nudges": [["Ilo", "Near enough to hear, slow enough to be nobody."], ["Ilo", "In yellow I'm just somebody waiting for a melon."]],
+				"lines": [["A buyer", "Two prices on one melon, Pell?"], ["Merchant Pell", "One for the market, one for the harbour. They started it."], ["A buyer", "Says who?"], ["Merchant Pell", "Says my ledger. Upstairs, on my desk. In a very good hand."], ["A buyer", "Yours?"], ["Merchant Pell", "...A very good hand."]]},
 			{"id": "ledger", "type": "take", "main": true, "thing": "ledger", "title": "Pell's ledger", "text": "Take the ledger from the upstairs desk in the market house", "hint": "Upstairs desk",
 				"say": [["Ilo", "One building, more doors than sense."]],
 				"nudges": [["Ilo", "A door that minds coats. A door that minds nothing. And a roof."], ["Ilo", "Yellow, and something in my hands. Or nobody's hands at all, from above."], ["Ilo", "The hatch is open. It's been open the whole time."]]},
@@ -106,3 +112,12 @@ static func data() -> Dictionary:
 static func _page(day: int, where: String, say: Array) -> Dictionary:
 	return {"id": "page", "days": [day], "type": "take", "thing": "page", "title": "The last page", "text": "Find the page the wind took: %s" % where, "hint": "Something white", "say": say,
 		"nudges": [["Ilo", "Paper goes up before it comes down. So should I."]]}
+
+
+## Whoever has carried Marguerite's pears is all right, and she says so, loudly.
+static func used(r: MissionRunner, id: String) -> void:
+	if id != "greta":
+		return
+	r.crowd.hunt.give_up()
+	Game.suspicion.reset()
+	r.crowd.immune_until = r.crowd.now + 10.0

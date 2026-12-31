@@ -41,6 +41,7 @@ static func data() -> Dictionary:
 			{"id": "bosun", "model": "folk_d", "name": "Bosun Tarr", "at": Vector3(-79.6, -0.4, -71.4), "wears": B, "days": [1], "turns": [[Vector3(-72, 0, -74), 9.0], [Vector3(-79.4, 0, -60), 6.0]]},
 			{"id": "trader", "model": "folk_f", "name": "Trader Imre", "at": Vector3(-78.6, -0.4, -49.0), "wears": Y, "turns": [["trader_deck", 6.0], [Vector3(-70, 0, -48), 7.0]]},
 			{"id": "moss", "model": "folk_c", "name": "Moss", "at": Vector3(6.6, 0, -26.4), "face": Vector3(0, 0, -20), "wears": Dye.GREEN},
+			{"id": "joss", "model": "folk_b", "name": "Joss", "at": Vector3(-30.2, 0, -8.6), "face": "blue_start", "wears": B},
 			{"id": "keeper", "model": "folk_b", "name": "Lamp keeper", "at": Vector3(-59.4, 0, -84.6), "face": Vector3(-66, 0, -80), "wears": B},
 			{"id": "vane", "model": "folk_a", "name": "Captain Vane", "at": Vector3(-83.0, 0.05, -73.6), "face": Vector3(-78, 6, -70), "wears": B, "days": [0]},
 			{"id": "vane", "model": "folk_a", "name": "Captain Vane", "at": Vector3(-82.0, 0.25, -91.0), "face": Vector3(-78, 6, -70), "wears": B, "days": [1]},
@@ -74,6 +75,9 @@ static func data() -> Dictionary:
 			_rope("near", "trader_deck", [["Ilo", "Round twice and under. It looks like a knot. It's behaving like a knot."]]),
 			_rope("far", "vane_deck", [["Bosun Tarr", "Who taught you to tie that?"], ["Ilo", "A washing line."], ["Bosun Tarr", "Hm. It'll hold, then."]]),
 			_rope("spar", "mail_spar", [["Ilo", "There. Now the crane has a ship again, and the ship has a crane."]]),
+			{"id": "tray", "at": Vector3(7.8, 0.1, -25.2), "look": "basket_cloth", "text": "Pick up the seedlings", "carry": "seedlings", "again": true, "stage": "tray", "lines": [["Ilo", "Forty small beans, all leaning on each other."]]},
+			{"id": "joss", "on": "joss", "text": "Hand over the seedlings", "stage": "tray", "needs": {"carry": "seedlings"}, "refuse": [["Joss", "Beans? Where? You've got soil on you, and no beans."]],
+				"lines": [["Joss", "Seedlings, from the gardens? I sail past them every week. Nobody ever hands me anything."], ["Ilo", "There's room between the herring. It's in writing."], ["Joss", "Then they'll sit up front, with me."]]},
 			{"id": "moss", "on": "moss", "text": "Give Moss the pilots' letter", "from": "letter"},
 		],
 		"sights": [
@@ -105,14 +109,17 @@ static func data() -> Dictionary:
 			{"id": "away", "type": "escape", "title": "Dry land", "text": "Come down to the wide street with nobody looking", "at": Vector3(-30.0, 0, -47.5), "r": 6.0, "hint": "The rope street"},
 			{"id": "letter", "type": "deliver", "thing": "moss", "title": "Free passage", "text": "Bring the pilots' letter to Moss at the garden gate", "hint": "Moss",
 				"done": [{"event": "letter_delivered", "data": {"quarter": Quarter.BLUE}}]},
+			{"id": "tray", "type": "deliver", "thing": "joss", "title": "Room between the herring", "text": "Pick up Moss's seedlings and carry them to Joss, who sails tonight, across the square at the harbour gate. No jumping, and mind whose side you are on", "hint": "Joss",
+				"say": [["Moss", "Then somebody had better take them up on it. These have been ready for seven springs."], ["Ilo", "These ones?"], ["Moss", "Their great-great-grandchildren. Don't shake them. Nobody here will shake you."]],
+				"nudges": [["Ilo", "The tray is by Moss's feet. If I jump, the beans go back to Moss."], ["Ilo", "Straight over the top of the square. Two quarters, one coat. Which side will mind it less?"]]},
 		],
 		"routes": [
 			{"id": "gangplank", "name": "Up the gangplank", "plain": false, "hint": "Blue is crew", "gate": [{"at": "vane_gang", "r": 4.0}, {"dye": B}],
-				"bot": {"vane": [{"dye": B, "left": 40.0}], "mail": [{"dye": B, "left": 60.0}, {"to": Vector3(-70.0, 0.05, -74.0)}, {"to": "vane_gang"}, {"use": "*"}]}},
+				"bot": {"tray": [{"dye": B, "left": 60.0}, {"use": "tray"}, {"use": "joss", "pace": "walk", "by": "street"}], "vane": [{"dye": B, "left": 40.0}], "mail": [{"dye": B, "left": 60.0}, {"to": Vector3(-70.0, 0.05, -74.0)}, {"to": "vane_gang"}, {"use": "*"}]}},
 			{"id": "masts", "name": "Through the rigging", "plain": true, "hint": "A spar runs from the north crane to the mast", "gate": [{"at": Vector3(-72.3, 9.2, -61.4), "r": 2.4}],
-				"bot": {"vane": [{"dye": B, "left": 40.0}], "mail": [{"to": "mail_spar", "by": "roof"}, {"until": "calm_air", "limit": 40.0}, {"use": "*", "by": "roof"}]}},
+				"bot": {"tray": [{"dye": B, "left": 60.0}, {"use": "tray"}, {"use": "joss", "pace": "walk", "by": "street"}], "vane": [{"dye": B, "left": 40.0}], "mail": [{"to": "mail_spar", "by": "roof"}, {"until": "calm_air", "limit": 40.0}, {"use": "*", "by": "roof"}]}},
 			{"id": "traders", "name": "With the traders", "plain": false, "hint": "Yellow or green, with a basket, over the near ship", "gate": [{"at": "trader_deck", "r": 3.5}, {"used": "goods"}],
-				"bot": {"vane": [{"dye": B, "left": 40.0}], "mail": [{"dye": Y, "left": 60.0}, {"use": "goods"}, {"to": "vane_deck"}, {"use": "*"}]}},
+				"bot": {"tray": [{"dye": B, "left": 60.0}, {"use": "tray"}, {"use": "joss", "pace": "walk", "by": "street"}], "vane": [{"dye": B, "left": 40.0}], "mail": [{"dye": Y, "left": 60.0}, {"use": "goods"}, {"to": "vane_deck"}, {"use": "*"}]}},
 		],
 		"letter": Quarter.BLUE, "tool": "hook", "reward": "Line hook: catch lines from further off, and ride them faster",
 	}
@@ -153,6 +160,10 @@ static func used(r: MissionRunner, id: String) -> void:
 		_fly_flag(r)
 	elif id == "mail":
 		_blow(r)
+	elif id in ["moss", "tray"]: # by the garden gate nobody chases anybody who helps with the beans
+		r.crowd.hunt.give_up()
+		Game.suspicion.reset()
+		r.crowd.immune_until = r.crowd.now + 12.0
 
 
 ## Now it does blow.
