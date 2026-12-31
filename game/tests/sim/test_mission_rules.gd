@@ -174,3 +174,16 @@ func test_near_misses() -> void:
 			check(p.crowd.immune_until > p.crowd.now + 3.0, "a moment to be gone")
 		await end(p)
 	Settings.values["difficulty"] = 1
+
+
+## A lookout with nothing left to show gives the sign up to the next.
+func test_the_sign_leaves_a_lookout_that_is_done() -> void:
+	var p := await begin("first_wash", 0, "")
+	await _still(p, Vector3(38.0, 6.7, 41.0))
+	check(p.runner.goal().distance_to(Vector3(38.0, 6.6, 41.0)) < 0.5, "the nearest first: %s" % p.runner.goal())
+	p.runner.noted["pock"] = true
+	p.runner.noted["hatch"] = true
+	check(p.runner.goal().distance_to(Vector3(66.0, 11.8, 54.0)) < 0.5, "then the one that shows the porters: %s" % p.runner.goal())
+	p.runner.noted["porters"] = true
+	check(p.runner.goal().is_finite(), "and somewhere at all")
+	await end(p)

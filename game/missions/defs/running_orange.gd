@@ -91,7 +91,7 @@ static func data() -> Dictionary:
 			{"id": "queue", "at": Vector3(-50.6, 0, 24.0), "note": "The tax queue. It has a queue of its own", "days": [2]},
 		],
 		"stages": [
-			{"id": "look", "type": "scout", "title": "Running orange", "text": "Look the courts over from the roofs round the red tower.", "at": [Vector3(-45.4, 12.8, 35.0), Vector3(-72.0, 9.8, 36.2), Vector3(-62.0, 15.0, 72.0)], "sights": ["door", "balcony", "clerks", "tilly", "queue"], "need": 3, "hint": "A view of the red tower",
+			{"id": "look", "type": "scout", "title": "Running orange", "text": "Look the courts over from the roofs round the red tower.", "at": [Vector3(-72.0, 9.8, 36.2), Vector3(-62.0, 15.0, 72.0)], "sights": ["door", "balcony", "clerks", "tilly", "queue"], "need": 3, "hint": "A view of the red tower",
 				"nudges": [["Ilo", "The red tower's west of here. Every path in the courts ends at its door."], ["Ilo", "One roof shows the front, another shows the side. I've got all these roofs."]]},
 			{"id": "bag", "type": "deliver", "thing": "tilly", "title": "Sore feet", "text": "Talk to the messenger resting by the fountain, in the yard south of the jail", "hint": "Messenger Tilly",
 				"say": [["Ilo", "A messenger, sitting down. That's like seeing a fish on a bench."]],

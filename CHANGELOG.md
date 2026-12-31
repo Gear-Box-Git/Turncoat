@@ -23,7 +23,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - In Before noon, work out from what people heard which of three baskets the goose is in. In The swinging crane, follow the clerk with the receipts.
 
 ### Changed
-- In the first job a warden's first grabs slip off the wet coat, and the hunt starts later. On the gentle setting the first two grabs miss in every job.
+- In the first two jobs a warden's first grabs slip off the wet coat, and in the first the hunt starts later. On the gentle setting the first two grabs miss in every job.
 - People with a name look the same in every job, and the way their lines describe them.
 - In the Purple Room the goal sign leads through the front door and up the stairs.
 - Errands done within a part of a job stay done when you close the game or go back to the last safe point.
@@ -36,6 +36,8 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Hanging cloth falls in deep, close folds, at rest and when somebody runs through it.
 
 ### Fixed
+- When you look a place over, the goal sign goes on to the next lookout once this one has nothing left to show. In Running orange the first lookout shows enough on its own.
+- On the second day of The letter-writer the pen case lies on a crate, not inside it.
 - Whatever Ilo hands over leaves his hands: the pears, the goose, the snuffer. He used to walk on with it in his arms.
 - Tamsin no longer walks through crates on her way out of the jail.
 - On the second day of Running orange no warden walks through the lane where orange is mixed.

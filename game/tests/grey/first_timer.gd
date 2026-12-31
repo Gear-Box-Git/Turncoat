@@ -137,7 +137,7 @@ func _see(p: Player) -> void:
 			_cloths[c.uid] = c
 	for id: String in r.things:
 		var t: MissionThing = r.things[id]
-		if t.enabled and not t.done and not _known.has(id) and _in_view(t.global_position, eye, cam, wide, tall, 40.0 if t.data.get("fits", false) else 16.0) and seen.clear(eye, t.global_position + Vector3.UP * 0.3):
+		if t.enabled and not t.done and not _known.has(id) and (t.global_position.distance_to(p.global_position) < 2.0 or _in_view(t.global_position, eye, cam, wide, tall, 40.0 if t.data.get("fits", false) else 16.0) and seen.clear(eye, t.global_position + Vector3.UP * 0.3)):
 			_known[id] = true
 
 
@@ -608,8 +608,10 @@ func _decide(p: Player) -> void:
 		return
 	if kind == "scout" and _scout(p):
 		return
-	if not _stops.is_empty() and _missing(p) == "" and flat < 2.2 and absf(target.y - here.y) < 2.0:
-		_do("wait", [{"wait": 1.0}])
+	if not _stops.is_empty() and _missing(p) == "" and flat < 3.2 and absf(target.y - here.y) < 2.0:
+		var there := r.goal().distance_to(here) < 3.6 and _known.has(_goal_id()) # it moves, and now it is here
+		var up_to := _use_goal(_goal_id()) if there else {}
+		_do("use" if not up_to.is_empty() else "wait", [up_to if not up_to.is_empty() else {"wait": 1.0}])
 		return
 	if _fetch_colour(p) or _dress(p, target):
 		return
@@ -850,7 +852,7 @@ func _weigh(p: Player, worth: Callable, most: float) -> Dictionary:
 
 
 func _go_closer(p: Player, target: Vector3) -> void:
-	if _closest_t > 25.0 and p.global_position.y - target.y > 8.0 and _leap_of_faith(p, target, 14.5): # up a tower, and round and round
+	if _closest_t > 25.0 and p.global_position.y - maxf(target.y, r.goal().y) > 8.0 and _leap_of_faith(p, target, 14.5): # up a tower, and round and round
 		return
 	var marked := r.on_the_way() # the sign stands on the very spot: no doubt about that one
 	var way := _weigh(p, func(at: Vector3, sofar: float) -> float:

@@ -18,6 +18,8 @@ var r: MissionRunner
 var looked := {} ## id -> seconds
 var _signs := {} ## id -> Node3D
 var _hint_t := 0.0
+var _worth: Array = []
+var _worth_at: Array = [] ## the stage and how many were noted when _worth was worked out
 
 
 func _init(runner: MissionRunner) -> void:
@@ -59,6 +61,18 @@ func view() -> Array:
 		var c := r.play.rig.camera
 		return [c.global_position, -c.global_basis.z, p.looking_closer]
 	return [head, Vector3.ZERO, false]
+
+
+## The places the stage names that still have something to show. Where all there is
+## has been noted the sign does not stay: whoever stands there wants to know what next.
+func worth_it(places: Array) -> Array:
+	var at := [r.index, r.noted.size()]
+	if at != _worth_at:
+		_worth_at = at
+		var left := wanted().filter(func(e: Dictionary) -> bool: return not r.noted.has(e.id))
+		_worth = places.filter(func(a: Variant) -> bool:
+			return left.any(func(e: Dictionary) -> bool: return can_see(r.place(a) + Vector3.UP * 1.6, e)))
+	return places if _worth.is_empty() else _worth
 
 
 func can_see(from: Vector3, e: Dictionary) -> bool:
