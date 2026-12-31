@@ -187,7 +187,17 @@ func _hidden_point() -> Vector3:
 	return Vector3.INF
 
 
+## Somewhere in the street, and not in a pillar or a stall that stands there.
 func _street_point(near := Vector3.INF, radius := INF) -> Vector3:
+	var at := _along_street(near, radius)
+	for attempt in 7:
+		if crowd.refill.is_free(at):
+			break
+		at = _along_street(near, radius)
+	return at
+
+
+func _along_street(near: Vector3, radius: float) -> Vector3:
 	var g := crowd.graph
 	var i := g.random_street_node(crowd.rng, near, radius)
 	if i < 0:

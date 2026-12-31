@@ -107,7 +107,7 @@ static func _cross(s: Dictionary, o: Dictionary) -> void:
 
 ## Adds roof nodes, beams and climbs to the street graph, and returns every
 ## roof-to-roof move a runner has: [{a, b, kind, gap, rise}] with building ids.
-static func roofs(g: StreetGraph, layouts: Array) -> Array[Dictionary]:
+static func roofs(g: StreetGraph, layouts: Array, solids: CitySolids = null) -> Array[Dictionary]:
 	var all: Array[Dictionary] = []
 	for l: Dictionary in layouts:
 		for b: Dictionary in l.buildings:
@@ -138,7 +138,8 @@ static func roofs(g: StreetGraph, layouts: Array) -> Array[Dictionary]:
 			var near := g.nearest_node(foot)
 			if c.pos.y < 0.5 and near >= 0 and c.has("building"):
 				var a := g.add_node(foot)
-				g.add_edge(near, a, 1.5)
+				var way := Vector2(foot.x - g.pos[near].x, foot.z - g.pos[near].z)
+				_join(g, near, a, 1.5, way.normalized().orthogonal(), solids, 4) # round the corner of the house, not through it
 				var t := g.add_node(Vector3(c.pos.x, CityBuilding.height(_find(all, c.building)), c.pos.z) - n * 1.1, true)
 				g.add_climb(a, t)
 				g.add_edge(t, g.ids[StringName("roof_" + c.building)], 1.5)

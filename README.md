@@ -21,7 +21,7 @@ The pictures come straight from the game, unedited.
 
 ## Play
 
-Downloads for Windows, macOS and Linux are on the [Releases page](https://github.com/gear-box-git/turncoat/releases). Turncoat is in development, so expect rough edges; the [changelog](CHANGELOG.md) says what is new.
+Downloads for Windows, macOS and Linux are on the [Releases page](https://github.com/gear-box-git/turncoat/releases). The [changelog](CHANGELOG.md) says what is new.
 
 You need a 64-bit PC or Mac and a graphics card with Vulkan, Direct3D 12 or Metal. The downloads are not signed with a paid certificate, so Windows and macOS warn you the first time. `README.txt` in the download says what to do then, and where your saves are. The game does not use the network.
 
