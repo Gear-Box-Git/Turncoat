@@ -30,8 +30,8 @@ static func data() -> Dictionary:
 			{"name": "Late sun", "wet": [Dye.BLUE, Dye.YELLOW, Dye.RED], "weather": "Dusk", "wind": 0.3, "wardens": 12, "patrols": "Two wardens round the glass"},
 		],
 		"people": [
-			{"id": "fern", "model": "folk_b", "name": "Gardener Fern", "at": Vector3(72.6, 0, -56.0), "wears": G, "days": [0, 2], "turns": [[Vector3(74, 0, -50), 8.0], [Vector3(74, 0, -66), 7.0]]},
-			{"id": "fern", "model": "folk_b", "name": "Gardener Fern", "at": Vector3(75.6, 0, -65.6), "wears": G, "days": [1], "turns": [[Vector3(74, 0, -76), 7.0], [Vector3(74, 0, -56), 8.0], [Vector3(72, 0, -65), 4.0]]},
+			{"id": "fern", "model": "folk_d", "name": "Gardener Fern", "at": Vector3(72.6, 0, -56.0), "wears": G, "days": [0, 2], "turns": [[Vector3(74, 0, -50), 8.0], [Vector3(74, 0, -66), 7.0]]},
+			{"id": "fern", "model": "folk_d", "name": "Gardener Fern", "at": Vector3(75.6, 0, -65.6), "wears": G, "days": [1], "turns": [[Vector3(74, 0, -76), 7.0], [Vector3(74, 0, -56), 8.0], [Vector3(72, 0, -65), 4.0]]},
 			{"id": "forger", "model": "judge", "name": "A judge", "at": Vector3(72.6, 0, -59.0), "face": Vector3(75.4, 0, -58.4), "act": "talk", "mood": "worried", "sight": 4.0},
 			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(35.4, 6.4, -39.4), "face": "home_green", "wears": Dye.NONE},
 			{"id": "pim", "model": "folk_f", "name": "Pim", "at": Vector3(50.4, 0, -45.6), "face": Vector3(50, 0, -50), "wears": G},

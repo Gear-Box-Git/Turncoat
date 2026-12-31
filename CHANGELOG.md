@@ -18,8 +18,14 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Sounds for the new jobs: lamps put out, a flag run up, a crane that rattles before it moves off, letters fluttering over the roofs, rain heard from a dry doorway and a crowd that shuffles aside.
 - Ivy hangs from some eaves, and weeds have taken root where roof tiles broke.
 - If the graphics driver is too old to show the colours right, the title says so and what helps.
+- One more decision in five jobs: a seal for the notice, a second visit to a crane that has grown wary, ropes to tie in the storm, a place for Oda's ribbons, and somebody to hear the last letter first.
+- Five jobs have one more thing to do: overhear a merchant with two prices, muffle alarm bells before a theft, look for words under bread crumbs, listen to two neighbours at a gate by night, and carry seedlings across the square.
+- In Before noon, work out from what people heard which of three baskets the goose is in. In The swinging crane, follow the clerk with the receipts.
 
 ### Changed
+- In the first job a warden's first grabs slip off the wet coat, and the hunt starts later. On the gentle setting the first two grabs miss in every job.
+- People with a name look the same in every job, and the way their lines describe them.
+- In the Purple Room the goal sign leads through the front door and up the stairs.
 - Errands done within a part of a job stay done when you close the game or go back to the last safe point.
 - Whoever is caught twice in the same place is let out on the side of the goal.
 - The first two jobs have fewer wardens on their first day.
@@ -30,6 +36,9 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Hanging cloth falls in deep, close folds, at rest and when somebody runs through it.
 
 ### Fixed
+- Whatever Ilo hands over leaves his hands: the pears, the goose, the snuffer. He used to walk on with it in his arms.
+- Tamsin no longer walks through crates on her way out of the jail.
+- On the second day of Running orange no warden walks through the lane where orange is mixed.
 - Wardens' helmets, townspeople's hair and long skirts hold up from every side, close by and through the spyglass: no scalp through hair, no skirt through a coat, no crumpled brass.
 - A warden who loses his helmet under a falling sheet walks over, picks it up and puts it on. It used to fly back and hang in the air beside his head.
 - A lost helmet stops at the edge of the quay or a roof, and never rests inside a step. It used to fall for ever.
@@ -38,6 +47,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Under a sloping roof Ilo climbs on from the lower lip to the roof. He used to leap and catch the same lip again and again.
 - Somebody who has the job to offer and small talk too offers the job first.
 - What Ilo carries no longer lies on the ground as well, and is still in his hands after loading a game.
+- A judge's golden stole lies on the robe at every step, instead of sinking into it.
 - The second child in the chase looks like a child, not a small old man.
 - People sit with their skirts over their laps, and eat apples with their mouths.
 - Street lamps keep their roofs when seen from above, barrels and dye tubs no longer let daylight through, and stalls, baskets and the gull's nest have the sides they were missing.

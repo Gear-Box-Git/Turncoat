@@ -32,15 +32,15 @@ static func data() -> Dictionary:
 			{"id": "usher", "model": "folk_c", "name": "Usher Finch", "at": Vector3(-52.6, 0, 15.0), "face": Vector3(-49, 0, 15), "wears": R, "days": [0, 1]},
 			{"id": "binder", "model": "folk_a", "name": "Binder Rook", "at": Vector3(-34.6, 0, 79.6), "face": Vector3(-38, 0, 81), "wears": R, "days": [1, 2]},
 			{"id": "bram", "model": "folk_f", "name": "Clerk Bram", "at": Vector3(-15.0, 0, 51.6), "face": Vector3(-12, 0, 50), "wears": R, "days": [0]},
-			{"id": "ivy", "model": "folk_b", "name": "Clerk Ivy", "at": Vector3(-24.6, 0, 26.6), "face": Vector3(-20, 0, 24), "wears": R, "days": [0]},
+			{"id": "ivy", "model": "folk_d", "name": "Clerk Ivy", "at": Vector3(-24.6, 0, 26.6), "face": Vector3(-20, 0, 24), "wears": R, "days": [0]},
 			{"id": "bram", "model": "folk_f", "name": "Clerk Bram", "at": Vector3(-25.0, 9.6, 57.6), "face": Vector3(-25, 9.6, 50), "wears": R, "days": [1]},
-			{"id": "ivy", "model": "folk_b", "name": "Clerk Ivy", "at": Vector3(-39.6, 0, 16.8), "face": Vector3(-46, 0, 17), "wears": R, "days": [1]},
+			{"id": "ivy", "model": "folk_d", "name": "Clerk Ivy", "at": Vector3(-39.6, 0, 16.8), "face": Vector3(-46, 0, 17), "wears": R, "days": [1]},
 			{"id": "bram", "model": "folk_f", "name": "Clerk Bram", "at": Vector3(-68.6, 9.6, 11.8), "face": Vector3(-70, 9.6, 20), "wears": R, "days": [2]},
-			{"id": "ivy", "model": "folk_b", "name": "Clerk Ivy", "at": Vector3(-31.0, 9.6, 20.4), "face": Vector3(-24, 9.6, 16), "wears": R, "days": [2]},
+			{"id": "ivy", "model": "folk_d", "name": "Clerk Ivy", "at": Vector3(-31.0, 9.6, 20.4), "face": Vector3(-24, 9.6, 16), "wears": R, "days": [2]},
 			{"id": "odo", "model": "folk_c", "name": "Clerk Odo", "at": Vector3(-87.4, 0, 48.2), "face": Vector3(-84, 0, 50), "wears": R, "days": [0]},
 			{"id": "odo", "model": "folk_c", "name": "Clerk Odo", "at": Vector3(-69.6, 0, 71.6), "face": Vector3(-72, 0, 74), "wears": R, "days": [1]},
 			{"id": "odo", "model": "folk_c", "name": "Clerk Odo", "at": Vector3(-52.6, 0, 80.4), "face": Vector3(-49, 0, 80), "wears": R, "days": [2]},
-			{"id": "ada", "model": "folk_b", "name": "Clerk Ada", "at": Vector3(-72.4, 0, 33.4), "face": "red_court", "wears": R},
+			{"id": "ada", "model": "folk_a", "name": "Clerk Ada", "at": Vector3(-72.4, 0, 33.4), "face": "red_court", "wears": R},
 		],
 		"parties": [
 			{"id": "clerks", "name": "Clerk", "count": 4, "wears": R, "wait": 14.0, "path": [Vector3(-73.6, 0, 30.8), Vector3(-69.6, 0, 30.6), Vector3(-66.4, 0, 25.5), Vector3(-62.4, 0, 25.5), Vector3(-58.4, 0, 25.9)]},
@@ -78,6 +78,9 @@ static func data() -> Dictionary:
 				"lines": [["Clerk Ivy", "My sister married a blue. We wave, across the square. Give me the pen."]]},
 			{"id": "odo", "on": "odo", "text": "Ask him to sign again", "stage": "names", "stays": true,
 				"lines": [["Clerk Odo", "He asked who'd refuse. I put my hand up to ask what the question was."], ["Ilo", "And then?"], ["Clerk Odo", "Then I liked it up there. Where do I sign?"]]},
+			_bell("a", Vector3(-45.4, 12.8, 35.0), [["Ilo", "One sock, up the bell. It says \"dunk\" now."]]),
+			_bell("b", Vector3(-72.0, 9.8, 36.2), [["Ilo", "Three scarves and a glove. Sleep well, bell."]]),
+			_bell("c", Vector3(-62.0, 15.0, 72.0), [["Ilo", "This one I've only turned round. It'll ring at the harbour."]]),
 			{"id": "corvin", "on": "corvin", "text": "Give the judge the clerks' letter", "from": "letter"},
 		],
 		"sights": [
@@ -99,10 +102,13 @@ static func data() -> Dictionary:
 			_run(0, "to the cook by the stalls in the cross street, and to the usher on the wide street in the north"),
 			_run(1, "to the usher on the wide street in the north, and to the binder in the lanes in the south-east"),
 			_run(2, "to the cook by the stalls in the cross street, and to the binder in the lanes in the south-east"),
+			{"id": "bells", "type": "gather", "of": ["bell_a", "bell_b", "bell_c"], "need": 2, "title": "Quiet, please", "text": "Muffle two of the three alarm bells on the roofs round the red tower. Which way will you be running?", "hint": "An alarm bell",
+				"say": [["Ilo", "Everybody in there has a bell to pull. Three bells, up on the roofs. I've got two socks."], ["Ilo", "Best to do the ones I'd be running towards."]],
+				"nudges": [["Ilo", "They're where I looked the place over from. I should have brought the socks then."], ["Ilo", "Two will do. The third can have its fun."]]},
 			{"id": "refusal", "type": "take", "main": true, "thing": "refusal", "title": "The registry", "text": "Take the clerks' refusal from the desk in the red tower", "hint": "Registrar's desk",
 				"nudges": [["Ilo", "Messengers run in and out of there like it's their kitchen."], ["Oda", "Two wet colours will get along, if neither has time to dry."], {"mix": O}],
 				"say": [["Ilo", "Nobody hangs messengers out to dry. I'll have to make my own."]]},
-			{"id": "bell", "type": "shake", "person": "registrar", "shout": "The refusal! Ring the bell! Ring all of them!", "at": Vector3(-59.5, 12.8, 42.5), "title": "The bell", "text": "They are ringing for a coat. Lose them, or lose the colour", "hint": "Out of sight",
+			{"id": "bell", "type": "shake", "lead": 6.5, "person": "registrar", "shout": "The refusal! Ring the bell! Ring all of them!", "at": Vector3(-59.5, 12.8, 42.5), "title": "The bell", "text": "They are ringing for a coat. Lose them, or lose the colour", "hint": "Out of sight",
 				"say": [["Ilo", "Underlined, twice, and out. Nobody has even..."]],
 				"nudges": [["Ilo", "A bell can't describe a face. It can only just manage a colour."], ["Ilo", "There's red in every lane here. For once I'd like to look like everybody."]]},
 			_names(0, "Bram: the stalls in the cross street. Odo: its far west end. Ivy: the corner of the square", "Filing day. They get a whole hour, and they walk as far as it goes."),
@@ -127,6 +133,10 @@ static func data() -> Dictionary:
 static func _sack(on: int, where: String) -> Dictionary:
 	return {"id": "sack", "days": [on], "type": "take", "thing": "bag", "title": "Tilly's bag", "text": "Fetch the bag from where Tilly sat down last: %s" % where, "hint": "A messenger's bag",
 		"nudges": [["Ilo", "She sits down a lot, for a messenger. Something flat, about knee height."]]}
+
+
+static func _bell(which: String, at: Vector3, lines: Array) -> Dictionary:
+	return {"id": "bell_" + which, "at": at + Vector3(0, 0.6, 0), "look": "", "stand": at, "reach": 1.2, "text": "Muffle the bell", "sound": "bow_rustle", "stage": "bells", "seconds": 1.0, "stays": true, "lines": lines}
 
 
 static func _run(on: int, where: String) -> Dictionary:

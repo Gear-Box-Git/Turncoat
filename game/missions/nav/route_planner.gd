@@ -465,7 +465,7 @@ func _wet_between(a: Vector3, b: Vector3, keep: int) -> bool:
 	for i in n:
 		var p := a.lerp(b, float(i) / n)
 		var q := a.lerp(b, float(i + 1) / n)
-		for c: Cloth in _veils.get(Vector2i(roundi(p.x), roundi(p.z)), []):
+		for c: Variant in _veils.get(Vector2i(roundi(p.x), roundi(p.z)), []):
 			if is_instance_valid(c) and not c.gone and c.dye != keep and _crosses(c, p, q):
 				return true
 	return false

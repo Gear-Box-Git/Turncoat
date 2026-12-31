@@ -71,7 +71,7 @@ func test_a_hunt_is_shaken_off_by_changing() -> void:
 	p.runner.enter(p.runner.stage_index("shake"))
 	await seconds(1.0)
 	eq(Game.suspicion.level, Suspicion.Level.CALM, "a head start")
-	await seconds(3.5)
+	await seconds(8.0)
 	check(Game.suspicion.matches(Dye.YELLOW), "yellow is wanted")
 	eq(p.runner.stage().id, "shake", "still at it")
 	p.player.coat.set_dry(Dye.BLUE)
@@ -155,3 +155,22 @@ func test_every_perch_can_be_reached() -> void:
 		var r := plan.to_point(p.player.global_position, to, {"dy": 1.7, "reach": 2})
 		check(r.ok, "%s: %s" % [to, r.get("why", "")])
 	await end(p)
+
+
+## The first grabs miss: three in each part of the first job, two in any job on gentle, none on sharp.
+func test_near_misses() -> void:
+	for e: Array in [["first_wash", 0, 3], ["first_wash", 1, 3], ["first_wash", 2, 0], ["high_wind", 0, 2], ["high_wind", 1, 0]]:
+		Settings.values["difficulty"] = e[1]
+		var p := await begin(e[0], 0, "")
+		eq(p.crowd.hunt.slips, e[2], "%s at difficulty %d" % [e[0], e[1]])
+		if e[0] == "first_wash" and e[1] == 1:
+			p.crowd.immune_until = -1.0
+			var w := p.crowd.nearest_warden(p.player.global_position)
+			p.crowd.raise_hunt(w, p.player.coat.dye)
+			w.position = p.crowd.player_pos
+			p.crowd.hunt.try_catch(w)
+			eq(p.crowd.hunt.catching(), false, "slipped away")
+			eq(p.crowd.hunt.slips, 2, "two more")
+			check(p.crowd.immune_until > p.crowd.now + 3.0, "a moment to be gone")
+		await end(p)
+	Settings.values["difficulty"] = 1

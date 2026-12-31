@@ -81,6 +81,8 @@ var _off := Vector3.ZERO ## the way off a wall just let go of
 var _off_t := 0.0
 var _hops := 0 ## up from a wall without getting anywhere
 var _loose := 0.0
+var _tried_at := {} ## what it went to use -> when, last
+var _aloft := 0.0 ## off its feet with no plan
 var _boxed := 0 ## times in a row there was nowhere to go
 var _deaf := 0 ## waits in earshot without a word heard
 var _heard_n := 0
@@ -221,6 +223,12 @@ func _let_loose(i: PlayerIntent, p: Player, dt: float) -> void:
 			_off = -i.dir
 			_off_t = 0.7
 			_loose = 0.0
+		elif _hops >= 2 and p.state == &"hang": # pushing at the wall would take him up it again
+			i.dir = Vector3.ZERO
+			i.run = false
+	_aloft = _aloft + dt if _bot == null and p.state == &"air" else 0.0
+	if _aloft > 3.0: # up and down on an awning: over the edge of it
+		i.dir = Vector3.FORWARD.rotated(Vector3.UP, floorf(_aloft / 1.5) * PI / 2.0)
 	if _off_t > 0.0:
 		_off_t -= dt
 		i.dir = _off
@@ -282,14 +290,21 @@ func _follow_on(p: Player) -> bool:
 ## What the stage wants used: for a gather stage the nearest that is still open.
 func _goal_id() -> String:
 	var s := r.stage()
+	if s.has("among"): # whichever it stands before: one look tells
+		var at := r.goal()
+		for id: String in s.among:
+			if r.thing(id).global_position.distance_to(at) < 0.1:
+				return id
 	if not s.has("of"):
 		return r.goal_thing()
 	var best := ""
 	for id: String in s.of: # one that this very coat will do for comes first
-		if r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).get("dye", -1) == r.player.coat.dye:
+		if not _any_coat() and r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).get("dye", -1) == r.player.coat.dye:
 			return id
 	for id: String in s.of:
 		var t := r.thing(id)
+		if t != null and _any_coat() and int(t.data.get("needs", {}).get("dye", r.player.coat.dye)) != r.player.coat.dye:
+			continue
 		if t != null and not r.got.has(id) and (best == "" or t.global_position.distance_to(r.player.global_position) < r.thing(best).global_position.distance_to(r.player.global_position)):
 			best = id
 	return best
@@ -319,6 +334,8 @@ func _load_stage() -> void:
 	_closest_t = 0.0
 	_tried.clear()
 	_stops.clear()
+	_rest_at = Vector3.INF # where the last goal stood says nothing about this one
+	_rest_t = 0.0
 	_doing = ""
 	_dressed = false
 	_watched = 0.0
@@ -377,6 +394,8 @@ func _target() -> Vector3:
 
 
 func _watch_goal(dt: float) -> void:
+	if r.stage().has("among"): # one of several, and the sign has gone on to the next
+		return
 	if not r.stage().has("thing") or _missing(r.player) != "":
 		return
 	var at := r.goal()
@@ -589,7 +608,7 @@ func _decide(p: Player) -> void:
 		return
 	if kind == "scout" and _scout(p):
 		return
-	if not _stops.is_empty() and flat < 2.2 and absf(target.y - here.y) < 2.0:
+	if not _stops.is_empty() and _missing(p) == "" and flat < 2.2 and absf(target.y - here.y) < 2.0:
 		_do("wait", [{"wait": 1.0}])
 		return
 	if _fetch_colour(p) or _dress(p, target):
@@ -600,10 +619,13 @@ func _decide(p: Player) -> void:
 		return
 	var fetch := _missing(p)
 	var id := fetch if fetch != "" else _goal_id()
-	if id != "" and _known.has(id) and _stops.is_empty():
+	if id != "" and _known.has(id) and (fetch != "" or _stops.is_empty()):
+		if int(tried_doors.get(id, 0)) >= 3 and r.time - float(_tried_at.get(id, 0.0)) > 30.0: # it is there, after all: again
+			tried_doors[id] = 1
 		var go := _use_goal(id, _pace(target)) if int(tried_doors.get(id, 0)) < 3 else {}
 		if not go.is_empty():
 			tried_doors[id] = int(tried_doors.get(id, 0)) + 1
+			_tried_at[id] = r.time
 			_do("use", [go])
 			return
 	if fetch != "" and not _known.has(fetch): # told the place, not the spot
@@ -634,12 +656,17 @@ func _can_get(dye: int) -> bool:
 	return Dye.PRIMARIES.any(func(a: int) -> bool: return have.has(a) and Dye.PRIMARIES.any(func(b: int) -> bool: return a != b and have.has(b) and Dye.mix(a, b) == dye))
 
 
+## Something on the list that asks for no colour at all.
+func _any_coat() -> bool:
+	return (r.stage().get("of", []) as Array).any(func(id: String) -> bool: return r.thing(id) != null and not r.got.has(id) and not r.thing(id).data.get("needs", {}).has("dye"))
+
+
 ## The goal is a list of colours, and the screen says which are left: one that
 ## this wet coat is half way to, or else any it knows cloth for.
 func _fetch_colour(p: Player) -> bool:
 	var left := (r.stage().get("of", []) as Array).filter(func(id: String) -> bool: return r.thing(id) != null and not r.got.has(id) and r.thing(id).data.get("needs", {}).has("dye")) \
 			.map(func(id: String) -> int: return r.thing(id).data.needs.dye)
-	if left.is_empty() or p.coat.dye in left:
+	if left.is_empty() or p.coat.dye in left or _any_coat():
 		return false
 	var best := -1
 	var best_w := INF
@@ -823,6 +850,8 @@ func _weigh(p: Player, worth: Callable, most: float) -> Dictionary:
 
 
 func _go_closer(p: Player, target: Vector3) -> void:
+	if _closest_t > 25.0 and p.global_position.y - target.y > 8.0 and _leap_of_faith(p, target, 14.5): # up a tower, and round and round
+		return
 	var marked := r.on_the_way() # the sign stands on the very spot: no doubt about that one
 	var way := _weigh(p, func(at: Vector3, sofar: float) -> float:
 		if marked and at.distance_to(target) < 1.2:
@@ -853,14 +882,14 @@ func _go_closer(p: Player, target: Vector3) -> void:
 
 
 ## Up a mast with no way on that it knows: jump for something in sight.
-func _leap_of_faith(p: Player, target: Vector3) -> bool:
+func _leap_of_faith(p: Player, target: Vector3, deepest := 9.0) -> bool:
 	var best := Vector3.INF
 	var best_w := INF
 	for k: int in seen.seen:
 		var q := seen.pos(k)
 		var off := q - p.global_position
 		var flat := Vector2(off.x, off.z).length()
-		if flat < 2.0 or flat > 9.0 or off.y > 0.8 or off.y < -9.0:
+		if flat < 2.0 or flat > 9.0 or off.y > 0.8 or off.y < -deepest:
 			continue
 		var w := q.distance_to(target) / 3.0 + TRIED * _staleness(q) + flat
 		if w < best_w:
@@ -870,6 +899,7 @@ func _leap_of_faith(p: Player, target: Vector3) -> bool:
 		return false
 	_boxed = 0
 	_goal_at = best
+	_try_less(best) # not the same leap for ever, if it falls short
 	_note("jumps for %s" % best.snappedf(0.1))
 	_do("go", [{"steps": [{"to": best, "via": "jump", "pace": "sprint", "radius": 1.5}]}])
 	return true

@@ -9,6 +9,7 @@ const ALOFT := 55.0 ## seconds of looking up at a roof nobody manages to climb
 const STREAK := 90.0 ## catches this close together: nobody is caught at one corner for ever,
 const CONTENT := 20.0 ## for each after the first its warden looks no further for so many seconds more
 const POINTING := 40.0 ## seconds townsfolk alone can keep a hunt warm
+const SLIPPED := 5.0 ## seconds to be gone after a near miss
 const DRIP_LIFE := 45.0
 const DRIP_JUMP := 9.0
 const WALL := 1.1 ## drips higher than this aren't followed from the street
@@ -33,6 +34,7 @@ var player_edge := -1
 var roof_node := -1
 var drips: Array[Drip] = []
 
+var slips := 0 ## grabs that miss before one holds: for the first job, and for gentle
 var dousing := false
 var _firm_at := -999.0 ## last sighting by a warden, or a change of coat that was seen
 var _roles_in := 0.0
@@ -252,6 +254,9 @@ func try_catch(w: Warden) -> void:
 		return
 	if not crowd.is_hunted_by(w) or crowd.player_climbing:
 		return
+	if slips > 0:
+		_slip(w)
+		return
 	_phase = Phase.HELD
 	_phase_t = 0.0
 	_thrown = false
@@ -262,6 +267,17 @@ func try_catch(w: Warden) -> void:
 	if crowd.player.has_method(&"be_caught"):
 		crowd.player.call(&"be_caught", 3.0)
 	Events.player_caught.emit()
+
+
+## A near miss: the sleeve was wet. A moment to be gone, and the warden stands
+## there with his hands dripping.
+func _slip(w: Warden) -> void:
+	slips -= 1
+	crowd.immune_until = crowd.now + SLIPPED
+	w.content_until = crowd.now + SLIPPED * 2.0
+	w.stumble_left = 1.2
+	crowd.bark(w, &"w_slipped", "shout", crowd.player_dye)
+	Events.callout.emit(crowd.player, "Slipped away! Lose them, or lose the colour", "danger", 3.5)
 
 
 func _caught(dt: float) -> void:

@@ -110,6 +110,7 @@ func caught_midway(job: String, day: int, route: String) -> void:
 		Game.suspicion.raise(p.player.coat.dye)
 		p.crowd.net.tell(w.id, p.player.coat.dye)
 		p.crowd._read_player(1.0 / 60.0)
+		p.crowd.hunt.slips = 0 # the first job lets the first grabs miss
 		p.crowd.hunt.try_catch(w)
 		if p.runner.caught > before:
 			break
