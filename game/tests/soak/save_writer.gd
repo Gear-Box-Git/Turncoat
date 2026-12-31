@@ -1,31 +1,30 @@
-extends SceneTree
+extends Node
 ## Saves over and over with a rising count, and says each count once it is
-## down. tools/soak/saves.py kills it at any moment and looks at what is left.
-##   ... -s res://tests/soak/save_writer.gd -- <folder> [--check]
+## down. tools/soak/edges.py kills it at any moment and looks at what is left.
+##   ... -s res://tests/soak/soak.gd -- --node=save_writer <folder> [--check]
 
 
-func _initialize() -> void:
+func _ready() -> void:
 	_go.call_deferred()
 
 
 func _go() -> void:
-	await process_frame
+	await get_tree().process_frame
 	var args := OS.get_cmdline_user_args()
-	var save := root.get_node("Save")
-	save.dir = args[0]
-	save.slot = 0
-	save.load_game()
+	Save.dir = Array(args).filter(func(a: String) -> bool: return not a.begins_with("--"))[0]
+	Save.slot = 0
+	Save.load_game()
 	if "--check" in args:
-		print("HAS %d %s" % [int(save.data.played), "lost" if save.lost else ("recovered" if save.recovered_from_backup else "whole")])
-		quit()
+		print("HAS %d %s" % [int(Save.data.played), "lost" if Save.lost else ("recovered" if Save.recovered_from_backup else "whole")])
+		get_tree().quit()
 		return
-	var n := int(save.data.played)
+	var n := int(Save.data.played)
 	while true:
 		n += 1
-		save.data.played = float(n)
+		Save.data.played = float(n)
 		## as big as a long game's file, so that a kill often lands inside a write
-		save.data.heard = range(n % 7 * 400).map(func(i: int) -> String: return "line_%d_%d" % [n, i])
-		if save.save_game():
+		Save.data.heard = range(n % 7 * 400).map(func(i: int) -> String: return "line_%d_%d" % [n, i])
+		if Save.save_game():
 			print("SAVED %d" % n)
 		else:
 			print("REFUSED %d" % n)

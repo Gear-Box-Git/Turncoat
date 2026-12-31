@@ -13,7 +13,8 @@ const LONGEST := 1200.0 ## seconds of one job
 const LONGEST_DRAWN := 25.0 ## the same when a processor does the drawing
 ## When a job is left to be taken up again, and the jobs that have such a moment (none: any).
 const WHEN := {"any": [], "carrying": ["first_wash", "before_noon", "hidden_book", "high_wind", "letter_writer", "running_orange"],
-	"following": ["first_wash", "running_orange", "under_glass", "purple_room", "everyones_colours"], "gathering": [], "helmet": [], "cloth": ["everyones_colours"]}
+	"following": ["first_wash", "running_orange", "under_glass", "purple_room", "everyones_colours"], "gathering": [], "helmet": [], "cloth": ["everyones_colours"],
+	"handed": ["first_wash", "before_noon", "hidden_book"]} # in high_wind it ends the job
 const COLUMNS := ["round", "played_s", "wall_s", "what", "job", "mem_mb", "rss_mb", "objects", "nodes", "orphans", "resources",
 	"links", "video_mb", "frame_p50_ms", "frame_p95_ms", "frame_max_ms", "errors"]
 
@@ -46,6 +47,8 @@ var wall := INF ## seconds by the clock
 var out := "user://soak"
 var only := "" ## one kind of round, to hunt a leak
 var same_job := "" ## and always this job (not --job, which Play itself reads)
+var moments: Array = WHEN.keys() ## at which a job is left, each kind in turn
+var saves := "" ## a folder of saves to take up instead, each once
 var draw := 0 ## with a picture: draws the city in one frame out of so many
 var played := 0.0
 var returns := 0
@@ -65,6 +68,7 @@ var _said := 0
 var _times: PackedFloat32Array = []
 var _csv: FileAccess
 var _held: Array[StringName] = []
+var _hands: StringName = &"" ## what was carried a moment ago
 
 
 func _ready() -> void:
@@ -80,6 +84,8 @@ func _ready() -> void:
 			"--wall": wall = float(v)
 			"--only": only = v
 			"--always": same_job = v
+			"--saves": saves = v
+			"--when": moments = Array(v.split(","))
 			"--draw": draw = int(v)
 	## never the player's own files
 	Save.dir = "user://soak_%d/" % OS.get_process_id()
@@ -125,6 +131,10 @@ func _physics_process(dt: float) -> void:
 func _run() -> void:
 	get_tree().change_scene_to_file(TITLE)
 	await _arrive(TITLE)
+	if saves != "":
+		await _old_saves()
+		_finish()
+		return
 	while played < limit and Time.get_ticks_msec() - _t0 < wall * 1000.0:
 		var what := only if only != "" else _choose()
 		_job_played = ""
@@ -196,7 +206,7 @@ func _retry() -> void:
 ## Left at any moment of any part, by the safe point or by closing the game, and
 ## taken up again. It must come back as it was saved, and still be possible to finish.
 func _return() -> void:
-	var when: String = WHEN.keys()[returns_tried % WHEN.size()] # each kind in turn
+	var when: String = moments[returns_tried % moments.size()]
 	returns_tried += 1
 	var p := await _set_out(Game.Mode.STORY, WHEN[when])
 	if p == null:
@@ -220,15 +230,7 @@ func _return() -> void:
 			await frames(3)
 			part += ", safe point"
 		else:
-			Save.data = Save.FRESH.duplicate(true) # only the file is left
-			Save.load_game()
-			Game.goto_scene(TITLE)
-			await _arrive(TITLE)
-			Game.job_id = ""
-			Game.day_index = 0
-			await frames(5)
-			(get_tree().current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method(&"_continue"))[0]).call(&"_continue")
-			p = await _playing(null)
+			p = await _from_file()
 			if p == null:
 				return
 			await frames(3)
@@ -245,11 +247,53 @@ func _return() -> void:
 	await _watch(p, false)
 
 
+## Somebody's own save from an older version, taken up from the title and played to the end.
+func _old_saves() -> void:
+	for f in DirAccess.get_files_at(saves):
+		if not f.ends_with(".json"):
+			continue
+		var copy := FileAccess.open(Save.dir + "save.json", FileAccess.WRITE)
+		copy.store_string(FileAccess.get_file_as_string(saves.path_join(f)))
+		copy.close()
+		DirAccess.remove_absolute(Save.dir + "save.json.bak")
+		var p := await _from_file()
+		if p == null:
+			_problem(f + ": did not start")
+			continue
+		var c: Dictionary = Save.data.checkpoint
+		var far := p.player.global_position.distance_to((c.at as Transform3D).origin)
+		if far > 2.0 or p.def.id != c.job:
+			_problem("%s: %s, %.1f m from where it was left" % [f, p.def.id, far])
+		var part: String = p.runner.stage().get("id", "")
+		_drive(p)
+		await _watch(p, false)
+		if not p.runner.finished:
+			_problem("%s: taken up in %s and not finished" % [f, part])
+		print("       %s: taken up in %s, finished %s" % [f, part, p.runner.finished])
+		rounds += 1
+		await _home()
+		_measure("old save")
+
+
+## The game closed and opened again: only the file is left.
+func _from_file() -> Play:
+	Save.data = Save.FRESH.duplicate(true)
+	Save.load_game()
+	Game.goto_scene(TITLE)
+	await _arrive(TITLE)
+	Game.job_id = ""
+	Game.day_index = 0
+	await frames(5)
+	(get_tree().current_scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.has_method(&"_continue"))[0]).call(&"_continue")
+	return await _playing(null)
+
+
 ## Plays on until the player is in the middle of just that.
 func _to_moment(p: Play, when: String) -> bool:
 	var part: int = p.runner.index + 1 if when == "helmet" and rng.randf() < 0.7 else 0
 	if part > 0 and not await _to_part(p, mini(part, p.def.stages.size() - 1)):
 		return false
+	_hands = &""
 	while not _over(p) and not _is_now(p, when):
 		if p.bot.gave_up != "" or p.runner.time > LONGEST:
 			return false
@@ -258,7 +302,7 @@ func _to_moment(p: Play, when: String) -> bool:
 		return false
 	if when == "helmet": # a sheet comes down on the nearest warden: off it goes, and he fetches it again
 		p.crowd.nearest_warden(p.player.global_position).bury(1.0)
-	await frames(rng.randi_range(5, 240))
+	await frames(rng.randi_range(0, 60) if when == "handed" else rng.randi_range(5, 240))
 	return not _over(p)
 
 
@@ -266,6 +310,10 @@ func _is_now(p: Play, when: String) -> bool:
 	match when:
 		"carrying":
 			return p.player.carrying != &""
+		"handed": # out of the hands because somebody has it now, not because it was dropped
+			var had := _hands
+			_hands = p.player.carrying
+			return had != &"" and _hands == &"" and p.runner.things.values().any(func(t: MissionThing) -> bool: return t.done and str(t.data.get("needs", {}).get("carry", "")) == String(had))
 		"following":
 			var b: RouteBot = p.bot
 			return b._going and b._gi < b._goals.size() and (b._goals[b._gi].has("follow") or b._goals[b._gi].has("tail"))

@@ -4,6 +4,7 @@ it saves, two copies at once, a window pulled about, and a busy sound mixer.
 
     python3 tools/soak/edges.py <godot> [quit|kill|two|window|mixer|mixer-unfixed|close]...
 
+<godot> may also be a finished download, unpacked: its Turncoat.x86_64.
 Takes about four minutes. Each game has an empty home of its own. `window` needs
 a display; with xvfb-run installed it brings its own. `mixer-unfixed` leaves the
 fix for the mixer crash out: about 1 run in 16 should then crash (on 4 cores).
@@ -22,7 +23,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-GAME = Path(__file__).resolve().parents[2] / "game"
+from how import start
+
 GODOT = str(Path(sys.argv[1]).expanduser()) if len(sys.argv) > 1 else sys.exit(__doc__)
 TMP = Path(tempfile.mkdtemp(prefix="turncoat_edges_"))
 ## where, up to which frame, how many tries
@@ -30,9 +32,9 @@ QUITS = [("title", 90, 14), ("hub", 25, 6), ("play", 40, 14), ("yard", 30, 5), (
 bad = []
 
 
-def game(script, *args, home):
+def game(node, *args, home, engine=("--headless",)):
     home.mkdir(parents=True, exist_ok=True)
-    return ([GODOT, "--headless", "--path", str(GAME), "-s", f"res://tests/soak/{script}.gd", "--", *map(str, args)],
+    return (start(GODOT, node, *args, engine=engine),
             dict(os.environ, XDG_DATA_HOME=str(home), HOME=str(home), APPDATA=str(home)))
 
 
@@ -150,7 +152,7 @@ def close(times=50):
 
 
 def window():
-    cmd, env = game("soak", "--node=window_probe", home=TMP / "window")
+    cmd, env = game("window_probe", home=TMP / "window")
     cmd = shown(cmd)
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=300)
     lines = re.findall(r"^(?:ok|FAIL)  .*", r.stdout, re.M)
@@ -164,8 +166,7 @@ def mixer(fixed=True, runs=48):
     n = 3 * (os.cpu_count() or 4)
 
     def one(i):
-        cmd, env = game("soak", "--node=mixer", *([] if fixed else ["--fix=off"]), home=TMP / f"mixer{i % n}")
-        cmd[1:1] = ["--fixed-fps", "60"]
+        cmd, env = game("mixer", *([] if fixed else ["--fix=off"]), home=TMP / f"mixer{i % n}", engine=("--headless", "--fixed-fps", "60"))
         return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=180).returncode
     with ThreadPoolExecutor(n) as ex:
         codes = list(ex.map(one, range(runs)))
