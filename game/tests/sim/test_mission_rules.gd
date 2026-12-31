@@ -187,3 +187,16 @@ func test_the_sign_leaves_a_lookout_that_is_done() -> void:
 	p.runner.noted["porters"] = true
 	check(p.runner.goal().is_finite(), "and somewhere at all")
 	await end(p)
+
+
+## A lamp out of reach from the wall above it: the test walker gets down and tries again.
+func test_the_walker_gets_down_from_a_wall_top() -> void:
+	var p := await begin("hidden_book", 0, "walls")
+	p.crowd.immune_until = INF
+	p.player.coat.set_dry(Dye.GREEN)
+	p.runner.enter(p.runner.stage_index("lamps"))
+	p.runner._on_used(p.runner.thing("lamp_a"))
+	p.player.warp(Transform3D(Basis(), Vector3(27.5, 2.35, -63.9)))
+	await until(p, func() -> bool: return p.runner.stage().id != "lamps", 90.0)
+	check(p.runner.stage().id != "lamps", "still there, at %s\n%s" % [p.player.global_position, "\n".join(p.bot.trace.slice(-8))])
+	await end(p)
