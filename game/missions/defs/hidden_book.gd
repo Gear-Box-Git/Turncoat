@@ -33,6 +33,8 @@ static func data() -> Dictionary:
 		"people": [
 			{"id": "hale", "model": "folk_c", "name": "Neighbour Hale", "at": "hale", "wears": G, "days": [0, 2], "turns": [[Vector3(26, 0, -62), 7.0], [Vector3(36, 0, -64), 9.0]]},
 			{"id": "hale", "model": "folk_c", "name": "Neighbour Hale", "at": Vector3(20.6, 0, -63.0), "wears": G, "days": [1], "turns": [[Vector3(26, 0, -61), 6.0], [Vector3(14, 0, -63), 8.0], [Vector3(20, 0, -72), 5.0]]},
+			{"id": "posy", "model": "folk_e", "name": "Neighbour Posy", "at": Vector3(33.4, 0, -62.6), "face": "hale", "wears": G, "sight": 0.0, "days": [0, 2]},
+			{"id": "posy", "model": "folk_e", "name": "Neighbour Posy", "at": Vector3(18.4, 0, -62.4), "face": Vector3(20.6, 0, -63.0), "wears": G, "sight": 0.0, "days": [1]},
 			{"id": "wick", "model": "folk_b", "name": "Lamplighter Wick", "at": "lamp_lane", "face": Vector3(17, 0, -50), "wears": G},
 			{"id": "oda", "model": "oda", "name": "Oda", "at": Vector3(35.4, 6.4, -39.4), "face": "home_green", "wears": Dye.NONE},
 		],
@@ -82,6 +84,7 @@ static func data() -> Dictionary:
 			_wick(0, "by the garden wall of the great glasshouse"),
 			_wick(1, "at the south end of the wide lane"),
 			_wick(2, "on the corner of the cross lane, north of the glasshouse"),
+			_fence([0, 2], "hale"), _fence([1], Vector3(20.6, 0, -63.0)),
 			{"id": "lamps", "type": "gather", "of": LAMPS, "need": 2, "title": "Good night, lamps", "text": "Put out two of the three lamps behind the old house.", "hint": "A lamp",
 				"say": [["Ilo", "Three lamps. I only mind two of them. Which two is up to me."]],
 				"nudges": [["Ilo", "They stand on short posts. Even a lamp doesn't want to be up all night."], ["Ilo", "One by the back wall, one by the neighbour. Quickly, and then out of the light."]]},
@@ -103,9 +106,9 @@ static func data() -> Dictionary:
 			{"id": "lane", "name": "Along the lane", "plain": false, "hint": "In green, at a walk, like any neighbour", "gate": [{"at": "lamp_lane", "r": 4.5}, {"dye": G}],
 				"bot": {"wick": [{"dye": G, "left": 60.0}, {"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "lamps": [{"dye": G, "left": 60.0}], "book": [{"dye": G, "left": 70.0}, {"to": Vector3(17.6, 0, -60.0)}, {"use": "*", "pace": "walk"}]}},
 			{"id": "walls", "name": "Along the garden walls", "plain": true, "hint": "Wall tops are dark, and nobody looks at them", "gate": [{"at": "wall_top", "r": 3.0, "dy": 1.2}],
-				"bot": {"wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "wall_top", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
+				"bot": {"fence": [{"to": Vector3(36.0, 6.4, -59.0), "by": "roof", "days": [0, 2]}, {"to": Vector3(20.6, 0, -63.0), "days": [1]}], "ribbons": [{"use": "rib_wick", "by": "street"}], "wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "wall_top", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
 			{"id": "ridge", "name": "Over the old roof", "plain": true, "hint": "Over the ridge and down the back", "gate": [{"at": "oda_ridge", "r": 3.5, "dy": 2.5, "weight": 15.0}],
-				"bot": {"ribbons": [{"to": "oda_ridge", "by": "roof"}, {"use": "rib_ridge", "by": "roof"}], "wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "oda_ridge", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
+				"bot": {"fence": [{"to": Vector3(36.0, 6.4, -59.0), "by": "roof", "days": [0, 2]}, {"to": Vector3(20.6, 0, -63.0), "days": [1]}], "ribbons": [{"to": "oda_ridge", "by": "roof"}, {"use": "rib_ridge", "by": "roof"}], "wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "oda_ridge", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
 		],
 		"letter": -1, "tool": "wax", "reward": "Rain wax: for a minute the coat sheds water",
 	}
@@ -128,6 +131,16 @@ static func _wick(on: int, where: String) -> Dictionary:
 	return {"id": "wick", "days": [on], "type": "deliver", "thing": "wick", "title": "The lamplighter's snuffer", "text": "Find the lamplighter's snuffer, %s, and take it to him behind the old house" % where, "hint": "Lamplighter Wick",
 		"say": [["Ilo", "The lamplighter is patting his pockets. All of them. Twice."], ["Ilo", "If he can't put lamps out, nobody can. Or everybody can."]],
 		"nudges": [["Ilo", "A long stick with a small hat. It'll be leaning on something."], ["Ilo", "He stood somewhere and talked to somebody. It'll be there still."]]}
+
+
+## Two people at a gate, at night, and who used to live here.
+static func _fence(on: Array, at: Variant) -> Dictionary:
+	return {"id": "fence", "days": on, "type": "listen", "at": at, "r": 11.0, "dy": 10.5, "title": "Over the gate", "text": "Hear what the two neighbours say about the house: from the dark, or from a wall or roof above them", "hint": "Two neighbours",
+		"say": [["Ilo", "Two of them at the gate, whispering. About the house, by the pointing."]],
+		"nudges": [["Ilo", "Close, and out of the light. Or right above them. Nobody looks up at night."], ["Ilo", "Too many people walk past that gate. From a roof I need only my ears."]],
+		"lines": [["Neighbour Posy", "There was a light in that house once. All night. A woman with a sky full of thread."], ["Neighbour Hale", "Before my time. Somebody from the courts gave me a key, and a tin of gate polish."],
+			["Neighbour Posy", "She went in one night. She left soup on my step. It was still warm."], ["Neighbour Hale", "Nobody told me there'd been a somebody."],
+			["Neighbour Posy", "You never asked, Hale. None of us did. We drank the soup."], ["Neighbour Hale", "...Is that why the wall wobbles?"]]}
 
 
 static func _hidden(id: String, on: int, at: Vector3) -> Dictionary:
@@ -158,10 +171,23 @@ static func used(r: MissionRunner, id: String) -> void:
 
 
 ## What has been put out stays out when the job is taken up again.
-static func entered(r: MissionRunner, _id: String) -> void:
-	for id: String in LAMPS:
-		if r.got.has(id):
-			_out(r, id)
+static func entered(r: MissionRunner, id: String) -> void:
+	_gossip(r, id == "fence")
+	for lamp: String in LAMPS:
+		if r.got.has(lamp):
+			_out(r, lamp)
+
+
+## Over the gate, Hale stands still and has eyes for nobody but Posy.
+static func _gossip(r: MissionRunner, on: bool) -> void:
+	r.flags["gossip"] = on
+	var hale := r.cast.person("hale")
+	if on:
+		r.cast._turn.erase("hale")
+		hale.clear_script()
+		hale.goto(hale.get_meta(&"home"))
+	elif not r.cast._turn.has("hale"):
+		r.cast._turn["hale"] = [0, 0.0]
 
 
 static func _out(r: MissionRunner, id: String) -> void:
@@ -196,3 +222,5 @@ static func tick(r: MissionRunner, _dt: float) -> void:
 		if not n.has_meta(&"eyes"):
 			n.set_meta(&"eyes", n.sight_range)
 		n.sight_range = float(n.get_meta(&"eyes")) * (1.0 if lit else DARK)
+	if r.flags.get("gossip", false):
+		r.cast.person("hale").sight_range = 0.01

@@ -167,6 +167,8 @@ func goal() -> Vector3:
 	var s := stage()
 	if s.has("of"):
 		return _nearest_open(s)
+	if s.has("among"):
+		return _nearest_shut(s)
 	if s.has("thing"):
 		return thing(goal_thing()).global_position
 	if s.get("type", "") == "tail":
@@ -197,6 +199,15 @@ func _nearest_open(s: Dictionary) -> Vector3:
 			least = far
 			best = t.global_position
 	return best if best.is_finite() else player.global_position
+
+
+## Which of these it is, is for the player to work out: the sign only knows the
+## closest that nobody has looked into.
+func _nearest_shut(s: Dictionary) -> Vector3:
+	var me := player.global_position
+	var left: Array = (s.among as Array).map(thing).filter(func(t: MissionThing) -> bool: return t != null and not t.done)
+	left.sort_custom(func(a: MissionThing, b: MissionThing) -> bool: return a.global_position.distance_to(me) < b.global_position.distance_to(me))
+	return (left[0] as MissionThing).global_position
 
 
 func _open_near(at: Vector3) -> MissionThing:
@@ -494,6 +505,12 @@ func _done_with(t: MissionThing) -> void:
 		if not Save.data.heard.has(key):
 			Save.data.heard.append(key)
 		signs.say("%s  %d of %d" % [t.data.get("found", "A small thing found"), moments.size(), moment_count()], "gold", 3.0)
+	if t.data.get("needs", {}).has("carry"): # handed over: out of the hands for good
+		player.carrying = &""
+		_in_hand_of = null
+		if _in_hand != null:
+			_in_hand.queue_free()
+			_in_hand = null
 	t.finish(not t.data.get("stays", false))
 	if script_of != null and script_of.has_method(&"used"):
 		script_of.call(&"used", self, t.id)

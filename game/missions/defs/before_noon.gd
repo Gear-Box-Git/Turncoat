@@ -3,22 +3,26 @@ extends RefCounted
 ## Paper, paste and something that will pass for a seal come first, in no hurry:
 ## the finer the seal, the longer the crier waits; the bell starts with the swap. Late
 ## is not lost: then the crier has the notice in his hand. What he reads out
-## afterwards sends the whole market after a goose, who is somewhere else each day.
+## afterwards sends the whole market after a goose, who is somewhere else each day:
+## there are three baskets, and any two of three people know enough to rule out two.
 
 const Y := Dye.YELLOW
 const GOOSE := [["Ilo", "There is a goose in this basket. A grey one."], ["Ilo", "Bernard?"], ["Ilo", "Oh dear. Up you come. Don't tell anybody I made you up."]]
 const NIB := [["Scribe Nib", "Blank? People generally want something on it."], ["Ilo", "I'll do that part myself."], ["Scribe Nib", "Hm. That's how it starts."]]
 const PASTE := [["Ilo", "Flour, water, and a little of yesterday's bun. That will hold."]]
 const HONK := 7.0
+const BASKETS := [Vector3(72.6, 0.0, 38.0), Vector3(68.4, 0.0, 25.8), Vector3(33.4, 0.0, 85.0)] ## Bernard is in the one whose turn it is
+const NO_GOOSE := [[["Ilo", "Onions. They aren't even grey."]], [["Ilo", "Somebody's lunch. Sorry, somebody."]], [["Ilo", "A cat. She says no."]]]
+const PERCH := [Vector3(63.0, 8.6, 41.0), Vector3(36.0, 7.6, 41.0), Vector3(36.0, 8.1, 59.0)]
 const SEALS := {"seal_button": 0.0, "seal_pear": 60.0, "seal_roof": 150.0} ## seconds more before the bell
 ## what the bot does in the parts that are the same by every way
-const ERRANDS := {"errand": [{"dye": Y}, {"use": "sheet", "pace": "walk"}, {"use": "paste", "pace": "walk", "days": [1, 2]}], "reading": [{"dye": Y}, {"to": Vector3(50.0, 0, 61.0), "pace": "walk"}], "goose": [{"dye": Y, "left": 60.0}, {"use": "goose", "pace": "walk"}],
+const ERRANDS := {"errand": [{"dye": Y}, {"use": "sheet", "pace": "walk"}, {"use": "paste", "pace": "walk", "days": [1, 2]}], "reading": [{"dye": Y}, {"to": Vector3(50.0, 0, 61.0), "pace": "walk"}], "heard": [{"dye": Y}, {"use": "heard_nib", "pace": "walk"}, {"use": "heard_roofer", "by": "roof"}], "goose": [{"dye": Y, "left": 60.0}, {"use": "goose", "pace": "walk"}],
 	"fenn": [{"use": "goose", "skip": "has_goose"}, {"use": "fenn", "pace": "walk"}], "away": [{"to": "edge_yellow", "pace": "walk", "end": true}], "letter": [{"use": "joss", "pace": "walk"}]}
 
 
 static func data() -> Dictionary:
 	return {
-		"id": "before_noon", "title": "Before noon", "quarter": Quarter.YELLOW,
+		"id": "before_noon", "title": "Before noon", "quarter": Quarter.YELLOW, "slips": 2,
 		"blurb": "A notice by the well says the harbour calls the market thieves. The crier reads it out at noon. Swap it first.",
 		"start": "home_yellow", "start_at": [Vector3(33.6, 6.45, 11.4), Vector3(44.0, 6.45, 68.0)],
 		"brief": [["Oda", "At noon the crier reads that out loud. By one, nobody buys fish."], ["Ilo", "And what does ours say?"],
@@ -42,6 +46,7 @@ static func data() -> Dictionary:
 			{"id": "nib", "model": "folk_a", "name": "Scribe Nib", "at": Vector3(47.9, 0, 18.4), "face": Vector3(50, 0, 19), "wears": Y, "days": [1]},
 			{"id": "nib", "model": "folk_a", "name": "Scribe Nib", "at": Vector3(75.0, 0, 53.0), "face": Vector3(74, 0, 50), "wears": Y, "days": [2]},
 			{"id": "greta", "model": "folk_e", "name": "Marguerite", "at": Vector3(46.4, 0, 40.9), "face": Vector3(49, 0, 38), "wears": Y},
+			_roofer(0), _roofer(1), _roofer(2),
 			{"id": "joss", "model": "folk_b", "name": "Joss", "at": Vector3(-30.2, 0, -8.6), "face": "blue_start", "wears": Dye.BLUE},
 			{"id": "goose_man", "model": "folk_c", "name": "Old Fenn", "at": Vector3(40.2, 0, 63.4), "face": Vector3(46, 0, 62), "wears": Y},
 		],
@@ -63,9 +68,17 @@ static func data() -> Dictionary:
 				"lines": [["Ilo", "Lost, one goose. There. And what are you, tucked in behind?"], ["Ilo", "\"Dear Joss, I am sorry about the boat...\" This is the real one."]]},
 			{"id": "copy", "on": "crier", "text": "Swap the crier's paper", "seconds": 0.8, "from": "never",
 				"lines": [["Crier Bottom", "Ah! My glasses were on my head. Thank you, whoever you are."], ["Ilo", "Don't mention it. And this was folded up behind it: \"Dear Joss...\""]]},
-			{"id": "goose", "at": Vector3(72.6, 0.0, 38.0), "look": "basket", "scale": 1.2, "text": "Look in the basket", "carry": "goose", "again": true, "from": "goose", "days": [0], "lines": GOOSE},
-			{"id": "goose", "at": Vector3(68.4, 0.0, 25.8), "look": "basket", "scale": 1.2, "text": "Look in the basket", "carry": "goose", "again": true, "from": "goose", "days": [1], "lines": GOOSE},
-			{"id": "goose", "at": Vector3(33.4, 0.0, 85.0), "look": "basket", "scale": 1.2, "text": "Look in the basket", "carry": "goose", "again": true, "from": "goose", "days": [2], "lines": GOOSE},
+			_bernard(0), _bernard(1), _bernard(2),
+			_empty(0, 1), _empty(0, 2), _empty(1, 0), _empty(1, 2), _empty(2, 0), _empty(2, 1),
+			_heard("greta", 0, [["Marguerite", "Not at the south end. My nephew has been under every step there. Twice."]]),
+			_heard("greta", 1, [["Marguerite", "Not in the hall. The porters have turned it over. They found a porter."]]),
+			_heard("greta", 2, [["Marguerite", "Not in the hall. I've sold pears in there all day, and nothing bit me."]]),
+			_heard("nib", 0, [["Scribe Nib", "Not by the blue washing. I can see it from the corner. It hangs quite still. Would it, with a goose?"]]),
+			_heard("nib", 1, [["Scribe Nib", "Not down in the south lane. Three people have been, and I wrote down all three complaints."]]),
+			_heard("nib", 2, [["Scribe Nib", "Not by the blue washing. The washerwoman says so. She said other things too. I wrote them down."]]),
+			_heard("roofer", 0, [["A roofer", "Heard him, yes. Every honk came twice. Honk, honk. Like in a church."], ["Ilo", "A big roof, then. And nothing under it."]]),
+			_heard("roofer", 1, [["A roofer", "Heard him, yes. Honk. Drip, drip. Honk. Drip."], ["Ilo", "Something is drying out next to him."]]),
+			_heard("roofer", 2, [["A roofer", "Heard him, yes. Ever so far off. No carts, no porters. Lucky goose."], ["Ilo", "Well away from the hall, then."]]),
 			{"id": "fenn", "on": "goose_man", "text": "Hand over Bernard", "from": "fenn", "needs": {"carry": "goose"}, "refuse": [["Old Fenn", "You've got feathers on you. And no goose. That's worse than no feathers."]],
 				"lines": [["Old Fenn", "Bernard! Where was he?"], ["Ilo", "Nowhere anybody was looking."], ["Old Fenn", "A lad from the courts helped me search. In red and all. Very thorough under carts."]]},
 			{"id": "yard", "on": "goose_man", "text": "Ask about his empty yard", "moment": true, "found": "A good turn",
@@ -100,12 +113,13 @@ static func data() -> Dictionary:
 			_reading(0, [["A reader", "Where's the bit about the harbour? There's always a bit about the harbour."], ["Crier Bottom", "There's a smudge. That may be the harbour. No. That's jam."]]),
 			_reading(1, [["A reader", "Is the harbour behind it?"], ["Crier Bottom", "Behind a goose? You don't get behind a goose, madam. Not twice."]]),
 			_reading(2, [["A reader", "I left my soup for this. Who do we blame?"], ["Crier Bottom", "It doesn't say. It always says. I've turned it over and everything."]]),
-			_goose(0, "the covered market hall", [["Ilo", "I made him up. I'm almost sure I made him up."], ["Ilo", "They heard honking in the hall. It could be the porters."]]),
-			_goose(1, "the lane north of the hall, by the blue washing", [["Ilo", "I made him up. I'm almost sure I made him up."], ["Ilo", "Everybody's looking south. The honking went north."]]),
-			_goose(2, "the narrow lane at the south end, behind the last houses", [["Ilo", "I made him up. I'm almost sure I made him up."], ["Ilo", "Everybody is looking where everybody is. He'd go where nobody is. I would."]]),
+			{"id": "heard", "type": "gather", "of": ["heard_greta", "heard_nib", "heard_roofer"], "need": 2, "title": "Who heard him?", "text": "Ask two who may have heard a goose: Scribe Nib at his table, Marguerite, or the roofer up over the square", "hint": "Somebody with ears",
+				"say": [["Ilo", "I made him up. I'm almost sure I made him up."], ["Ilo", "So who's honking?"]],
+				"nudges": [["Ilo", "Everybody here has looked somewhere. That's worth knowing, even if it's nowhere."], ["Ilo", "From up on a roof you hear the whole market. Even the parts with feathers."]]},
+			_goose(),
 			{"id": "fenn", "type": "deliver", "thing": "fenn", "title": "Bernard goes home", "text": "Carry Bernard to Old Fenn, south-west of the well. No jumping", "hint": "Old Fenn",
 				"nudges": [["Ilo", "If I jump, he goes back to his basket. He's that kind of goose."], ["Ilo", "Fenn stands where he always stands, by the square's south-west corner."]]},
-			{"id": "away", "type": "escape", "title": "Away", "text": "Leave the market and cross the square to the harbour", "at": "edge_yellow", "r": 8.0, "hint": "The square", "say": [["Ilo", "One goose down. One letter to go."]]},
+			{"id": "away", "type": "escape", "title": "Away", "text": "Leave the market and cross the square to the harbour", "at": "edge_yellow", "r": 8.0, "hint": "The square", "say": [["Ilo", "One goose down. One letter to go."], ["Ilo", "At the harbour, yellow is a lemon among mackerel. I'll dress for it on the way."]]},
 			{"id": "letter", "type": "deliver", "thing": "joss", "title": "Seven years late", "text": "Bring Marguerite's letter to her brother Joss at the harbour gate", "hint": "Joss",
 				"done": [{"event": "letter_delivered", "data": {"quarter": Quarter.YELLOW}}]},
 		],
@@ -148,9 +162,26 @@ static func _reading(day: int, bit: Array) -> Dictionary:
 		"nudges": [["Ilo", "He won't start while people are staring at me instead of him."], ["Ilo", "Close enough to hear, and dressed like somebody who came to listen."]]}
 
 
-static func _goose(day: int, where: String, say: Array) -> Dictionary:
-	return {"id": "goose", "days": [day], "type": "take", "thing": "goose", "title": "Lost, one goose", "text": "Find Bernard before the whole market does: try %s" % where, "hint": "Honking", "say": say,
-		"nudges": [["Ilo", "Stand still. Listen. He isn't a quiet goose."], ["Ilo", "A basket that honks. How many can there be?"]]}
+static func _goose() -> Dictionary:
+	return {"id": "goose", "type": "take", "thing": "goose", "among": ["goose", "empty_a", "empty_b"], "title": "Lost, one goose", "text": "Find Bernard before the whole market does. Three baskets: in the covered hall, by the blue washing north of it, and in the lane at the south end", "hint": "A basket",
+		"say": [["Ilo", "Three baskets, one goose. Now, who said what?"]],
+		"nudges": [["Ilo", "Two people told me something. Cross out what can't be, and go where that leaves me."], ["Ilo", "Stand still. Listen. He isn't a quiet goose."]]}
+
+
+static func _bernard(day: int) -> Dictionary:
+	return {"id": "goose", "at": BASKETS[day], "look": "basket", "scale": 1.2, "text": "Look in the basket", "carry": "goose", "again": true, "from": "goose", "days": [day], "lines": GOOSE}
+
+
+static func _empty(day: int, i: int) -> Dictionary:
+	return {"id": "empty_a" if i == (1 if day == 0 else 0) else "empty_b", "at": BASKETS[i], "look": "basket", "scale": 1.2, "text": "Look in the basket", "stage": "goose", "stays": true, "days": [day], "lines": NO_GOOSE[i]}
+
+
+static func _roofer(day: int) -> Dictionary:
+	return {"id": "roofer", "model": "folk_d", "name": "A roofer", "at": PERCH[day] + Vector3(1.0, 0, 0.0), "face": Vector3(50, 6, 52), "wears": Dye.NONE, "sight": 0.0, "days": [day]}
+
+
+static func _heard(who: String, day: int, lines: Array) -> Dictionary:
+	return {"id": "heard_" + who, "on": who, "text": "Ask about the honking", "stage": "heard", "stays": true, "days": [day], "lines": lines}
 
 
 static func tick(r: MissionRunner, dt: float) -> void:
@@ -170,7 +201,7 @@ static func tick(r: MissionRunner, dt: float) -> void:
 	if held:
 		r.signs.say("Honk", "info", 1.2)
 		Game.suspicion.notice = minf(0.6, Game.suspicion.notice + 0.12)
-	else:
+	elif g.global_position.distance_to(r.player.global_position) < 11.0: # further off it is only a sound: no peeking
 		Events.callout.emit(g, "Honk", "info", 1.6)
 
 

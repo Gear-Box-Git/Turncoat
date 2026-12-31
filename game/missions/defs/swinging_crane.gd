@@ -3,7 +3,8 @@ extends RefCounted
 ## not stop. It hangs at the loft roof, over the water by the arm, and low at
 ## the quay, always in that order and back. Three dockers know why; each of the
 ## two that Ilo asks makes one of those stops longer. Then the manifest's marks
-## have to be found on three real crates, which stand elsewhere each day. Last,
+## have to be found on three real crates, which stand elsewhere each day. A clerk
+## takes the receipts for them somewhere, and he is worth following. Last,
 ## the crate needs a chalk mark, and it no longer stops where it was robbed: one of
 ## the other two stops it is.
 
@@ -53,6 +54,11 @@ static func data() -> Dictionary:
 			_docker("kees", "folk_c", "Old Kees", 0, Vector3(-72.4, 0.05, -47.6), Vector3(-66, 0, -47)),
 			_docker("kees", "folk_c", "Old Kees", 1, Vector3(-59.8, 0, -67.6), Vector3(-64, 0, -68)),
 			_docker("kees", "folk_c", "Old Kees", 2, Vector3(-59.6, 0, -10.0), Vector3(-63, 0, -11)),
+		],
+		"parties": [
+			_clerk(0, [Vector3(-61.6, 0, -55.2), Vector3(-58.4, 0, -62.8), Vector3(-45.2, 0, -62.8), Vector3(-42.8, 0, -45.6), Vector3(-44.4, 0, -40.4), Vector3(-46.4, 0, -32.4), Vector3(-56.0, 0, -30.8)]),
+			_clerk(1, [Vector3(-58.0, 0, -48.4), Vector3(-40.4, 0, -48.4), Vector3(-30.0, 0, -42.8), Vector3(-30.4, 0, -31.2), Vector3(-48.0, 0, -30.8), Vector3(-56.0, 0, -30.8)]),
+			_clerk(2, [Vector3(-61.6, 0, -55.2), Vector3(-61.2, 0, -57.2), Vector3(-62.4, 0, -74.8), Vector3(-57.6, 0, -78.0), Vector3(-46.0, 0, -78.0), Vector3(-45.2, 0, -60.4), Vector3(-45.2, 0, -49.2), Vector3(-55.2, 0, -48.8)]),
 		],
 		"zones": [
 			{"id": "quay", "guard": "foreman", "boxes": [[Vector3(-62.4, 1.5, -41.2), Vector3(6.4, 3.4, 5.6)]], "pass": [{"dye": B, "walk": true}],
@@ -106,8 +112,9 @@ static func data() -> Dictionary:
 			_marks(2, "the end of the mole, the north pier, the flat roof by the harbour gate"),
 			{"id": "proof", "type": "deliver", "thing": "proof", "title": "Whose paper?", "text": "Show a sheet of it to Pilot Wren, on the quay north of the middle pier", "hint": "Pilot Wren", "say": [["Ilo", "Fine paper, with a little anchor in it. A pilot would know that anchor."]],
 				"nudges": [["Ilo", "Wren will be looking at the water. Wren is always looking at the water."]]},
+			_receipt(0, "south along the quay and round by the back lane"), _receipt(1, "off east, down the wide street"), _receipt(2, "south along the quay, and further than you would think"),
 			{"id": "fate", "type": "take", "thing": "chalk", "title": "Return to sender", "text": "Chalk Wren's mark on the crate. It no longer stops where you robbed it: pick another of its stops", "hint": "The crate",
-				"say": [["Pilot Wren", "There's more of it going round on our own crane? Put our mark on that crate. It'll come to me."], ["Ilo", "Jop has noticed, though. He won't stop there again. So: one of the other two."]],
+				"say": [["Ilo", "Under a flowerpot. He files his receipts under a flowerpot. Now for that crate."], ["Ilo", "Jop has noticed, though. He won't stop there again. So: one of the other two."]],
 				"nudges": [["Ilo", "Roof, arm, quay. Take away the one I know. What did the dockers say about the others?"], ["Ilo", "For the quay, the coat they count. For the arm, good shoes. For the roof, a cat's patience."]]},
 			{"id": "shake", "type": "shake", "person": "foreman", "shout": "Forty-one coats! There should be forty! That one!", "at": "home_blue", "title": "Forty-one", "text": "The foreman has counted. Lose him, or lose the coat", "hint": "Out of sight",
 				"say": [["Ilo", "Oh. He's counting out loud now."]],
@@ -116,11 +123,11 @@ static func data() -> Dictionary:
 		],
 		"routes": [
 			{"id": "dockhand", "name": "As a dockhand", "plain": false, "hint": "In blue, wait for it at the quay", "gate": [{"at": "crane_quay", "r": 3.5}, {"dye": B}],
-				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "fate": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}], "manifest": [{"dye": B}, {"to": "crane_quay", "pace": "walk"}, {"until": "at_quay", "limit": 80.0}, {"use": "*", "stand": "crane_quay", "pace": "walk"}]}},
+				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "receipt": [{"dye": B, "left": 70.0}, {"tail": "clerk"}], "fate": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}], "manifest": [{"dye": B}, {"to": "crane_quay", "pace": "walk"}, {"until": "at_quay", "limit": 80.0}, {"use": "*", "stand": "crane_quay", "pace": "walk"}]}},
 			{"id": "rigging", "name": "Out along the crane", "plain": true, "hint": "The arm reaches over the water, and so does the crate", "gate": [{"at": "crane_tip", "r": 2.0}],
-				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "fate": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}], "manifest": [{"to": "crane_tip", "by": "roof"}, {"until": "at_tip", "limit": 80.0}, {"use": "*", "stand": "crane_tip"}]}},
+				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "receipt": [{"dye": B, "left": 70.0}, {"tail": "clerk"}], "fate": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}], "manifest": [{"to": "crane_tip", "by": "roof"}, {"until": "at_tip", "limit": 80.0}, {"use": "*", "stand": "crane_tip"}]}},
 			{"id": "loft", "name": "From the net loft", "plain": true, "hint": "It swings right past the loft roof", "gate": [{"at": "crane_loft", "r": 3.2}],
-				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "fate": [{"dye": B}, {"to": "crane_quay", "pace": "walk"}, {"until": "at_quay", "limit": 80.0}, {"use": "*", "stand": "crane_quay", "pace": "walk"}], "manifest": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}]}},
+				"bot": {"ask": [{"dye": B}], "marks": [{"dye": B, "left": 60.0}], "proof": [{"dye": B, "left": 60.0}], "receipt": [{"dye": B, "left": 70.0}, {"tail": "clerk"}], "fate": [{"dye": B}, {"to": "crane_quay", "pace": "walk"}, {"until": "at_quay", "limit": 80.0}, {"use": "*", "stand": "crane_quay", "pace": "walk"}], "manifest": [{"to": "crane_loft", "by": "roof"}, {"until": "at_loft", "limit": 80.0}, {"use": "*", "stand": "crane_loft"}]}},
 		],
 		"letter": -1, "tool": "", "reward": "",
 	}
@@ -128,6 +135,18 @@ static func data() -> Dictionary:
 
 static func _docker(id: String, model: String, who: String, day: int, at: Vector3, face: Vector3) -> Dictionary:
 	return {"id": id, "model": model, "name": who, "at": at, "face": face, "wears": B, "days": [day]}
+
+
+## With the receipts for all that paper, on a way of his own every day.
+static func _clerk(day: int, way: Array) -> Dictionary:
+	return {"id": "clerk", "days": [day], "model": "folk_a", "name": "Tally clerk", "count": 1, "wears": B, "load": false, "held": true, "once": true, "pace": 1.7, "path": way}
+
+
+static func _receipt(day: int, where: String) -> Dictionary:
+	return {"id": "receipt", "days": [day], "type": "tail", "party": "clerk", "near": 6.0, "far": 30.0, "turn": "I've counted my feet. There are too many.", "title": "Received with thanks",
+		"text": "See where the tally clerk takes the receipts, without being noticed. He goes %s" % where, "hint": "The tally clerk",
+		"say": [["Pilot Wren", "That's the tally clerk, with the receipts for it. I'd like to know who gets them."], ["Pilot Wren", "And when you're back at that crate, put our mark on it. Then it comes to me."]],
+		"nudges": [["Ilo", "He counts everything he passes. I'd rather not be a number."], ["Ilo", "In blue I'm part of the harbour. On a roof I'm not even that."]]}
 
 
 static func _mark(which: String, day: int, at: Vector3) -> Dictionary:

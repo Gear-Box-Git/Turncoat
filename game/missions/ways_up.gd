@@ -57,6 +57,9 @@ const FEET := {
 	Vector3i(-85, 11, 77): [Vector3(-83, 0, 81)], # letter_writer bram
 	Vector3i(-56, 14, 44): [Vector3(-67, 0, 35)], # letter_writer bram
 	Vector3i(-84, 11, 72): [Vector3(-83, 0, 81)], # letter_writer bram
+	Vector3i(-84, 10, 72): [Vector3(-83, 0, 81)], # letter_writer slip_c
+	Vector3i(-85, 10, 77): [Vector3(-83, 0, 81)], # letter_writer slip_c
+	Vector3i(-56, 13, 44): [Vector3(-67, 0, 35)], # letter_writer slip_c
 	Vector3i(-62, 10, 83): [Vector3(-60, 0, 79)], # letter_writer look/0
 	Vector3i(-70, 13, 83): [Vector3(-77, 0, 91)], # letter_writer look/1
 	Vector3i(-83, 10, 73): [Vector3(-83, 0, 81)], # letter_writer look/2
