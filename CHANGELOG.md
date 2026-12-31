@@ -24,7 +24,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - What the jobs ask for looks like what it is called: a goose in his basket, alarm bells that can be muffled, seedlings, a ledger, notices, marked crates, a lamp snuffer, receipts, writing desks.
 
 ### Changed
-- In the first job a warden's first grabs slip off the wet coat, and the hunt starts later. On the gentle setting the first two grabs miss in every job.
+- In the first two jobs a warden's first grabs slip off the wet coat, and in the first the hunt starts later. On the gentle setting the first two grabs miss in every job.
 - People with a name have the same face, hat and clothes on every day, not only the same build.
 - Nothing in a job hangs in the air or sticks out of a wall, things are carried on open palms, and what is handed over stands at that person's feet.
 - With the view pressed against a wall, Ilo and passers-by turn see-through instead of filling the picture.
@@ -40,7 +40,10 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Hanging cloth falls in deep, close folds, at rest and when somebody runs through it.
 
 ### Fixed
+- When you look a place over, the goal sign goes on to the next lookout once this one has nothing left to show. In Running orange the first lookout shows enough on its own.
+- On the second day of The letter-writer the pen case lies on a crate, not inside it.
 - Dark blots on headscarves, and white specks in the hems of deep yellow clothes.
+- Dark lanes at night are no longer black: you can see where they go, who stands in them and what colour your coat is. Dark is still safe, and lamps still stand out.
 - Whatever Ilo hands over leaves his hands: the pears, the goose, the snuffer. He used to walk on with it in his arms.
 - Tamsin no longer walks through crates on her way out of the jail.
 - On the second day of Running orange no warden walks through the lane where orange is mixed.

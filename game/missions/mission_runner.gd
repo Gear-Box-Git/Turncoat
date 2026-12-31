@@ -185,7 +185,7 @@ func goal() -> Vector3:
 	var at: Variant = s.get("at", player.global_position)
 	if at is Array:
 		var best := Vector3.INF
-		for a: Variant in at:
+		for a: Variant in (scout.worth_it(at) if s.type == "scout" else at):
 			var q := place(a)
 			if q.distance_to(player.global_position) < best.distance_to(player.global_position):
 				best = q

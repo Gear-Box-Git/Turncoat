@@ -73,9 +73,9 @@ const FEET := {
 	Vector3i(-25, 11, 58): [Vector3(-31, 0, 65)], # running_orange bram
 	Vector3i(-69, 11, 12): [Vector3(-77, 0, 12)], # running_orange bram
 	Vector3i(-31, 11, 20): [Vector3(-31, 0, 17)], # running_orange ivy
-	Vector3i(-45, 13, 35): [Vector3(-45, 0, 33)], # running_orange look/0
-	Vector3i(-72, 10, 36): [Vector3(-67, 0, 35)], # running_orange look/1
-	Vector3i(-62, 15, 72): [Vector3(-61, 0, 57)], # running_orange look/2
+	Vector3i(-45, 13, 35): [Vector3(-45, 0, 33)], # running_orange bell_a
+	Vector3i(-72, 10, 36): [Vector3(-67, 0, 35)], # running_orange look/0
+	Vector3i(-62, 15, 72): [Vector3(-61, 0, 57)], # running_orange look/1
 	Vector3i(-57, 10, -38): [Vector3(-59, 0, -34)], # swinging_crane look/0
 	Vector3i(-54, 9, -53): [Vector3(-59, 0, -60)], # swinging_crane look/1
 	Vector3i(-57, 7, -59): [Vector3(-59, 0, -60)], # swinging_crane look/2

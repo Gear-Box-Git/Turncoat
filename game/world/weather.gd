@@ -12,12 +12,14 @@ const LOOKS := {
 		"cloud": 0.95, "dark": 0.85, "wet": 1.0, "rain": 1.0, "night": 0.4, "exposure": 1.2, "sky": 0.85},
 	"dusk": {"sun": "ffb273", "energy": 2.0, "elev": 11.0, "azim": 236.0, "amb": 0.9, "zen": "4f66a0", "hor": "f2c69e", "haze": "cfa58c", "fog": 0.8, "near": 25.0, "far": 380.0,
 		"cloud": 0.45, "dark": 0.1, "wet": 0.0, "rain": 0.0, "night": 0.55, "exposure": 1.05, "sky": 0.8},
-	"night": {"sun": "a8c0ee", "energy": 0.4, "elev": 38.0, "azim": 205.0, "amb": 1.0, "zen": "0f1a30", "hor": "2b3a59", "haze": "1f2b44", "fog": 0.88, "near": 15.0, "far": 300.0,
+	"night": {"sun": "a8c0ee", "energy": 0.4, "elev": 38.0, "azim": 205.0, "amb": 0.6, "zen": "0f1a30", "hor": "2b3a59", "haze": "1f2b44", "fog": 0.88, "near": 15.0, "far": 300.0,
 		"cloud": 0.35, "dark": 0.3, "wet": 0.05, "rain": 0.0, "night": 1.0, "exposure": 1.3, "sky": 0.85},
 }
 const LANTERN := 5.0
 const BOUNCE := 0.1 ## of the sun's light, from the lit side of a street to the other
 const AIR := 0.12 ## light from everywhere, where the sky's is held back
+const NIGHT_AIR := Color(0.55, 0.68, 1.0) ## moonlight that has wandered: enough to see where a dark lane goes
+const NIGHT_GLOW := 0.34 ## how bright that is; lamps must stay far brighter, because dark means safe
 const ROOM_AIR := Color(0.72, 0.62, 0.53) ## what the walls of a room throw back
 
 var look := "clear"
@@ -201,10 +203,10 @@ func _process(dt: float) -> void:
 
 func _air() -> void:
 	var k := smoothstep(0.0, 1.0, _inside)
-	CityMaterials.set_env("street", (1.0 - k) * (1.0 - 0.6 * _now.night)) # at night the lanterns do the lighting; the map knows nothing of rooms
-	env.ambient_light_color = ROOM_AIR
+	CityMaterials.set_env("street", (1.0 - k) * (1.0 - 0.8 * _now.night)) # at night the lanterns do the lighting; the map knows nothing of rooms
+	env.ambient_light_color = ROOM_AIR.lerp(NIGHT_AIR, _now.night * (1.0 - k))
 	env.ambient_light_sky_contribution = lerpf(_now.amb, 0.2, k)
-	env.ambient_light_energy = lerpf(AIR * (1.0 - _now.night), lerpf(0.4, 0.24, _now.night), k)
+	env.ambient_light_energy = lerpf(lerpf(AIR, NIGHT_GLOW, _now.night), lerpf(0.4, 0.24, _now.night), k)
 
 
 func _resolve(n: String) -> Dictionary:
