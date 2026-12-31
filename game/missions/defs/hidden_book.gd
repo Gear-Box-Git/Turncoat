@@ -106,9 +106,9 @@ static func data() -> Dictionary:
 			{"id": "lane", "name": "Along the lane", "plain": false, "hint": "In green, at a walk, like any neighbour", "gate": [{"at": "lamp_lane", "r": 4.5}, {"dye": G}],
 				"bot": {"wick": [{"dye": G, "left": 60.0}, {"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "lamps": [{"dye": G, "left": 60.0}], "book": [{"dye": G, "left": 70.0}, {"to": Vector3(17.6, 0, -60.0)}, {"use": "*", "pace": "walk"}]}},
 			{"id": "walls", "name": "Along the garden walls", "plain": true, "hint": "Wall tops are dark, and nobody looks at them", "gate": [{"at": "wall_top", "r": 3.0, "dy": 1.2}],
-				"bot": {"wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "wall_top", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
+				"bot": {"fence": [{"to": Vector3(36.0, 6.4, -59.0), "by": "roof", "days": [0, 2]}, {"to": Vector3(20.6, 0, -63.0), "days": [1]}], "ribbons": [{"use": "rib_wick", "by": "street"}], "wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "wall_top", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
 			{"id": "ridge", "name": "Over the old roof", "plain": true, "hint": "Over the ridge and down the back", "gate": [{"at": "oda_ridge", "r": 3.5, "dy": 2.5, "weight": 15.0}],
-				"bot": {"ribbons": [{"to": "oda_ridge", "by": "roof"}, {"use": "rib_ridge", "by": "roof"}], "wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "oda_ridge", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
+				"bot": {"fence": [{"to": Vector3(36.0, 6.4, -59.0), "by": "roof", "days": [0, 2]}, {"to": Vector3(20.6, 0, -63.0), "days": [1]}], "ribbons": [{"to": "oda_ridge", "by": "roof"}, {"use": "rib_ridge", "by": "roof"}], "wick": [{"use": "snuffer"}, {"use": "wick", "pace": "walk", "by": "street"}], "book": [{"to": "oda_ridge", "by": "roof"}, {"until": "looks_away", "limit": 60.0}, {"use": "*"}]}},
 		],
 		"letter": -1, "tool": "wax", "reward": "Rain wax: for a minute the coat sheds water",
 	}
@@ -135,9 +135,9 @@ static func _wick(on: int, where: String) -> Dictionary:
 
 ## Two people at a gate, at night, and who used to live here.
 static func _fence(on: Array, at: Variant) -> Dictionary:
-	return {"id": "fence", "days": on, "type": "listen", "at": at, "r": 8.0, "dy": 7.5, "title": "Over the gate", "text": "Hear what the two neighbours say about the house: from the dark, or from a wall or roof above them", "hint": "Two neighbours",
+	return {"id": "fence", "days": on, "type": "listen", "at": at, "r": 11.0, "dy": 10.5, "title": "Over the gate", "text": "Hear what the two neighbours say about the house: from the dark, or from a wall or roof above them", "hint": "Two neighbours",
 		"say": [["Ilo", "Two of them at the gate, whispering. About the house, by the pointing."]],
-		"nudges": [["Ilo", "Close, and out of the light. Or right above them. Nobody looks up at night."], ["Ilo", "If they stare, they stop. I'd stop too."]],
+		"nudges": [["Ilo", "Close, and out of the light. Or right above them. Nobody looks up at night."], ["Ilo", "Too many people walk past that gate. From a roof I need only my ears."]],
 		"lines": [["Neighbour Posy", "There was a light in that house once. All night. A woman with a sky full of thread."], ["Neighbour Hale", "Before my time. Somebody from the courts gave me a key, and a tin of gate polish."],
 			["Neighbour Posy", "She went in one night. She left soup on my step. It was still warm."], ["Neighbour Hale", "Nobody told me there'd been a somebody."],
 			["Neighbour Posy", "You never asked, Hale. None of us did. We drank the soup."], ["Neighbour Hale", "...Is that why the wall wobbles?"]]}
@@ -171,10 +171,23 @@ static func used(r: MissionRunner, id: String) -> void:
 
 
 ## What has been put out stays out when the job is taken up again.
-static func entered(r: MissionRunner, _id: String) -> void:
-	for id: String in LAMPS:
-		if r.got.has(id):
-			_out(r, id)
+static func entered(r: MissionRunner, id: String) -> void:
+	_gossip(r, id == "fence")
+	for lamp: String in LAMPS:
+		if r.got.has(lamp):
+			_out(r, lamp)
+
+
+## Over the gate, Hale stands still and has eyes for nobody but Posy.
+static func _gossip(r: MissionRunner, on: bool) -> void:
+	r.flags["gossip"] = on
+	var hale := r.cast.person("hale")
+	if on:
+		r.cast._turn.erase("hale")
+		hale.clear_script()
+		hale.goto(hale.get_meta(&"home"))
+	elif not r.cast._turn.has("hale"):
+		r.cast._turn["hale"] = [0, 0.0]
 
 
 static func _out(r: MissionRunner, id: String) -> void:
@@ -209,3 +222,5 @@ static func tick(r: MissionRunner, _dt: float) -> void:
 		if not n.has_meta(&"eyes"):
 			n.set_meta(&"eyes", n.sight_range)
 		n.sight_range = float(n.get_meta(&"eyes")) * (1.0 if lit else DARK)
+	if r.flags.get("gossip", false):
+		r.cast.person("hale").sight_range = 0.01

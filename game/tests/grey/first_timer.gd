@@ -290,6 +290,11 @@ func _follow_on(p: Player) -> bool:
 ## What the stage wants used: for a gather stage the nearest that is still open.
 func _goal_id() -> String:
 	var s := r.stage()
+	if s.has("among"): # whichever it stands before: one look tells
+		var at := r.goal()
+		for id: String in s.among:
+			if r.thing(id).global_position.distance_to(at) < 0.1:
+				return id
 	if not s.has("of"):
 		return r.goal_thing()
 	var best := ""
@@ -389,6 +394,8 @@ func _target() -> Vector3:
 
 
 func _watch_goal(dt: float) -> void:
+	if r.stage().has("among"): # one of several, and the sign has gone on to the next
+		return
 	if not r.stage().has("thing") or _missing(r.player) != "":
 		return
 	var at := r.goal()
@@ -843,6 +850,8 @@ func _weigh(p: Player, worth: Callable, most: float) -> Dictionary:
 
 
 func _go_closer(p: Player, target: Vector3) -> void:
+	if _closest_t > 25.0 and p.global_position.y - target.y > 8.0 and _leap_of_faith(p, target, 14.5): # up a tower, and round and round
+		return
 	var marked := r.on_the_way() # the sign stands on the very spot: no doubt about that one
 	var way := _weigh(p, func(at: Vector3, sofar: float) -> float:
 		if marked and at.distance_to(target) < 1.2:
@@ -873,14 +882,14 @@ func _go_closer(p: Player, target: Vector3) -> void:
 
 
 ## Up a mast with no way on that it knows: jump for something in sight.
-func _leap_of_faith(p: Player, target: Vector3) -> bool:
+func _leap_of_faith(p: Player, target: Vector3, deepest := 9.0) -> bool:
 	var best := Vector3.INF
 	var best_w := INF
 	for k: int in seen.seen:
 		var q := seen.pos(k)
 		var off := q - p.global_position
 		var flat := Vector2(off.x, off.z).length()
-		if flat < 2.0 or flat > 9.0 or off.y > 0.8 or off.y < -9.0:
+		if flat < 2.0 or flat > 9.0 or off.y > 0.8 or off.y < -deepest:
 			continue
 		var w := q.distance_to(target) / 3.0 + TRIED * _staleness(q) + flat
 		if w < best_w:
@@ -890,6 +899,7 @@ func _leap_of_faith(p: Player, target: Vector3) -> bool:
 		return false
 	_boxed = 0
 	_goal_at = best
+	_try_less(best) # not the same leap for ever, if it falls short
 	_note("jumps for %s" % best.snappedf(0.1))
 	_do("go", [{"steps": [{"to": best, "via": "jump", "pace": "sprint", "radius": 1.5}]}])
 	return true

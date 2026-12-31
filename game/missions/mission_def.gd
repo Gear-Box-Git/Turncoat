@@ -21,7 +21,8 @@ extends RefCounted
 ##     gather   of [thing ids], need (all): use them in any order; things have
 ##              `stage` so that they wait for it
 ##     reach    at (marker or [markers]), r 2.0
-##     take     thing: use it. swap: the same, held still for `seconds` 1.2
+##     take     thing: use it; `among` [ids] when it is one of several and
+##              finding out which is the job. swap: the same, held still for `seconds` 1.2
 ##     listen   at, r, lines [[who, text], ...], each 4 s, close by and not noticed
 ##     wear     dye
 ##     escape   at, r: get there with nobody looking

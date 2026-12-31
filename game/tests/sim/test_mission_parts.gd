@@ -146,3 +146,44 @@ func test_washed_out_and_lying_low() -> void:
 	await until(p, func() -> bool: return p.runner.stage().id != "bell", 30.0)
 	eq(p.runner.stage().id, "names", "but in the end")
 	await end(p)
+
+
+## Whatever is handed over leaves his hands, and is not lying about to be fetched again.
+func test_handed_over_is_gone() -> void:
+	for e: Array in [["first_wash", "pears", "pears", "greta"], ["before_noon", "fenn", "goose", "fenn"], ["hidden_book", "wick", "snuffer", "wick"], ["high_wind", "tray", "tray", "joss"]]:
+		var p := await begin(e[0], 0, "")
+		p.crowd.immune_until = INF
+		p.runner.enter(p.runner.stage_index(e[1]))
+		var t: MissionThing = p.runner.thing(e[2])
+		t.enabled = true
+		p.runner._done_with(t)
+		await seconds(0.1)
+		check(p.player.carrying != &"" and p.runner._in_hand != null, "%s: carried" % e[0])
+		p.runner._on_used(p.runner.thing(e[3]))
+		await seconds(0.2)
+		eq(p.player.carrying, &"", "%s: handed over" % e[0])
+		check(p.runner._in_hand == null and not t.can_interact(p.player), "%s: and gone" % e[0])
+		await end(p)
+
+
+## Three baskets, one goose: the sign goes on to the next once one has been looked into,
+## and never says which it is.
+func test_the_goose_is_in_one_of_three() -> void:
+	for day in 3:
+		var p := await begin("before_noon", day, "")
+		p.crowd.immune_until = INF
+		p.runner.enter(p.runner.stage_index("goose"))
+		var goose := p.runner.thing("goose").global_position
+		var seen := [goose]
+		for id: String in ["empty_a", "empty_b"]:
+			var t := p.runner.thing(id)
+			check(seen.all(func(at: Vector3) -> bool: return at.distance_to(t.global_position) > 5.0), "day %d: %s stands apart" % [day, id])
+			seen.append(t.global_position)
+			p.player.warp(Transform3D(Basis(), t.global_position + Vector3(0, 0.1, 1.0)))
+			check(p.runner.goal().distance_to(t.global_position) < 0.1, "day %d: the sign leads to the nearest" % day)
+			p.runner._on_used(t)
+			eq(p.runner.stage().id, "goose", "day %d: still looking" % day)
+		check(p.runner.goal().distance_to(goose) < 0.1, "day %d: one left" % day)
+		p.runner._on_used(p.runner.thing("goose"))
+		eq(p.runner.stage().id, "fenn", "day %d: found" % day)
+		await end(p)
