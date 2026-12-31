@@ -12,7 +12,7 @@ A save from 0.2.0-alpha.1 still works. The jobs have more parts now, so you may 
 
 An automatic test player finishes every job on every day by every way in, and long runs of many hours have found no crash. What it can't tell is how the game runs and sounds on your machine:
 
-- **Speed.** Start the game with `--measure`, let it run for a minute and a half, and share the `benchmark.txt` it leaves in your save folder. It names your hardware, not you.
+- **Speed.** Nobody has measured it on a real graphics card yet. If it is slow, choose a lower quality in Settings. Please start the game with `--measure`, let it run for a minute and a half, and share the `benchmark.txt` it leaves in your save folder. It names your hardware, not you.
 - **Macs, sound and gamepads.** They pass our automatic tests, but nobody has yet told us how they feel from start to end.
 - **Anything odd.** Please [open an issue](https://github.com/Gear-Box-Git/Turncoat/issues).
 
