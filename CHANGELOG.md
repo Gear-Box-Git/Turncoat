@@ -23,7 +23,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - In Before noon, work out from what people heard which of three baskets the goose is in. In The swinging crane, follow the clerk with the receipts.
 
 ### Changed
-- In the first job a warden's first grabs slip off the wet coat, and the hunt starts later. On the gentle setting the first two grabs miss in every job.
+- In the first two jobs a warden's first grabs slip off the wet coat, and in the first the hunt starts later. On the gentle setting the first two grabs miss in every job.
 - People with a name look the same in every job, and the way their lines describe them.
 - In the Purple Room the goal sign leads through the front door and up the stairs.
 - Errands done within a part of a job stay done when you close the game or go back to the last safe point.
