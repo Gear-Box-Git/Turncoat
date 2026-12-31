@@ -57,9 +57,9 @@ static func data() -> Dictionary:
 			_pantry(0, Vector3(-33.4, 1.5, 16.0), Vector3(4.8, 3.2, 4.2)), _pantry(1, Vector3(-64.0, 1.5, 8.0), Vector3(4.2, 3.2, 7.0)), _pantry(2, Vector3(-42.0, 1.5, 17.0), Vector3(6.0, 3.2, 4.2)),
 		],
 		"things": [
-			{"id": "wax", "at": Vector3(-34.6, 0.1, 15.0), "look": "basket_cloth", "text": "Take a stick of blank wax", "stage": "wax", "days": [0], "stand": Vector3(-34.4, 0, 16.0), "lines": WAX},
-			{"id": "wax", "at": Vector3(-65.0, 0.1, 6.2), "look": "basket_cloth", "text": "Take a stick of blank wax", "stage": "wax", "days": [1], "stand": Vector3(-64.0, 0, 6.0), "lines": WAX},
-			{"id": "wax", "at": Vector3(-43.6, 0.1, 16.0), "look": "basket_cloth", "text": "Take a stick of blank wax", "stage": "wax", "days": [2], "stand": Vector3(-43.4, 0, 17.0), "lines": WAX},
+			{"id": "wax", "at": Vector3(-34.6, 0.1, 15.0), "look": "wax_box", "text": "Take a stick of blank wax", "stage": "wax", "days": [0], "stand": Vector3(-34.4, 0, 16.0), "lines": WAX},
+			{"id": "wax", "at": Vector3(-65.0, 0.1, 6.2), "look": "wax_box", "text": "Take a stick of blank wax", "stage": "wax", "days": [1], "stand": Vector3(-64.0, 0, 6.0), "lines": WAX},
+			{"id": "wax", "at": Vector3(-43.6, 0.1, 16.0), "look": "wax_box", "text": "Take a stick of blank wax", "stage": "wax", "days": [2], "stand": Vector3(-43.4, 0, 17.0), "lines": WAX},
 			{"id": "seal", "at": "purple_letter", "look": "letter", "scale": 1.5, "text": "Swap the sealed letter", "stand": "letter_side", "from": "seal",
 				"lines": [["Ilo", "One real letter out, one shopping list in. Sealed and everything."]]},
 			{"id": "cook", "on": "cook", "text": "Ask about lunch", "moment": true, "found": "Kitchen talk",

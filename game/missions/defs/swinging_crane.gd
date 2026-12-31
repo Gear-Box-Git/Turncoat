@@ -85,7 +85,7 @@ static func data() -> Dictionary:
 			{"id": "proof", "on": "wren", "text": "Show Wren the paper", "stage": "proof",
 				"lines": [["Pilot Wren", "That's our paper. Harbour paper. I've a drawer full."], ["Ilo", "Somebody has two hundred reams, and writes to your neighbours on it."],
 					["Pilot Wren", "Signed as us? ...Then what have they been getting in OUR name?"], ["Ilo", "Fish jokes, mostly. Not good ones."]]},
-			{"id": "chalk", "at": LOFT + Vector3(0.45, 0.85, 0), "look": "", "text": "Chalk the pilots' mark on the crate", "sound": "scrape", "stage": "fate", "reach": 0.9, "seconds": 0.5,
+			{"id": "chalk", "at": LOFT + Vector3(0.45, 0.85, 0), "look": "", "after": "chalk_mark", "scale": 1.6, "text": "Chalk the pilots' mark on the crate", "sound": "scrape", "stage": "fate", "reach": 0.9, "seconds": 0.5,
 				"lines": [["Ilo", "One little anchor. Return to sender, and the sender is on the quay with folded arms."]]},
 			{"id": "home", "on": "oda", "text": "Give Oda the manifest", "from": "home"},
 		],
@@ -139,7 +139,7 @@ static func _docker(id: String, model: String, who: String, day: int, at: Vector
 
 ## With the receipts for all that paper, on a way of his own every day.
 static func _clerk(day: int, way: Array) -> Dictionary:
-	return {"id": "clerk", "days": [day], "model": "folk_a", "name": "Tally clerk", "count": 1, "wears": B, "load": false, "held": true, "once": true, "pace": 1.7, "path": way}
+	return {"id": "clerk", "days": [day], "model": "folk_f", "name": "Tally clerk", "count": 1, "wears": B, "holds": "file_tray", "held": true, "once": true, "pace": 1.7, "path": way}
 
 
 static func _receipt(day: int, where: String) -> Dictionary:
@@ -150,7 +150,7 @@ static func _receipt(day: int, where: String) -> Dictionary:
 
 
 static func _mark(which: String, day: int, at: Vector3) -> Dictionary:
-	return {"id": "mark_" + which, "days": [day], "at": at, "look": "crate", "scale": 0.8, "yaw": 24.0, "reach": 0.7, "text": "Lift the lid", "stage": "marks", "stays": true, "lines": INSIDE[which]}
+	return {"id": "mark_" + which, "days": [day], "at": at, "look": "crate_m", "scale": 0.8, "yaw": 24.0, "reach": 0.7, "text": "Lift the lid", "stage": "marks", "stays": true, "lines": INSIDE[which]}
 
 
 static func _ask(day: int, where: String) -> Dictionary:
@@ -211,7 +211,7 @@ static func setup(r: MissionRunner) -> void:
 	for id: String in ["manifest", "chalk"]:
 		var t := r.thing(id)
 		t.reparent(l)
-		t.position = Vector3(0.0 if id == "manifest" else 0.45, SwingLoad.SIZE.y * 0.5 + 0.12, 0)
+		t.position = Vector3(0.45, SwingLoad.SIZE.y * 0.5 + 0.005, 0) if id == "chalk" else Vector3(0.45, SwingLoad.SIZE.y * 0.5 + 0.005, -0.4) # beside the rope
 
 
 static func _load(r: MissionRunner) -> SwingLoad:

@@ -43,11 +43,12 @@ static func data() -> Dictionary:
 				"warn": "Is somebody in that garden? I'll fetch my slippers!", "patience": 3.0},
 		],
 		"things": [
-			{"id": "book", "at": "brick", "look": "brick", "text": "Pull out the loose brick", "stand": "brick_front", "from": "book", "seconds": 0.8, "reach": 0.6,
+			{"id": "bricks", "at": Vector3(24.3, 1.25, -60.4), "look": "loose_brick", "pin": 0.0, "text": "The wall by the window", "from": "never"},
+			{"id": "book", "at": "brick", "look": "brick", "hangs": true, "text": "Pull out the loose brick", "stand": "brick_front", "from": "book", "seconds": 0.8, "reach": 0.6,
 				"lines": [["Ilo", "It does wobble. Hello, book."]]},
-			{"id": "snuffer", "at": Vector3(66.0, 0.2, -70.4), "look": "pole", "scale": 0.9, "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [0], "lines": SNUFFER},
-			{"id": "snuffer", "at": Vector3(50.6, 0.2, -84.0), "look": "pole", "scale": 0.9, "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [1], "lines": SNUFFER},
-			{"id": "snuffer", "at": Vector3(64.6, 0.2, -48.0), "look": "pole", "scale": 0.9, "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [2], "lines": SNUFFER},
+			{"id": "snuffer", "at": Vector3(66.0, 0.2, -70.4), "look": "snuffer", "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [0], "lines": SNUFFER},
+			{"id": "snuffer", "at": Vector3(50.6, 0.2, -84.0), "look": "snuffer", "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [1], "lines": SNUFFER},
+			{"id": "snuffer", "at": Vector3(64.6, 0.2, -48.0), "look": "snuffer", "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [2], "lines": SNUFFER},
 			{"id": "wick", "on": "wick", "text": "Give him his snuffer", "stage": "wick", "needs": {"carry": "snuffer"}, "refuse": [["Lamplighter Wick", "Can't stop. Can't start, either. I've put my snuffer down somewhere."]],
 				"lines": [["Lamplighter Wick", "There she is! I'd have had to blow. At my age."], ["Ilo", "Do you mind if a few of them go out by themselves?"],
 					["Lamplighter Wick", "I leave every fourth one dark. For the moths."], ["Ilo", "Only the moths?"], ["Lamplighter Wick", "Moths of all sizes. There used to be more of us out at night. From all over."]]},
@@ -60,8 +61,8 @@ static func data() -> Dictionary:
 			_lamp("lamp_a", 0, Vector3(20.6, 1.8, -62.6), Vector3(20.6, 0, -61.6)), _lamp("lamp_b", 0, Vector3(28.4, 1.8, -62.8)), _lamp("lamp_c", 0, Vector3(16.2, 1.8, -60.6), Vector3(17.2, 0, -60.6)),
 			_lamp("lamp_a", 1, Vector3(23.4, 1.8, -65.2)), _lamp("lamp_b", 1, Vector3(16.4, 1.8, -57.0), Vector3(17.4, 0, -57.0)), _lamp("lamp_c", 1, Vector3(33.0, 1.8, -58.4)),
 			_lamp("lamp_a", 2, Vector3(28.4, 1.8, -62.8)), _lamp("lamp_b", 2, Vector3(23.4, 1.8, -65.2)), _lamp("lamp_c", 2, Vector3(33.0, 1.8, -58.4)),
-			_hidden("tree", 0, Vector3(42.0, 1.1, -25.7)), _hidden("tower", 0, Vector3(43.0, 13.5, -84.6)), _hidden("well", 0, Vector3(15.0, 1.0, -74.2)),
-			_hidden("tree", 1, Vector3(74.0, 1.1, -46.8)), _hidden("tower", 1, Vector3(84.0, 10.4, -58.6)), _hidden("well", 1, Vector3(83.0, 0.9, -24.0)),
+			_hidden("tree", 0, Vector3(42.0, 1.1, -25.7)), _hidden("tower", 0, Vector3(43.0, 13.5, -84.6)), _hidden("well", 0, Vector3(15.0, 1.3, -74.05)),
+			_hidden("tree", 1, Vector3(74.0, 1.1, -46.8)), _hidden("tower", 1, Vector3(84.0, 10.4, -58.6)), _hidden("well", 1, Vector3(82.6, 1.0, -23.4)),
 			_hidden("tree", 2, Vector3(9.0, 1.1, -74.8)), _hidden("tower", 2, Vector3(19.0, 10.4, -32.6)), _hidden("well", 2, Vector3(32.6, 1.1, -52.4)),
 			{"id": "rib_wick", "on": "wick", "text": "Tie them to his snuffer", "stage": "ribbons",
 				"lines": [["Lamplighter Wick", "All four? On my snuffer? I go everywhere with that."], ["Ilo", "That's the idea."], ["Lamplighter Wick", "Every street, every night. Somebody will come out and ask. I'd like that."]]},
@@ -121,7 +122,7 @@ static func looks_away(r: MissionRunner) -> bool:
 
 
 static func _lamp(id: String, on: int, at: Vector3, stand: Variant = null) -> Dictionary:
-	var d := {"id": id, "days": [on], "at": at, "look": "lantern", "scale": 1.5, "text": "Put out the lamp", "stage": "lamps", "stays": true}
+	var d := {"id": id, "days": [on], "at": at, "look": "lantern", "hangs": true, "scale": 1.5, "text": "Put out the lamp", "stage": "lamps", "stays": true}
 	if stand != null:
 		d.stand = stand
 	return d
@@ -144,7 +145,8 @@ static func _fence(on: Array, at: Variant) -> Dictionary:
 
 
 static func _hidden(id: String, on: int, at: Vector3) -> Dictionary:
-	return {"id": id, "days": [on], "at": at, "look": "sack", "scale": 0.45, "text": "Take what Oda left here", "stage": "places", "lines": FOUND[id]}
+	return {"id": id, "days": [on], "at": at, "hangs": id == "well" and on == 2, # on a barrel nobody bumps into
+		 "look": "sack", "scale": 0.45, "text": "Take what Oda left here", "stage": "places", "lines": FOUND[id]}
 
 
 static func _places(on: int, where: String, say: Array) -> Dictionary:

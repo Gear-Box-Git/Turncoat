@@ -66,6 +66,13 @@ def paint_cloth(fig, pieces, size, ao_of):
     second = np.unique(big.t[np.array([s.get("option", 0) > 8 for s in specs])[big.part]])
     if len(second):
         shade[second] = ao_of(big.v[second], True)
+    # A headscarf hides the hair, so hair just beneath must not blot it: each hat is shaded by itself alone.
+    for o in (1, 2, 3):
+        k = [i for i, s in enumerate(specs) if s.get("option", 0) == o]
+        if k:
+            hat = big.keep(np.isin(big.part, k))
+            on = np.unique(big.t[np.isin(big.part, k)])
+            shade[on] = atlas.occlusion(hat, 28)[cKDTree(hat.v).query(big.v[on])[1]][:, None]
     p, n, c = r.at(big.v), r.at(big.normals()), r.at(big.c)
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     uv = r.corner(big.uv2)
