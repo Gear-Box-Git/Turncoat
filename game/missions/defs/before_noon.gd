@@ -16,7 +16,7 @@ const NO_GOOSE := [[["Ilo", "Onions. They aren't even grey."]], [["Ilo", "Somebo
 const PERCH := [Vector3(63.0, 8.6, 41.0), Vector3(36.0, 7.6, 41.0), Vector3(36.0, 8.1, 59.0)]
 const SEALS := {"seal_button": 0.0, "seal_pear": 60.0, "seal_roof": 150.0} ## seconds more before the bell
 ## what the bot does in the parts that are the same by every way
-const ERRANDS := {"errand": [{"dye": Y}, {"use": "sheet", "pace": "walk"}, {"use": "paste", "pace": "walk", "days": [1, 2]}], "reading": [{"dye": Y}, {"to": Vector3(50.0, 0, 61.0), "pace": "walk"}], "heard": [{"dye": Y}, {"use": "heard_nib", "pace": "walk"}, {"use": "heard_greta", "pace": "walk"}], "goose": [{"dye": Y, "left": 60.0}, {"use": "goose", "pace": "walk"}],
+const ERRANDS := {"errand": [{"dye": Y}, {"use": "sheet", "pace": "walk"}, {"use": "paste", "pace": "walk", "days": [1, 2]}], "reading": [{"dye": Y}, {"to": Vector3(50.0, 0, 61.0), "pace": "walk"}], "heard": [{"dye": Y}, {"use": "heard_nib", "pace": "walk"}, {"use": "heard_roofer", "by": "roof"}], "goose": [{"dye": Y, "left": 60.0}, {"use": "goose", "pace": "walk"}],
 	"fenn": [{"use": "goose", "skip": "has_goose"}, {"use": "fenn", "pace": "walk"}], "away": [{"to": "edge_yellow", "pace": "walk", "end": true}], "letter": [{"use": "joss", "pace": "walk"}]}
 
 

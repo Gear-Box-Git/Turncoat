@@ -52,7 +52,7 @@ static func data() -> Dictionary:
 		],
 		"parties": [
 			{"id": "tamsin", "name": "Tamsin", "model": "folk_a", "count": 1, "wears": Dye.NONE, "load": false, "held": true, "once": true, "pace": 1.5,
-				"path": [Vector3(-71.0, 0, 56.0), Vector3(-71.0, 0, 58.6), Vector3(-71.0, 0, 64.0), Vector3(-70.8, 0, 67.6), Vector3(-66.8, 0, 68.8), Vector3(-63.6, 0, 68.4), Vector3(-61.2, 0, 66.8), Vector3(-51.6, 0, 66.4), Vector3(-50.4, 0, 60.0), Vector3(-50.4, 0, 38.6), Vector3(-49.2, 0, 36.0), Vector3(-49.2, 0, 32.8), Vector3(-50.4, 0, 30.4), Vector3(-50.4, 0, 26.0), Vector3(-49.2, 0, 18.8), Vector3(-49.2, 0, 15.2), Vector3(-50.4, 0, 10.0), Vector3(-50.4, 0, 8.0), Vector3(-47.6, 0, 2.0), Vector3(-26.6, 0, 1.6)]},
+				"path": [Vector3(-71.0, 0, 56.0), Vector3(-71.0, 0, 58.6), Vector3(-71.0, 0, 64.0), Vector3(-70.8, 0, 67.6), Vector3(-66.8, 0, 68.8), Vector3(-63.6, 0, 68.4), Vector3(-61.2, 0, 66.8), Vector3(-51.6, 0, 66.4), Vector3(-50.4, 0, 60.0), Vector3(-50.4, 0, 38.6), Vector3(-51.7, 0, 36.0), Vector3(-51.7, 0, 32.8), Vector3(-50.4, 0, 30.4), Vector3(-50.4, 0, 26.0), Vector3(-49.2, 0, 18.8), Vector3(-49.2, 0, 15.2), Vector3(-50.4, 0, 10.0), Vector3(-50.4, 0, 8.0), Vector3(-47.6, 0, 2.0), Vector3(-26.6, 0, 1.6)]},
 		],
 		"zones": [
 			{"id": "jail", "guard": "jailer", "boxes": [[Vector3(-71, 1.5, 60.0), Vector3(13.4, 3.3, 11.4)]],
