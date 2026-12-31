@@ -43,6 +43,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - When you look a place over, the goal sign goes on to the next lookout once this one has nothing left to show. In Running orange the first lookout shows enough on its own.
 - On the second day of The letter-writer the pen case lies on a crate, not inside it.
 - Dark blots on headscarves, and white specks in the hems of deep yellow clothes.
+- Dark lanes at night are no longer black: you can see where they go, who stands in them and what colour your coat is. Dark is still safe, and lamps still stand out.
 - Whatever Ilo hands over leaves his hands: the pears, the goose, the snuffer. He used to walk on with it in his arms.
 - Tamsin no longer walks through crates on her way out of the jail.
 - On the second day of Running orange no warden walks through the lane where orange is mixed.
