@@ -74,3 +74,10 @@ func test_a_muffled_bell_stays_muffled_until_the_job_starts_again() -> void:
 	t.renew()
 	check(t.look.visible and not t._then.visible, "a bell again")
 	t.free()
+
+
+func test_the_view_never_ends_up_in_somebody() -> void:
+	var feet := Vector3(3, 0, 4)
+	eq(CharacterVisual.sheer(feet + Vector3(0, 1.5, 1.2), feet), 0.0, "solid from a step away")
+	eq(CharacterVisual.sheer(feet + Vector3(0, 1.6, 0.4), feet), 1.0, "left out from behind the ear")
+	eq(CharacterVisual.sheer(feet + Vector3(0, 4.0, 0), feet), 0.0, "solid from above")

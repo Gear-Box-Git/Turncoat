@@ -139,7 +139,7 @@ static func _docker(id: String, model: String, who: String, day: int, at: Vector
 
 ## With the receipts for all that paper, on a way of his own every day.
 static func _clerk(day: int, way: Array) -> Dictionary:
-	return {"id": "clerk", "days": [day], "model": "folk_a", "name": "Tally clerk", "count": 1, "wears": B, "load": false, "held": true, "once": true, "pace": 1.7, "path": way}
+	return {"id": "clerk", "days": [day], "model": "folk_f", "name": "Tally clerk", "count": 1, "wears": B, "holds": "file_tray", "held": true, "once": true, "pace": 1.7, "path": way}
 
 
 static func _receipt(day: int, where: String) -> Dictionary:

@@ -12,7 +12,7 @@ const SOLID := {
 	"fish_crate": [Vector3(0.86, 0.22, 0.56), &"wood"], "pot_herb": [Vector3(0.45, 0.42, 0.45), &"stone"], "pot_ivy": [Vector3(0.45, 0.42, 0.45), &"stone"],
 	"pot_lemon": [Vector3(0.45, 0.42, 0.45), &"stone"], "stall": [Vector3(2.5, 0.92, 1.2), &"wood"], "sack": [Vector3(0.5, 0.55, 0.5), &"cloth"],
 	"table_round": [Vector3(3.6, 0.9, 3.6), &"wood"], "shelf": [Vector3(1.85, 2.1, 0.42), &"wood"], "cot": [Vector3(0.9, 0.52, 1.9), &"cloth"],
-	"chair": [Vector3(0.42, 0.48, 0.42), &"wood"], "floor_lamp": [Vector3(0.2, 1.8, 0.2), &"metal"], "scaffold": [Vector3(3.6, 0.95, 0.74), &"wood"],
+	"desk": [Vector3(1.7, 0.82, 0.8), &"wood"], "chair": [Vector3(0.42, 0.48, 0.42), &"wood"], "floor_lamp": [Vector3(0.2, 1.8, 0.2), &"metal"], "scaffold": [Vector3(3.6, 0.95, 0.74), &"wood"],
 	"gosling": [Vector3(0.46, 0.9, 0.5), &"grass"], "moss_goose": [Vector3(0.9, 1.7, 1.0), &"grass"], "smokestack": [Vector3(2.8, 24.0, 2.8), &"stone"],
 }
 const HEDGES := ["hedge"]

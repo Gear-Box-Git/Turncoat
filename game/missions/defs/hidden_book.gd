@@ -43,7 +43,7 @@ static func data() -> Dictionary:
 				"warn": "Is somebody in that garden? I'll fetch my slippers!", "patience": 3.0},
 		],
 		"things": [
-			{"id": "bricks", "at": Vector3(24.3, 1.25, -60.4), "look": "loose_brick", "pin": 0.0, "text": "", "from": "never"},
+			{"id": "bricks", "at": Vector3(24.3, 1.25, -60.4), "look": "loose_brick", "pin": 0.0, "text": "The wall by the window", "from": "never"},
 			{"id": "book", "at": "brick", "look": "brick", "hangs": true, "text": "Pull out the loose brick", "stand": "brick_front", "from": "book", "seconds": 0.8, "reach": 0.6,
 				"lines": [["Ilo", "It does wobble. Hello, book."]]},
 			{"id": "snuffer", "at": Vector3(66.0, 0.2, -70.4), "look": "snuffer", "text": "Pick up the lamp snuffer", "carry": "snuffer", "again": true, "stage": "wick", "days": [0], "lines": SNUFFER},

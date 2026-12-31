@@ -52,7 +52,7 @@ void fragment() {
 	float edge = min(min(m.x, W - m.x), min(m.y, 0.62 - m.y));
 	vec3 dye = colour * dye_wool(pattern);
 	float motif = dye_pattern(pattern, m * 9.0);
-	vec3 dyed = mix(dye, dye_thread(dye), motif * 0.8);
+	vec3 dyed = mix(dye, dye_thread(dye, dye), motif * 0.8);
 	float from_hem = 0.62 - m.y;
 	float band = max(step(0.07, from_hem) * step(from_hem, 0.15), step(0.17, from_hem) * step(from_hem, 0.18));
 	vec3 c = mix(dyed, mix(vec3(0.72, 0.69, 0.61), dyed, band), linen);

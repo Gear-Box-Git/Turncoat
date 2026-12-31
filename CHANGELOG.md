@@ -21,9 +21,13 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - One more decision in five jobs: a seal for the notice, a second visit to a crane that has grown wary, ropes to tie in the storm, a place for Oda's ribbons, and somebody to hear the last letter first.
 - Five jobs have one more thing to do: overhear a merchant with two prices, muffle alarm bells before a theft, look for words under bread crumbs, listen to two neighbours at a gate by night, and carry seedlings across the square.
 - In Before noon, work out from what people heard which of three baskets the goose is in. In The swinging crane, follow the clerk with the receipts.
+- What the jobs ask for looks like what it is called: a goose in his basket, alarm bells that can be muffled, seedlings, a ledger, notices, marked crates, a lamp snuffer, receipts, writing desks.
 
 ### Changed
 - In the first job a warden's first grabs slip off the wet coat, and the hunt starts later. On the gentle setting the first two grabs miss in every job.
+- People with a name have the same face, hat and clothes on every day, not only the same build.
+- Nothing in a job hangs in the air or sticks out of a wall, things are carried on open palms, and what is handed over stands at that person's feet.
+- With the view pressed against a wall, Ilo and passers-by turn see-through instead of filling the picture.
 - People with a name look the same in every job, and the way their lines describe them.
 - In the Purple Room the goal sign leads through the front door and up the stairs.
 - Errands done within a part of a job stay done when you close the game or go back to the last safe point.
@@ -36,6 +40,7 @@ What players and contributors will notice, newest first. Follows [Keep a Changel
 - Hanging cloth falls in deep, close folds, at rest and when somebody runs through it.
 
 ### Fixed
+- Dark blots on headscarves, and white specks in the hems of deep yellow clothes.
 - Whatever Ilo hands over leaves his hands: the pears, the goose, the snuffer. He used to walk on with it in his arms.
 - Tamsin no longer walks through crates on her way out of the jail.
 - On the second day of Running orange no warden walks through the lane where orange is mixed.

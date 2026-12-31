@@ -74,6 +74,7 @@ var _brace: Body.Brace
 var _debt := 0.0
 var _phase_seed := 0.0
 var _far := 0.0 ## metres from the camera
+var _sheer := 0.0 ## see sheer()
 var _leg_bones := PackedInt32Array()
 
 
@@ -721,6 +722,28 @@ func vary(n: int, wear := WEAR) -> void:
 	var woven := _spread(n, 0.850651)
 	_instance_param(&"look_hair", Vector4(hair.x, hair.y, hair.z, 1.0 if character == "warden" or woven > 0.35 else lerpf(1.45, 1.8, woven / 0.35)))
 	_instance_param(&"look_cloth", Vector4(tint.x, tint.y, tint.z, 1.0 if _spread(n, 0.324718) < wear.w or bits & 1 << 10 else 0.0))
+
+
+## How see-through somebody standing at `feet` should be for a view from `eye`: 0 solid,
+## 1 left out. It starts when the view is about to be inside their clothes.
+static func sheer(eye: Vector3, feet: Vector3) -> float:
+	var near := eye.distance_to(Geometry3D.get_closest_point_to_segment(eye, feet + Vector3.UP * 0.4, feet + Vector3.UP * 1.62))
+	return snappedf(smoothstep(0.62, 0.5, near), 0.05)
+
+
+func seen_from(eye: Vector3) -> void:
+	var by := sheer(eye, global_position)
+	if by != _sheer:
+		_sheer = by
+		thin(self, by)
+
+
+## Draws everything under `who` that sheer, or its shadow alone.
+static func thin(who: Node, by: float) -> void:
+	for m: GeometryInstance3D in who.find_children("*", "GeometryInstance3D", true, false):
+		m.transparency = by
+		if m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY if by >= 1.0 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## Evenly spread over 0..1 for n = 0, 1, 2 ...

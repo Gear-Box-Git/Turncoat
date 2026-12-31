@@ -299,8 +299,33 @@ def loose_brick():
     return m
 
 
+def desk():
+    """Somebody writes here all day: 1.7 m wide, drawers on the side of the chair (+z), a board towards the visitors."""
+    m = M(73)
+    dark = tuple(np.array(WARM) * .62)
+    m.box(-.85, .85, .775, .82, -.4, .4, PLANK, WARM)
+    m.box(-.81, .81, .745, .775, -.36, .36, PLANK, dark)
+    m.box(-.79, .79, .2, .745, -.33, -.305, PLANK, dark)
+    for s in (-1, 1):
+        x = s * .6
+        m.box(x - .19, x + .19, .1, .745, -.305, .32, PLANK, WARM)
+        for px in (x - .16, x + .16):
+            for z in (-.27, .28):
+                m.box(px - .03, px + .03, 0, .1, z - .03, z + .03, PLANK, dark)
+        for j in range(3):
+            y = .13 + j * .205
+            m.box(x - .165, x + .165, y, y + .185, .32, .338, PLANK, tuple(np.array(WARM) * 1.15))
+            with m.at(x, y + .095, .338, rx=90):
+                m.lathe([(.008, 0), (.008, .012), (.017, .02), (.012, .032), (0, .034)], 8, PLAIN, BRONZE)
+    m.box(-.62, -.18, .82, .823, -.16, .2, PLAIN, lin("2f5a4a"))
+    with m.at(.7, .82, -.28):
+        m.lathe([(.035, 0), (.04, .012), (.036, .045), (.018, .052), (.018, .062), (.012, .06), (0, .05)], 10, PLAIN, SOOT)
+    m.tube([(.7, .85, -.28), (.725, .98, -.3), (.77, 1.07, -.32)], [.003, .012, .002], 5, PLAIN, PAPER)
+    return m
+
+
 def pieces():
     return {"basket_goose": basket_goose(), "basket_onions": basket_onions(), "basket_bread": basket_bread(), "basket_crumbs": basket_crumbs(),
             "basket_lunch": basket_lunch(), "basket_cat": basket_cat(), "seedlings": seedlings(), "file_tray": file_tray(), "ledger": ledger(), "notice": notice(),
             "seed_label": seed_label(), "snuffer": snuffer(), "alarm_bell": alarm_bell(), "alarm_bell_muffled": alarm_bell(True), "crate_m": crate_m(),
-            "chalk_mark": chalk_mark(), "pen_case": pen_case(), "wax_box": wax_box(), "loose_brick": loose_brick()}
+            "chalk_mark": chalk_mark(), "pen_case": pen_case(), "wax_box": wax_box(), "loose_brick": loose_brick(), "desk": desk()}
